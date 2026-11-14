@@ -22,7 +22,7 @@ Como atendente da recepção ou equipe de reservas, quero criar uma proposta de 
 
 **Why this priority**: É a essência funcional do recurso de cotação. Permite ao hotel atender contatos ágeis sem poluir a grade de reservas confirmadas, exibindo apenas as suítes que possuem tarifários configurados para as datas e o regime solicitados.
 
-**Independent Test**: Acessar o módulo de reservas, navegar até "Orçamentos" e clicar em "Novo Orçamento". Preencher o período (check-in e check-out) e a quantidade de adultos (ex.: 2), crianças (ex.: 1) e pets (ex.: 1). Em seguida, selecionar o regime de alimentação (ex.: Café da Manhã) e constatar que a lista de suítes/categorias disponíveis é carregada de acordo com os tarifários cadastrados para o período. Selecionar a categoria pretendida, preencher os dados do lead (Nome, WhatsApp, E-mail) e salvar. Verificar que o orçamento é salvo com seu cálculo total, gerando identificador de visualização e mantendo a grade de quartos intacta.
+**Independent Test**: Acessar o módulo Comercial, navegar até "Orçamentos" e clicar em "Novo Orçamento". Preencher o período (check-in e check-out) e a quantidade de adultos (ex.: 2), crianças (ex.: 1) e pets (ex.: 1). Em seguida, selecionar o regime de alimentação (ex.: Café da Manhã) e constatar que a lista de suítes/categorias disponíveis é carregada de acordo com os tarifários cadastrados para o período. Selecionar a categoria pretendida, preencher os dados do lead (Nome, WhatsApp, E-mail) e salvar. Verificar que o orçamento é salvo com seu cálculo total, gerando identificador de visualização e mantendo a grade de quartos intacta.
 
 **Acceptance Scenarios**:
 

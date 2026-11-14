@@ -46,7 +46,7 @@
 
 ## 5. Integração com Rotas e Menu da Aplicação Web
 
-- **Decision**: Adicionar o módulo `'Configurações'` com o recurso `'Hotel'` e rota `'/configuracoes/hotel'` ao arquivo `packages/api/src/db/seeds/routes_seed.ts` (ordem 50, ícone `'Settings'`). Mapear o ícone `Settings` da biblioteca `lucide-react` no `Sidebar.tsx` e registrar a rota `/configuracoes/hotel` em `packages/web/src/routes.tsx`.
+- **Decision**: Adicionar o módulo `'Configurações'` com o recurso `'Hotel'` e rota `'/configuracoes/hotel'` ao catálogo `BASE_ROUTES` em `packages/api/src/db/seeds/producao/rotas_seed.ts` (re-exportado por `routes_seed.ts`; ordem 40, ícone `'Settings'`). O módulo Configurações agrupa também Regimes de Alimentação, Categorias e Quartos. Mapear o ícone `Settings` da biblioteca `lucide-react` no `Sidebar.tsx` e registrar a rota `/configuracoes/hotel` em `packages/web/src/routes.tsx`.
 - **Rationale**: Alinha a nova página diretamente ao mecanismo de controle de acesso (RBAC) e menu dinâmico nativo do HotelMind.
 - **Alternatives considered**:
   - *Hardcodar a rota no Sidebar*: Rejeitado pois violaria o sistema de permissões dinâmicas existente no HotelMind.

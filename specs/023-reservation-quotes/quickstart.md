@@ -28,7 +28,7 @@ pnpm --filter web test run src/pages/public/orcamento/orcamento_publico_page.spe
 ## 3. Roteiro de Validação Manual
 
 ### 3.1. Criação de Orçamento com Período Inicial, Regime e Vínculo de Lead
-1. Acesse o sistema e navegue no menu lateral até **Reservas** -> **Orçamentos** (`/reservas/orcamentos`).
+1. Acesse o sistema e navegue no menu lateral até **Comercial** -> **Orçamentos** (`/reservas/orcamentos`).
 2. Clique no botão **Novo Orçamento** (`/reservas/orcamentos/novo`).
 3. **Passo 1 (Período e Ocupação)**: Selecione as datas de check-in e check-out, informe 2 adultos, 1 criança e marque 1 pet opcional.
 4. **Passo 2 (Regime de Alimentação e Suítes)**: Selecione o regime de alimentação desejado (ex.: "Café da Manhã"). Observe que o sistema carrega as suítes/categorias que contam com tarifários cadastrados para aquele período e regime.

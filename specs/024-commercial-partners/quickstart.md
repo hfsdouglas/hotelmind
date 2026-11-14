@@ -42,10 +42,10 @@ pnpm --filter web test run src/pages/app/comercial/parceiros/parceiros_pages.spe
 1. Faça login na aplicação web administrativa como usuário hoteleiro.
 2. Observe a barra lateral de navegação (`Sidebar`):
    - Deve existir o módulo **Comercial** com o ícone representativo (`Handshake`).
-   - Sob **Comercial**, devem constar os recursos **Parceiros** (`/comercial/parceiros`) e **Novo Parceiro** (`/comercial/parceiros/novo`).
+   - Sob **Comercial**, devem constar os recursos **Parceiros** (`/comercial/parceiros`), **Tarifários** (`/tarifarios`) e **Orçamentos** (`/reservas/orcamentos`).
 
 ### 3.2. Cadastro de Agência de Viagens (PJ) com Validação de CNPJ e Endereço
-1. Navegue até **Comercial** -> **Novo Parceiro**.
+1. Navegue até **Comercial** -> **Parceiros** e abra o cadastro de novo parceiro (`/comercial/parceiros/novo`) a partir da listagem.
 2. No campo **Tipo de Parceiro**, selecione `Agência de Viagens (Lazer / Corporativa / TMC)`.
 3. Verifique que o campo de tipo de pessoa ajusta automaticamente para **Pessoa Jurídica (PJ)**.
 4. Preencha os dados cadastrais:

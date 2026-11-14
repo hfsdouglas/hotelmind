@@ -68,12 +68,13 @@ Como mantenedor do sistema, quero dispor de um comando CLI na raiz do monorepo (
 ### Functional Requirements
 
 - **FR-001**: O sistema DEVE manter um catálogo oficial `BASE_ROUTES` no pacote da API com a lista canônica de rotas do sistema, especificando `modulo`, `recurso`, `rota`, `icone` e `ordem`.
-- **FR-002**: O catálogo DEVE contemplar no mínimo as rotas:
-  - Dashboard: `/` (ordem 0)
-  - Quartos: `/quartos/novo` (ordem 10), `/quartos` (ordem 11), `/categorias_quartos` (ordem 12)
-  - Tarifários: `/tarifarios/novo` (ordem 20), `/tarifarios` (ordem 21)
-  - Usuários: `/usuarios/novo` (ordem 30), `/usuarios` (ordem 31)
-  - Grupos: `/grupos/novo` (ordem 40), `/grupos` (ordem 41)
+- **FR-002**: O catálogo DEVE organizar o menu do hotel nos módulos abaixo, nesta ordem, com cada item apontando para a página de listagem (rotas de cadastro avulso `/novo` NÃO fazem parte do catálogo; continuam acessíveis a partir das páginas de listagem):
+  - Dashboard: `/` (recurso 'Dashboard', ícone `Hotel`, ordem 0)
+  - Reservas: `/reservas/calendario` (Calendário, ordem 10), `/reservas` (Reservas, ordem 11)
+  - Comercial: `/comercial/parceiros` (Parceiros, ordem 20), `/tarifarios` (Tarifários, ordem 21), `/reservas/orcamentos` (Orçamentos, ordem 22)
+  - Usuários: `/usuarios` (Usuários, ordem 30), `/grupos` (Grupos, ordem 31)
+  - Configurações: `/configuracoes/hotel` (Hotel, ordem 40), `/regimes_alimentacao` (Regimes de Alimentação, ordem 41), `/categorias_quartos` (Categorias, ordem 42), `/quartos` (Quartos, ordem 43)
+  - Rotas previamente cadastradas que não constam mais do catálogo (ex.: `/quartos/novo`, `/reservas/novo`) são desativadas conforme FR-004.
 - **FR-003**: A função `seedRoutes` DEVE verificar a existência de cada rota pelo campo `rota` e realizar atualização (`update`) se existir ou inserção (`create`) se for nova, definindo `ativo = true`.
 - **FR-004**: A função `seedRoutes` DEVE desativar (`ativo = false`) em lote quaisquer rotas persistidas no banco cujo caminho não conste em `BASE_ROUTES`.
 - **FR-005**: Para cada hotel registrado no banco, o seed DEVE identificar as rotas ainda não vinculadas em `RotaHotel` e realizar inserção em lote com proteção contra duplicatas.

@@ -10,12 +10,12 @@ description: "Task list for system routes catalog and idempotent permissions see
 
 ## Phase 1: Setup & Route Catalog
 
-- [X] T001 Definir o tipo `RouteSeedItem` e a constante oficial `BASE_ROUTES` em `packages/api/src/db/seeds/routes_seed.ts`.
+- [X] T001 Definir o tipo `RouteSeedItem` e a constante oficial `BASE_ROUTES` em `packages/api/src/db/seeds/producao/rotas_seed.ts`.
 - [X] T002 Configurar o script `db:seed:routes` no `package.json` da raiz e de `packages/api`.
 
 ## Phase 2: User Story 1 - Sincronização Idempotente de Rotas
 
-- [X] T003 Implementar a função `seedRoutes` em `packages/api/src/db/seeds/routes_seed.ts` para criar ou atualizar cada rota de `BASE_ROUTES`.
+- [X] T003 Implementar a função `seedRoutes` em `packages/api/src/db/seeds/producao/rotas_seed.ts` para criar ou atualizar cada rota de `BASE_ROUTES`.
 - [X] T004 Implementar a rotina de desativação lógica (`ativo = false`) para rotas obsoletas que não constam em `BASE_ROUTES`.
 - [X] T005 Adicionar suporte a execução direta do arquivo via CLI (`is_direct_run`).
 

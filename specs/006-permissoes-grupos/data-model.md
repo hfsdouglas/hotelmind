@@ -257,17 +257,22 @@ User ───┘ (via grupos_ids: CSV string)
 
 ### Rotas base do sistema
 
-| modulo      | recurso           | rota               | icone            | ordem |
-|-------------|-------------------|--------------------|------------------|-------|
-| Dashboard   | Dashboard         | /                  | LayoutDashboard  | 0     |
-| Reservas    | Listar reservas   | /reservas          | CalendarDays     | 10    |
-| Reservas    | Nova reserva      | /reservas/nova     | CalendarDays     | 11    |
-| Quartos     | Listar quartos    | /quartos           | BedDouble        | 20    |
-| Quartos     | Novo quarto       | /quartos/novo      | BedDouble        | 21    |
-| Usuários    | Listar usuários   | /usuarios          | Users            | 30    |
-| Usuários    | Novo usuário      | /usuarios/novo     | Users            | 31    |
-| Grupos      | Listar grupos     | /grupos            | Shield           | 40    |
-| Grupos      | Novo grupo        | /grupos/novo       | Shield           | 41    |
+Fonte de verdade: `BASE_ROUTES` em `packages/api/src/db/seeds/producao/rotas_seed.ts` (detalhado em `specs/019-system-routes-permissions-seed/data-model.md`). Apenas páginas de listagem; rotas de cadastro (`/novo`) não são registradas.
+
+| modulo        | recurso                | rota                   | icone         | ordem |
+|---------------|------------------------|------------------------|---------------|-------|
+| Dashboard     | Dashboard              | /                      | Hotel         | 0     |
+| Reservas      | Calendário             | /reservas/calendario   | CalendarDays  | 10    |
+| Reservas      | Reservas               | /reservas              | CalendarDays  | 11    |
+| Comercial     | Parceiros              | /comercial/parceiros   | Handshake     | 20    |
+| Comercial     | Tarifários             | /tarifarios            | CalendarRange | 21    |
+| Comercial     | Orçamentos             | /reservas/orcamentos   | Calculator    | 22    |
+| Usuários      | Usuários               | /usuarios              | Users         | 30    |
+| Usuários      | Grupos                 | /grupos                | Shield        | 31    |
+| Configurações | Hotel                  | /configuracoes/hotel   | Settings      | 40    |
+| Configurações | Regimes de Alimentação | /regimes_alimentacao   | Settings      | 41    |
+| Configurações | Categorias             | /categorias_quartos    | Settings      | 42    |
+| Configurações | Quartos                | /quartos               | BedDouble     | 43    |
 
 ### Para o hotel de teste (HotelMind)
 

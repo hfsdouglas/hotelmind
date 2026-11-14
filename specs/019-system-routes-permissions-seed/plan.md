@@ -7,7 +7,7 @@
 ## Summary
 
 Implementar a infraestrutura de sincronização de rotas e permissões de acesso do sistema:
-1. Catálogo canônico `BASE_ROUTES` em `packages/api/src/db/seeds/routes_seed.ts` cobrindo Dashboard, Quartos, Categorias, Tarifários, Usuários e Grupos.
+1. Catálogo canônico `BASE_ROUTES` em `packages/api/src/db/seeds/producao/rotas_seed.ts` (re-exportado por `packages/api/src/db/seeds/routes_seed.ts`) com 12 rotas de listagem nos módulos Dashboard, Reservas, Comercial, Usuários e Configurações (sem rotas de cadastro `/novo`).
 2. Função idempotente `seedRoutes(client?: DB)` para criar ou atualizar rotas oficiais, desativar rotas legadas (`ativo = false`) e vincular rotas a todos os hotéis (`RotaHotel`) e grupos administrativos (`GrupoRota`).
 3. Adição dos scripts `pnpm db:seed:routes` na raiz do monorepo e no pacote `packages/api`.
 4. Cobertura completa de testes automatizados unitários e de integração em `routes_seed.spec.ts`.
@@ -30,7 +30,7 @@ Implementar a infraestrutura de sincronização de rotas e permissões de acesso
 
 **Constraints**: `snake_case` compulsório; Biome para linting; garantia absoluta de idempotência sem deleções físicas
 
-**Scale/Scope**: `routes_seed.ts`, `routes_seed.spec.ts`, `index.ts` (seed principal), `package.json`
+**Scale/Scope**: `producao/rotas_seed.ts`, `routes_seed.ts`, `routes_seed.spec.ts`, `index.ts` (seed principal), `package.json`
 
 ## Constitution Check
 
@@ -64,6 +64,8 @@ specs/019-system-routes-permissions-seed/
 ```text
 packages/api/src/db/seeds/
 ├── index.ts
-├── routes_seed.ts
+├── producao/
+│   └── rotas_seed.ts     # RouteSeedItem, BASE_ROUTES, seedRoutes
+├── routes_seed.ts        # Re-export + entrada CLI (is_direct_run)
 └── routes_seed.spec.ts
 ```

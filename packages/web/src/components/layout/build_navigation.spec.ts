@@ -1,4 +1,4 @@
-import { LayoutDashboard, Settings } from 'lucide-react'
+import { Hotel, LayoutDashboard, Settings } from 'lucide-react'
 import { describe, expect, it } from 'vitest'
 import type { RotaMenu } from '@/types/auth'
 import { buildNavigation } from './build_navigation'
@@ -77,6 +77,20 @@ describe('buildNavigation', () => {
     expect(result[0].icon).toBe(LayoutDashboard)
     expect(result[1].icon).toBe(LayoutDashboard)
     expect(result[2].icon).toBe(Settings)
+  })
+
+  it('resolves the hotel dashboard icon from the seed instead of the fallback', () => {
+    const [item] = items([
+      rota({
+        modulo: 'Dashboard',
+        recurso: 'Dashboard',
+        rota: '/',
+        icone: 'Hotel',
+      }),
+    ])
+
+    expect(item.icon).toBe(Hotel)
+    expect(item.icon).not.toBe(LayoutDashboard)
   })
 
   it('marks only the most specific matching route as active', () => {

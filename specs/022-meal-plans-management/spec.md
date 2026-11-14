@@ -95,9 +95,9 @@ Como usuário preenchendo formulários do sistema, quero encontrar o mesmo botã
 - **FR-004**: A tabela `regimes_alimentacao` no PostgreSQL DEVE conter as colunas `id`, `hotel_id`, `nome`, `descricao`, `cor`, `ativo`, `created_at` e `updated_at`, com índice único composto em `[hotel_id, nome]`.
 - **FR-005**: A tabela `tarifarios` DEVE possuir chave estrangeira `regime_alimentacao_id` referenciando `regimes_alimentacao(id)` com restrição `RESTRICT` e índice para consultas de performance.
 - **FR-006**: A API DEVE expor as rotas HTTP de CRUD sob o prefixo `/regimes_alimentacao` (`POST /`, `GET /`, `GET /:id`, `PUT /:id`, `PATCH /:id/ativar`, `PATCH /:id/desativar`), devidamente protegidas por autenticação e validação Zod.
-- **FR-007**: O seed de rotas do sistema (`routes_seed.ts`) DEVE registrar as rotas de Regimes de Alimentação:
-  - `/regimes_alimentacao/novo` (recurso: 'Cadastrar', icone: 'Utensils', ordem: 23);
-  - `/regimes_alimentacao` (recurso: 'Consultar', icone: 'Utensils', ordem: 24);
+- **FR-007**: O seed de rotas do sistema (`routes_seed.ts`) DEVE registrar a rota de Regimes de Alimentação no módulo Configurações:
+  - `/regimes_alimentacao` (modulo: 'Configurações', recurso: 'Regimes de Alimentação', icone: 'Settings', ordem: 41);
+  - A rota de cadastro `/regimes_alimentacao/novo` não faz parte do catálogo (acessível a partir da listagem).
   E garantir a criação dos 4 regimes padrão (Café da Manhã, Meia Pensão, Pensão Completa e All Inclusive) com cores distintas para cada hotel.
 - **FR-008**: O frontend (`packages/web`) DEVE disponibilizar as páginas:
   - `/regimes_alimentacao`: listagem com `ListPageLayout`, `PagedDataTable`, badge com cor e link de edição;

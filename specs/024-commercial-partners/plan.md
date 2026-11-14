@@ -16,7 +16,7 @@ Implementar no HotelMind o módulo **Comercial** com recurso completo para cadas
    - Repositório `IParceiroComercialRepository` com implementações PostgreSQL via Prisma e InMemory para testes unitários.
    - Casos de uso de CRUD: criação (`CriarParceiroComercialUseCase`), listagem com busca/filtros (`ListarParceirosComerciaisUseCase`), busca por ID (`BuscarParceiroComercialUseCase`), edição (`EditarParceiroComercialUseCase`), alteração de status (`AtualizarStatusParceiroUseCase`) e exclusão/inativação (`ExcluirParceiroComercialUseCase`).
    - Schemas Zod em `schemas/comercial/parceiros_schema.ts` e rotas Fastify autenticadas em `routes/comercial/parceiros_routes.ts` sob `/comercial/parceiros`.
-   - Sincronização do seed de navegação (`routes_seed.ts`) com o novo módulo `Comercial` e recursos `Parceiros` e `Novo Parceiro`.
+   - Sincronização do seed de navegação (`producao/rotas_seed.ts`, re-exportado por `routes_seed.ts`) com o módulo `Comercial` e o recurso `Parceiros` (`/comercial/parceiros`); o módulo também agrupa Tarifários e Orçamentos.
 3. **Frontend Web (`packages/web`)**:
    - Integração com a API via `parceiros_comerciais.service.ts`.
    - Tela de listagem (`/comercial/parceiros`) com barra de busca, filtros por tipo e status, badges indicativos e paginação.

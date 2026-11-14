@@ -113,8 +113,8 @@ export interface Usuario {
   },
   "message": "Seja bem-vindo, Administrador!",
   "rotas": [
-    { "modulo": "Dashboard", "recurso": "Dashboard", "rota": "/", "icone": "LayoutDashboard", "ordem": 0 },
-    { "modulo": "Reservas", "recurso": "Listar reservas", "rota": "/reservas", "icone": "CalendarDays", "ordem": 10 }
+    { "modulo": "Dashboard", "recurso": "Dashboard", "rota": "/", "icone": "Hotel", "ordem": 0 },
+    { "modulo": "Reservas", "recurso": "Reservas", "rota": "/reservas", "icone": "CalendarDays", "ordem": 11 }
   ]
 }
 ```
@@ -206,7 +206,7 @@ export interface Usuario {
   "created_at": "...",
   "updated_at": "...",
   "rotas": [
-    { "id": "uuid", "modulo": "Dashboard", "recurso": "Dashboard", "rota": "/", "icone": "LayoutDashboard", "ordem": 0 }
+    { "id": "uuid", "modulo": "Dashboard", "recurso": "Dashboard", "rota": "/", "icone": "Hotel", "ordem": 0 }
   ]
 }
 ```
@@ -344,17 +344,17 @@ export interface Usuario {
     "modulo": "Dashboard",
     "recurso": "Dashboard",
     "rota": "/",
-    "icone": "LayoutDashboard",
+    "icone": "Hotel",
     "ordem": 0,
     "ativo": true
   },
   {
     "id": "uuid",
     "modulo": "Reservas",
-    "recurso": "Listar reservas",
+    "recurso": "Reservas",
     "rota": "/reservas",
     "icone": "CalendarDays",
-    "ordem": 10,
+    "ordem": 11,
     "ativo": true
   }
 ]
