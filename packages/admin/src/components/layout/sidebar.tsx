@@ -21,7 +21,14 @@ const NAV = [
   { label: 'Suporte', href: '/suporte', icon: LifeBuoy },
 ]
 
-function HomeLink({ iconOnly = false }: { iconOnly?: boolean }) {
+function HomeLink({
+  iconOnly = false,
+  mobile = false,
+}: {
+  iconOnly?: boolean
+  /** Mobile bar sits on the page background, not on the primary sidebar. */
+  mobile?: boolean
+}) {
   return (
     <Link
       to="/"
@@ -29,8 +36,8 @@ function HomeLink({ iconOnly = false }: { iconOnly?: boolean }) {
       className="inline-flex items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <SuiteSyncLogo
-        size="sm"
-        surface="on-primary"
+        size="md"
+        surface={mobile ? 'auto' : 'on-primary'}
         iconOnly={iconOnly}
         badge="ADMIN"
       />
@@ -42,7 +49,7 @@ interface SidebarProps {
   children: ReactNode
 }
 
-/** Admin app shell: fixed platform navigation in the brand-blue sidebar. */
+/** Admin app shell: fixed platform navigation in the primary sidebar. */
 export function Sidebar({ children }: SidebarProps) {
   const { session } = useAuth()
   const { pathname } = useLocation()
@@ -66,9 +73,9 @@ export function Sidebar({ children }: SidebarProps) {
   return (
     <AppShell
       storageKey={STORAGE_KEY}
-      variant="brand"
       brand={<HomeLink />}
       brandCollapsed={<HomeLink iconOnly />}
+      mobileBrand={<HomeLink mobile />}
       sections={sections}
       renderLink={({ to, ...props }) => <Link to={to} {...props} />}
       footer={({ collapsed }) => <SidebarUserCard collapsed={collapsed} />}
