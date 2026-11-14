@@ -121,9 +121,9 @@ Como operador, quero ter uma barra de ações na parte inferior do calendário c
 - **FR-008**: O cálculo de dias visíveis DEVE recalcular dinamicamente no carregamento e no evento `resize` da janela com mínimo de 15 dias baseado na largura líquida da área útil.
 - **FR-009**: O container do calendário DEVE possuir a propriedade CSS `isolate` (`className="... isolate"`) para garantir isolamento de contexto de empilhamento contra menus sobrepostos.
 - **FR-010**: O catálogo de rotas do sistema (`routes_seed.ts`) DEVE registrar as rotas do módulo de Reservas:
-  - `/reservas/calendario` (recurso: 'Calendário', ícone: 'CalendarDays', ordem: 5)
-  - `/reservas/novo` (recurso: 'Reservar', ordem: 6)
-  - `/reservas` (recurso: 'Consultar', ordem: 7)
+  - `/reservas/calendario` (recurso: 'Calendário', ícone: 'CalendarDays', ordem: 10)
+  - `/reservas` (recurso: 'Reservas', ícone: 'CalendarDays', ordem: 11)
+  - A rota de cadastro `/reservas/novo` não faz parte do catálogo (acessível a partir da listagem `/reservas`).
 - **FR-011**: A página de calendário DEVE possuir testes automatizados (`calendario.spec.tsx`) validando a renderização dos quartos, controles de navegação e abertura do modal de detalhes ao clicar em uma reserva.
 
 ### Key Entities

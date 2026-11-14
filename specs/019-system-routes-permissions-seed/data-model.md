@@ -18,16 +18,20 @@ interface RouteSeedItem {
 
 | Módulo | Recurso | Rota | Ícone | Ordem |
 |---|---|---|---|---|
-| `Dashboard` | `Dashboard` | `/` | `LayoutDashboard` | `0` |
-| `Quartos` | `Cadastrar` | `/quartos/novo` | `BedDouble` | `10` |
-| `Quartos` | `Consultar` | `/quartos` | `BedDouble` | `11` |
-| `Quartos` | `Categorias` | `/categorias_quartos` | `BedDouble` | `12` |
-| `Tarifários` | `Cadastrar` | `/tarifarios/novo` | `CalendarRange` | `20` |
-| `Tarifários` | `Consultar` | `/tarifarios` | `CalendarRange` | `21` |
-| `Usuários` | `Cadastrar` | `/usuarios/novo` | `Users` | `30` |
-| `Usuários` | `Consultar` | `/usuarios` | `Users` | `31` |
-| `Grupos` | `Cadastrar` | `/grupos/novo` | `Shield` | `40` |
-| `Grupos` | `Consultar` | `/grupos` | `Shield` | `41` |
+| `Dashboard` | `Dashboard` | `/` | `Hotel` | `0` |
+| `Reservas` | `Calendário` | `/reservas/calendario` | `CalendarDays` | `10` |
+| `Reservas` | `Reservas` | `/reservas` | `CalendarDays` | `11` |
+| `Comercial` | `Parceiros` | `/comercial/parceiros` | `Handshake` | `20` |
+| `Comercial` | `Tarifários` | `/tarifarios` | `CalendarRange` | `21` |
+| `Comercial` | `Orçamentos` | `/reservas/orcamentos` | `Calculator` | `22` |
+| `Usuários` | `Usuários` | `/usuarios` | `Users` | `30` |
+| `Usuários` | `Grupos` | `/grupos` | `Shield` | `31` |
+| `Configurações` | `Hotel` | `/configuracoes/hotel` | `Settings` | `40` |
+| `Configurações` | `Regimes de Alimentação` | `/regimes_alimentacao` | `Settings` | `41` |
+| `Configurações` | `Categorias` | `/categorias_quartos` | `Settings` | `42` |
+| `Configurações` | `Quartos` | `/quartos` | `BedDouble` | `43` |
+
+O catálogo contém apenas páginas de listagem; rotas de cadastro (`/novo`) não são registradas. O ícone de cada nome é resolvido no front-end `web` pelo `ICON_MAP` em `packages/web/src/components/layout/build_navigation.ts` (inclui `Hotel`).
 
 ## 3. Modelo de Entidades e Relacionamentos no Prisma
 

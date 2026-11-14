@@ -136,7 +136,7 @@ O administrador pode pesquisar, filtrar, paginar e ordenar os resultados nas lis
 
 **Seeds**
 
-- **FR-020**: O seed DEVE inserir as rotas base do sistema: Dashboard, Reservas/Listar, Reservas/Nova, Quartos/Listar, Quartos/Novo, Grupos e Usuários.
+- **FR-020**: O seed DEVE inserir as rotas base do sistema conforme o catálogo `BASE_ROUTES` (ver `specs/019-system-routes-permissions-seed`): Dashboard; Reservas (Calendário, Reservas); Comercial (Parceiros, Tarifários, Orçamentos); Usuários (Usuários, Grupos); Configurações (Hotel, Regimes de Alimentação, Categorias, Quartos). Apenas páginas de listagem são registradas; rotas de cadastro (`/novo`) não fazem parte do catálogo.
 - **FR-021**: O seed DEVE vincular todas as rotas ao hotel de teste via `rotas_hoteis`.
 - **FR-022**: O seed DEVE criar o grupo "Administrador" para o hotel de teste, vincular todas as rotas a ele via `grupos_rotas`, e atualizar o usuário admin com o `grupos_ids` apontando para esse grupo.
 

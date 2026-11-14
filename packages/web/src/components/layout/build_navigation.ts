@@ -5,6 +5,7 @@ import {
   CalendarDays,
   CalendarRange,
   Handshake,
+  Hotel,
   LayoutDashboard,
   type LucideIcon,
   Settings,
@@ -22,6 +23,7 @@ export const ICON_MAP: Record<string, LucideIcon> = {
   Shield,
   Calculator,
   Handshake,
+  Hotel,
   Settings,
 }
 

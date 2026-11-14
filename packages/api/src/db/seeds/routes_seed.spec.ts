@@ -3,177 +3,56 @@ import type { DB } from '@/lib/prisma'
 import { BASE_ROUTES, seedRoutes } from './routes_seed'
 
 describe('routes_seed', () => {
-  it('defines the required base routes in correct order and structure', () => {
-    // Reservas
-    const reservas = BASE_ROUTES.filter(r => r.modulo === 'Reservas')
-    expect(reservas).toEqual([
-      {
-        modulo: 'Reservas',
-        recurso: 'Calendário',
-        rota: '/reservas/calendario',
-        icone: 'CalendarDays',
-        ordem: 5,
-      },
-      {
-        modulo: 'Reservas',
-        recurso: 'Reservar',
-        rota: '/reservas/novo',
-        icone: 'CalendarDays',
-        ordem: 6,
-      },
-      {
-        modulo: 'Reservas',
-        recurso: 'Consultar',
-        rota: '/reservas',
-        icone: 'CalendarDays',
-        ordem: 7,
-      },
-      {
-        modulo: 'Reservas',
-        recurso: 'Novo Orçamento',
-        rota: '/reservas/orcamentos/novo',
-        icone: 'Calculator',
-        ordem: 8,
-      },
-      {
-        modulo: 'Reservas',
-        recurso: 'Orçamentos',
-        rota: '/reservas/orcamentos',
-        icone: 'Calculator',
-        ordem: 9,
-      },
-    ])
+  it('defines the menu as Dashboard, Reservas, Comercial, Usuários and Configurações, in order', () => {
+    const item = (
+      modulo: string,
+      recurso: string,
+      rota: string,
+      icone: string,
+      ordem: number
+    ) => ({ modulo, recurso, rota, icone, ordem })
 
-    // 1. Quartos
-    const quartos = BASE_ROUTES.filter(r => r.modulo === 'Quartos')
-    expect(quartos).toEqual([
-      {
-        modulo: 'Quartos',
-        recurso: 'Cadastrar',
-        rota: '/quartos/novo',
-        icone: 'BedDouble',
-        ordem: 10,
-      },
-      {
-        modulo: 'Quartos',
-        recurso: 'Consultar',
-        rota: '/quartos',
-        icone: 'BedDouble',
-        ordem: 11,
-      },
-      {
-        modulo: 'Quartos',
-        recurso: 'Categorias',
-        rota: '/categorias_quartos',
-        icone: 'BedDouble',
-        ordem: 12,
-      },
+    expect(BASE_ROUTES).toEqual([
+      item('Dashboard', 'Dashboard', '/', 'Hotel', 0),
+      item(
+        'Reservas',
+        'Calendário',
+        '/reservas/calendario',
+        'CalendarDays',
+        10
+      ),
+      item('Reservas', 'Reservas', '/reservas', 'CalendarDays', 11),
+      item('Comercial', 'Parceiros', '/comercial/parceiros', 'Handshake', 20),
+      item('Comercial', 'Tarifários', '/tarifarios', 'CalendarRange', 21),
+      item('Comercial', 'Orçamentos', '/reservas/orcamentos', 'Calculator', 22),
+      item('Usuários', 'Usuários', '/usuarios', 'Users', 30),
+      item('Usuários', 'Grupos', '/grupos', 'Shield', 31),
+      item('Configurações', 'Hotel', '/configuracoes/hotel', 'Settings', 40),
+      item(
+        'Configurações',
+        'Regimes de Alimentação',
+        '/regimes_alimentacao',
+        'Settings',
+        41
+      ),
+      item(
+        'Configurações',
+        'Categorias',
+        '/categorias_quartos',
+        'Settings',
+        42
+      ),
+      item('Configurações', 'Quartos', '/quartos', 'BedDouble', 43),
     ])
+  })
 
-    // 2. Tarifários
-    const tarifarios = BASE_ROUTES.filter(r => r.modulo === 'Tarifários')
-    expect(tarifarios).toEqual([
-      {
-        modulo: 'Tarifários',
-        recurso: 'Cadastrar',
-        rota: '/tarifarios/novo',
-        icone: 'CalendarRange',
-        ordem: 20,
-      },
-      {
-        modulo: 'Tarifários',
-        recurso: 'Consultar',
-        rota: '/tarifarios',
-        icone: 'CalendarRange',
-        ordem: 21,
-      },
-      {
-        modulo: 'Tarifários',
-        recurso: 'Regimes de Alimentação',
-        rota: '/regimes_alimentacao',
-        icone: 'CalendarRange',
-        ordem: 22,
-      },
-    ])
+  it('links to listing pages only, with no standalone create routes', () => {
+    expect(BASE_ROUTES.filter(r => r.rota.endsWith('/novo'))).toEqual([])
+  })
 
-    // Comercial
-    const comercial = BASE_ROUTES.filter(r => r.modulo === 'Comercial')
-    expect(comercial).toEqual([
-      {
-        modulo: 'Comercial',
-        recurso: 'Novo Parceiro',
-        rota: '/comercial/parceiros/novo',
-        icone: 'Handshake',
-        ordem: 25,
-      },
-      {
-        modulo: 'Comercial',
-        recurso: 'Parceiros',
-        rota: '/comercial/parceiros',
-        icone: 'Handshake',
-        ordem: 26,
-      },
-    ])
-
-    // 3. Usuários
-    const usuarios = BASE_ROUTES.filter(r => r.modulo === 'Usuários')
-    expect(usuarios).toEqual([
-      {
-        modulo: 'Usuários',
-        recurso: 'Cadastrar',
-        rota: '/usuarios/novo',
-        icone: 'Users',
-        ordem: 30,
-      },
-      {
-        modulo: 'Usuários',
-        recurso: 'Consultar',
-        rota: '/usuarios',
-        icone: 'Users',
-        ordem: 31,
-      },
-    ])
-
-    // 4. Grupos
-    const grupos = BASE_ROUTES.filter(r => r.modulo === 'Grupos')
-    expect(grupos).toEqual([
-      {
-        modulo: 'Grupos',
-        recurso: 'Cadastrar',
-        rota: '/grupos/novo',
-        icone: 'Shield',
-        ordem: 40,
-      },
-      {
-        modulo: 'Grupos',
-        recurso: 'Consultar',
-        rota: '/grupos',
-        icone: 'Shield',
-        ordem: 41,
-      },
-    ])
-
-    // 5. Configurações
-    const configuracoes = BASE_ROUTES.filter(r => r.modulo === 'Configurações')
-    expect(configuracoes).toEqual([
-      {
-        modulo: 'Configurações',
-        recurso: 'Hotel',
-        rota: '/configuracoes/hotel',
-        icone: 'Settings',
-        ordem: 50,
-      },
-    ])
-
-    // Dashboard
+  it('gives the dashboard a hotel icon instead of the generic layout icon', () => {
     const dashboard = BASE_ROUTES.find(r => r.rota === '/')
-    expect(dashboard).toEqual({
-      modulo: 'Dashboard',
-      recurso: 'Dashboard',
-      rota: '/',
-      icone: 'LayoutDashboard',
-      ordem: 0,
-    })
+    expect(dashboard?.icone).toBe('Hotel')
   })
 
   it('ensures each route path is unique', () => {

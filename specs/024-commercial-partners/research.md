@@ -73,10 +73,11 @@ Onde e como o novo recurso deve ser exposto na arquitetura do HotelMind?
    - `/comercial/parceiros/novo`: Formulário tabulado ou em blocos organizados (Identificação -> Endereço -> Regras Comerciais -> Contatos).
    - `/comercial/parceiros/:id/editar`: Edição com preservação dos dados.
 4. **Seed de Permissões e Navegação**:
-   - Adicionar em `packages/api/src/db/seeds/routes_seed.ts`:
+   - Registrar em `BASE_ROUTES` (`packages/api/src/db/seeds/producao/rotas_seed.ts`, re-exportado por `routes_seed.ts`):
      - Módulo: `'Comercial'`
-     - Recurso: `'Parceiros'` (rota `/comercial/parceiros`) e `'Novo Parceiro'` (rota `/comercial/parceiros/novo`).
+     - Recurso: `'Parceiros'` (rota `/comercial/parceiros`, ordem 20). A rota de cadastro `/comercial/parceiros/novo` não faz parte do catálogo (acessível pela listagem).
      - Ícone: `'Handshake'`.
+     - O módulo Comercial agrupa também Tarifários (`/tarifarios`) e Orçamentos (`/reservas/orcamentos`).
 
 ### Racional
 Segue o padrão estabelecido pelos módulos anteriores (`Reservas`, `Quartos`, `Tarifários`, `Usuários`), integrando-se dinamicamente ao menu de permissões e ao componente `Sidebar`.
