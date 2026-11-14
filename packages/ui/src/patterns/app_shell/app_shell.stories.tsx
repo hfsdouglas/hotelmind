@@ -12,8 +12,9 @@ import { AppShell, type AppShellProps } from './app_shell'
 
 const args: AppShellProps = {
   storageKey: 'storybook-sidebar-collapsed',
-  brand: <SuiteSyncLogo size="sm" />,
-  brandCollapsed: <SuiteSyncLogo size="sm" iconOnly />,
+  brand: <SuiteSyncLogo size="lg" surface="on-primary" />,
+  brandCollapsed: <SuiteSyncLogo size="md" iconOnly surface="on-primary" />,
+  mobileBrand: <SuiteSyncLogo size="md" />,
   sections: [
     {
       id: 'operacao',
@@ -37,9 +38,7 @@ const args: AppShellProps = {
           id: 'configuracoes',
           label: 'Configurações',
           icon: Settings,
-          children: [
-            { id: 'hotel', label: 'Hotel', icon: Settings, href: '#hotel' },
-          ],
+          children: [{ id: 'hotel', label: 'Hotel', href: '#hotel' }],
         },
       ],
     },
@@ -86,13 +85,6 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
-export const Brand: Story = {
-  args: {
-    variant: 'brand',
-    brand: <SuiteSyncLogo size="sm" surface="on-primary" badge="ADMIN" />,
-    brandCollapsed: <SuiteSyncLogo size="sm" iconOnly surface="on-primary" />,
-  },
-}
 export const MobileDrawer: Story = {
   parameters: { viewport: { defaultViewport: 'mobile1' } },
 }

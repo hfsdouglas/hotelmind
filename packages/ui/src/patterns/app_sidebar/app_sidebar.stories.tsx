@@ -51,8 +51,8 @@ const SECTIONS: NavSection[] = [
         label: 'Configurações',
         icon: Settings,
         children: [
-          { id: 'hotel', label: 'Hotel', icon: Settings, href: '#hotel' },
-          { id: 'tema', label: 'Tema', icon: Settings, href: '#tema' },
+          { id: 'hotel', label: 'Hotel', href: '#hotel' },
+          { id: 'tema', label: 'Tema', href: '#tema' },
         ],
       },
     ],
@@ -61,37 +61,23 @@ const SECTIONS: NavSection[] = [
 
 function Demo({
   initialCollapsed = false,
-  brand_variant = false,
   sections = SECTIONS,
 }: {
   initialCollapsed?: boolean
-  brand_variant?: boolean
   sections?: NavSection[]
 }) {
   const [collapsed, setCollapsed] = useState(initialCollapsed)
   return (
-    <div
-      data-sidebar-variant={brand_variant ? 'brand' : undefined}
-      className="h-[640px] bg-background p-2"
-    >
+    <div className="h-[640px] bg-background p-2">
       <div
         id="story-sidebar"
-        className={`h-full overflow-hidden rounded-xl border border-sidebar-border bg-sidebar shadow-sidebar-panel dark:shadow-none ${collapsed ? 'w-[4.5rem]' : 'w-64'}`}
+        className={`h-full overflow-hidden rounded-xl border border-sidebar-border bg-sidebar shadow-sidebar-panel dark:shadow-none ${collapsed ? 'w-[4.5rem]' : 'w-[19rem]'}`}
       >
         <AppSidebar
           id="story-sidebar"
-          brand={
-            <SuiteSyncLogo
-              size="sm"
-              surface={brand_variant ? 'on-primary' : 'auto'}
-            />
-          }
+          brand={<SuiteSyncLogo size="lg" surface="on-primary" />}
           brandCollapsed={
-            <SuiteSyncLogo
-              size="sm"
-              iconOnly
-              surface={brand_variant ? 'on-primary' : 'auto'}
-            />
+            <SuiteSyncLogo size="md" iconOnly surface="on-primary" />
           }
           sections={sections}
           collapsed={collapsed}
@@ -140,4 +126,3 @@ export const SubmenuOpen: Story = {
     />
   ),
 }
-export const Brand: Story = { render: () => <Demo brand_variant /> }

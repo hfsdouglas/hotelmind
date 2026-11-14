@@ -19,6 +19,12 @@ export default {
         ring: withOpacity('--ring'),
         background: withOpacity('--background'),
         foreground: withOpacity('--foreground'),
+        neutral: Object.fromEntries(
+          [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map(step => [
+            step,
+            withOpacity(`--neutral-${step}`),
+          ])
+        ),
         primary: {
           DEFAULT: withOpacity('--primary'),
           foreground: withOpacity('--primary-foreground'),
@@ -73,6 +79,12 @@ export default {
           foreground: withOpacity('--sidebar-foreground'),
           'muted-foreground': withOpacity('--sidebar-muted-foreground'),
           border: withOpacity('--sidebar-border'),
+          input: withOpacity('--sidebar-input'),
+          resource: {
+            DEFAULT: withOpacity('--sidebar-resource'),
+            foreground: withOpacity('--sidebar-resource-foreground'),
+            accent: withOpacity('--sidebar-resource-accent'),
+          },
           primary: {
             DEFAULT: withOpacity('--sidebar-primary'),
             foreground: withOpacity('--sidebar-primary-foreground'),
@@ -98,8 +110,8 @@ export default {
         },
       },
       boxShadow: {
-        'sidebar-panel': '0 1px 2px #00051414, 0 6px 20px #0005140f',
-        'sidebar-active': '0 1px 2px #00051429',
+        'sidebar-panel': '0 1px 2px #00000014, 0 6px 20px #0000000f',
+        'sidebar-active': '0 1px 2px #00000029',
       },
       borderRadius: {
         xl: 'var(--radius-xl)',
