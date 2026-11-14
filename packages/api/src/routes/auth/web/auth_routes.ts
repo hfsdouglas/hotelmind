@@ -2,9 +2,14 @@ import {
   InvalidCredentialsError,
   UserNotFoundError,
 } from '@/core/errors/authentication_error'
-import { HotelRepository, UserRepository } from '@/core/repositories'
+import {
+  GroupRepository,
+  HotelRepository,
+  UserRepository,
+} from '@/core/repositories'
 import { PostgresRouteRepository } from '@/core/repositories/routes/implementation/postgres_route_repository'
 import { LoginUseCase } from '@/core/usecases/auth/login_use_case'
+import { ResolveUserFuncaoUseCase } from '@/core/usecases/auth/resolve_user_funcao_use_case'
 import { BcryptPasswordHasher } from '@/lib/bcrypt_password_hasher'
 import { db } from '@/lib/prisma'
 import {
@@ -20,6 +25,8 @@ export async function auth_routes(app: FastifyTypedInstance) {
   const userRepo = new UserRepository(db)
   const hotelRepo = new HotelRepository(db)
   const rotaRepo = new PostgresRouteRepository(db)
+
+  const resolve_funcao = new ResolveUserFuncaoUseCase(new GroupRepository(db))
 
   const login_use_case = new LoginUseCase(
     userRepo,
@@ -71,6 +78,7 @@ export async function auth_routes(app: FastifyTypedInstance) {
           email: user.email,
           hotel_id: user.hotel_id,
           grupos_ids: user.grupos_ids,
+          funcao: await resolve_funcao.execute(hotelId, user.grupos_ids),
         },
         hotel: {
           id: hotel.id,
@@ -139,6 +147,7 @@ export async function auth_routes(app: FastifyTypedInstance) {
             email: user.email,
             hotel_id: user.hotel_id,
             grupos_ids: user.grupos_ids,
+            funcao: await resolve_funcao.execute(hotel.id, user.grupos_ids),
           },
           hotel: {
             id: hotel.id,
