@@ -185,4 +185,24 @@ describe('AppShell', () => {
       'w-[19rem]'
     )
   })
+
+  it('fills the available height with a square, edge-to-edge sidebar panel', () => {
+    renderShell()
+
+    const aside = screen.getByLabelText('Menu principal')
+    const panel = aside.firstElementChild as HTMLElement
+    expect(aside.className).not.toContain('p-2')
+    expect(panel.className).toContain('h-full')
+    expect(panel.className).not.toMatch(/rounded/)
+    expect(panel.className).toContain('border-r')
+  })
+
+  it('uses a narrow 4.5rem sidebar when collapsed', () => {
+    localStorage.setItem(KEY, 'true')
+    renderShell()
+
+    expect(screen.getByLabelText('Menu principal').className).toContain(
+      'w-[4.5rem]'
+    )
+  })
 })

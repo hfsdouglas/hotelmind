@@ -7,7 +7,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '../../components/dropdown_menu/dropdown_menu'
-import { cn } from '../../lib/cn'
 
 export interface UserMenuItem {
   id: string
@@ -45,43 +44,26 @@ export function SidebarUserCard({
   action,
   items,
 }: SidebarUserCardProps) {
+  // The collapsed sidebar shows no user: expand it to reach the account menu.
+  if (collapsed) return null
+
   return (
-    <div
-      className={cn(
-        'flex w-full items-center gap-1 rounded-xl border border-sidebar-border p-2 text-sidebar-foreground dark:bg-sidebar-accent',
-        collapsed && 'justify-center border-transparent p-1 dark:bg-transparent'
-      )}
-    >
+    <div className="flex w-full items-center gap-1 rounded-xl bg-sidebar-resource p-2 text-sidebar-foreground">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className={cn(
-              'flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar motion-reduce:transition-none',
-              collapsed && 'flex-none justify-center'
-            )}
+            className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar"
           >
             <Avatar className="size-9">
               <AvatarFallback className="bg-sidebar-primary text-sm font-semibold text-sidebar-primary-foreground">
                 {initials(name)}
               </AvatarFallback>
             </Avatar>
-            <span className={cn('min-w-0 flex-1', collapsed && 'contents')}>
-              <span
-                className={cn(
-                  'block truncate text-sm font-medium',
-                  collapsed && 'sr-only'
-                )}
-              >
-                {name}
-              </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">{name}</span>
               {secondary && (
-                <span
-                  className={cn(
-                    'block truncate text-xs text-sidebar-muted-foreground',
-                    collapsed && 'sr-only'
-                  )}
-                >
+                <span className="block truncate text-xs text-sidebar-muted-foreground">
                   {secondary}
                 </span>
               )}
@@ -89,8 +71,8 @@ export function SidebarUserCard({
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
-          side={collapsed ? 'right' : 'top'}
-          align={collapsed ? 'end' : 'start'}
+          side="top"
+          align="start"
           sideOffset={8}
           className="min-w-56"
         >
@@ -111,7 +93,7 @@ export function SidebarUserCard({
           })}
         </DropdownMenuContent>
       </DropdownMenu>
-      {!collapsed && action}
+      {action}
     </div>
   )
 }
