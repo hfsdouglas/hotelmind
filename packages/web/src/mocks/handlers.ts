@@ -1,6 +1,7 @@
 import { auth_handlers } from './auth/auth_handlers'
 import { categorias_quartos_handlers } from './categorias_quartos/categorias_quartos_handlers'
 import { fnrh_handlers } from './fnrh/fnrh_handlers'
+import { hotel_configuracao_handlers } from './hotel_configuracao/hotel_configuracao_handlers'
 import { orcamentos_handlers } from './orcamentos/orcamentos_handlers'
 import { quartos_handlers } from './quartos/quartos_handlers'
 import { regimes_alimentacao_handlers } from './regimes_alimentacao/regimes_alimentacao_handlers'
@@ -18,4 +19,5 @@ export const handlers = [
   ...tarifarios_handlers,
   ...orcamentos_handlers,
   ...fnrh_handlers,
+  ...hotel_configuracao_handlers,
 ]

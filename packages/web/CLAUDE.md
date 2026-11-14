@@ -36,7 +36,9 @@ sidebar.tsx` wraps it with session data and renders navigation from
   flat item labelled by the resource; otherwise it is a collapsible group.
 - Icons resolved through `ICON_MAP` using each route's `icone` (unknown icons
   fall back to `LayoutDashboard`).
-- The hotel name sits right under the logo. The footer is `SidebarUserCard`
+- Under the logo sits the hotel identity block: divider, avatar (the hotel's
+  `tema.favicon` from `useHotelConfiguracao`, falling back to initials), a
+  "Hotel" label and the name (max 2 lines). The footer is `SidebarUserCard`
   (avatar, name and role from `session.user.funcao`, notifications bell with
   counter; theme toggle and logout in a menu). The bell is hidden when
   collapsed. Modules are a single-open accordion with icons, closed by default

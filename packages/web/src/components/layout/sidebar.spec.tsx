@@ -1,10 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { HttpResponse, http } from 'msw'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth_context'
 import { ThemeProvider } from '@/contexts/theme_context'
+import { server } from '@/mocks/server'
 import { Sidebar } from './sidebar'
 
 const STORAGE_KEY = 'suitesync-sidebar-collapsed'
@@ -103,6 +105,27 @@ describe('Sidebar (web)', () => {
     expect(screen.getByText('Recepção')).toBeInTheDocument()
   })
 
+  it('shows the hotel initials as avatar when there is no favicon', () => {
+    renderSidebar()
+
+    expect(screen.getByText('HL')).toBeInTheDocument()
+    expect(screen.getByText('Hotel', { selector: 'p' })).toBeInTheDocument()
+  })
+
+  it('shows the hotel favicon in the avatar once loaded', async () => {
+    server.use(
+      http.get('http://localhost:3000/hoteis/configuracao', () =>
+        HttpResponse.json({ tema: { favicon: 'data:image/png;base64,AAAA' } })
+      )
+    )
+    const { container } = renderSidebar()
+
+    await waitFor(() =>
+      expect(container.querySelector('img[src^="data:image/png"]')).toBeTruthy()
+    )
+    expect(screen.queryByText('HL')).not.toBeInTheDocument()
+  })
+
   it('hides the sidebar bell when collapsed (only the mobile bar bell remains)', () => {
     localStorage.setItem(STORAGE_KEY, 'true')
     renderSidebar()
@@ -173,5 +196,16 @@ describe('Sidebar (web)', () => {
     expect(
       screen.getAllByRole('button', { name: /Notificações/ }).length
     ).toBeGreaterThan(0)
+  })
+
+  it('shows a compact logo in the desktop sidebar', () => {
+    renderSidebar()
+
+    const [logo] = screen.getAllByRole('link', {
+      name: /SuiteSync — Ir para o dashboard/,
+    })
+    const icon = logo.querySelector('svg')
+    expect(icon).toHaveClass('size-8')
+    expect(icon).not.toHaveClass('size-12')
   })
 })
