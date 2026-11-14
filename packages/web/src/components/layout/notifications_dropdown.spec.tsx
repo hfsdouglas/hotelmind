@@ -37,15 +37,29 @@ describe('NotificationsDropdown', () => {
     ).toBeInTheDocument()
   })
 
-  it('renders the sidebar variant with a visible label when expanded', () => {
-    render(<NotificationsDropdown variant="sidebar" collapsed={false} />)
+  it('renders the sidebar variant as an icon-only button with a hidden label', () => {
+    render(<NotificationsDropdown variant="sidebar" />)
 
-    expect(screen.getByText('Notificações')).not.toHaveClass('sr-only')
+    const button = screen.getByRole('button', { name: 'Notificações' })
+    expect(button).toHaveTextContent('Notificações')
+    expect(screen.getByText('Notificações')).toHaveClass('sr-only')
   })
 
-  it('hides the label visually when the sidebar is collapsed', () => {
-    render(<NotificationsDropdown variant="sidebar" collapsed />)
+  it('shows the unread counter badge in the sidebar variant', () => {
+    render(<NotificationsDropdown variant="sidebar" count={4} />)
 
-    expect(screen.getByText('Notificações')).toHaveClass('sr-only')
+    expect(screen.getByText('4')).toBeInTheDocument()
+  })
+
+  it('caps the counter at 99+', () => {
+    render(<NotificationsDropdown variant="sidebar" count={120} />)
+
+    expect(screen.getByText('99+')).toBeInTheDocument()
+  })
+
+  it('hides the counter badge when there is no count', () => {
+    render(<NotificationsDropdown variant="sidebar" />)
+
+    expect(screen.queryByText('0')).not.toBeInTheDocument()
   })
 })

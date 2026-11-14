@@ -7,7 +7,12 @@ import { ThemeProvider } from '@/contexts/theme_context'
 import { SidebarUserCard } from './sidebar_user_card'
 
 const session = {
-  user: { id: 'u1', nome_completo: 'Operador Teste', email: 'op@hotel.com' },
+  user: {
+    id: 'u1',
+    nome_completo: 'Operador Teste',
+    email: 'op@hotel.com',
+    funcao: 'Recepção',
+  },
   hotel: {
     id: 'h1',
     nome_fantasia: 'Hotel Luxo',
@@ -16,12 +21,12 @@ const session = {
   rotas: [],
 }
 
-function renderCard(clearSession = vi.fn()) {
+function renderCard(clearSession = vi.fn(), current = session) {
   render(
     <ThemeProvider>
       <AuthContext.Provider
         value={{
-          session,
+          session: current,
           setSession: vi.fn(),
           clearSession,
           isAuthenticated: true,
@@ -37,12 +42,22 @@ function renderCard(clearSession = vi.fn()) {
 }
 
 describe('SidebarUserCard (web)', () => {
-  it('shows the user name and the hotel name without a hardcoded role', () => {
+  it('shows the user name and the role (funcao) from the session', () => {
     renderCard()
 
     expect(screen.getByText('Operador Teste')).toBeInTheDocument()
-    expect(screen.getByText('Hotel Luxo')).toBeInTheDocument()
-    expect(screen.queryByText('Gerente')).not.toBeInTheDocument()
+    expect(screen.getByText('Recepção')).toBeInTheDocument()
+    expect(screen.queryByText('Hotel Luxo')).not.toBeInTheDocument()
+  })
+
+  it('omits the role line when the session has no funcao', () => {
+    renderCard(vi.fn(), {
+      ...session,
+      user: { ...session.user, funcao: null },
+    })
+
+    expect(screen.getByText('Operador Teste')).toBeInTheDocument()
+    expect(screen.queryByText('Recepção')).not.toBeInTheDocument()
   })
 
   it('toggles the theme from the menu', async () => {

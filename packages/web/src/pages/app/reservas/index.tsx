@@ -142,9 +142,11 @@ export function ReservasPage() {
             </span>
             <div className="flex items-center gap-1.5">
               <span
-                className="size-2 rounded-full shrink-0 border border-black/10 dark:border-white/10"
+                className="size-2 rounded-full shrink-0 border border-foreground/10"
                 style={{
-                  backgroundColor: r.regime_alimentacao?.cor_pulseira || '#999',
+                  backgroundColor:
+                    r.regime_alimentacao?.cor_pulseira ||
+                    'var(--muted-foreground)',
                 }}
               />
               <span className="text-muted-foreground truncate max-w-[120px]">

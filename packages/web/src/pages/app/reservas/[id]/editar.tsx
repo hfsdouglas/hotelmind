@@ -640,7 +640,7 @@ export function EditarReservaPage() {
                       {regime.titulo}
                     </span>
                     <span
-                      className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/10 dark:border-white/10"
+                      className="h-3.5 w-3.5 shrink-0 rounded-full border border-foreground/10"
                       style={{ backgroundColor: regime.cor_pulseira }}
                       title={`Cor pulseira: ${regime.cor_pulseira}`}
                     />

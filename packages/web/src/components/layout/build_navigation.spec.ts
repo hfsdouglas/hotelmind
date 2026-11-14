@@ -52,6 +52,28 @@ describe('buildNavigation', () => {
     ])
   })
 
+  it('gives the icon to the module only, never to its resources', () => {
+    const [item] = items([
+      rota({
+        modulo: 'Reservas',
+        recurso: 'Lista',
+        rota: '/reservas',
+        icone: 'CalendarDays',
+        ordem: 1,
+      }),
+      rota({
+        modulo: 'Reservas',
+        recurso: 'Calendário',
+        rota: '/reservas/calendario',
+        icone: 'CalendarDays',
+        ordem: 2,
+      }),
+    ])
+
+    expect(item.icon).toBeDefined()
+    for (const child of item.children ?? []) expect(child.icon).toBeUndefined()
+  })
+
   it('sorts modules and resources by ordem', () => {
     const result = items([
       rota({ modulo: 'B', recurso: 'B1', rota: '/b', ordem: 5 }),

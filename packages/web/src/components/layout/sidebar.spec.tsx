@@ -49,7 +49,12 @@ function renderSidebar(
   path = '/dashboard'
 ) {
   const session = {
-    user: { id: 'u1', nome_completo: 'Operador Teste', email: 'op@hotel.com' },
+    user: {
+      id: 'u1',
+      nome_completo: 'Operador Teste',
+      email: 'op@hotel.com',
+      funcao: 'Recepção',
+    },
     hotel: {
       id: 'h1',
       nome_fantasia: 'Hotel Luxo',
@@ -90,12 +95,21 @@ describe('Sidebar (web)', () => {
     localStorage.setItem(STORAGE_KEY, 'false')
   })
 
-  it('renders the user and hotel information in the footer card', () => {
+  it('shows the hotel name right after the logo and the user name and role in the card', () => {
     renderSidebar()
 
+    expect(screen.getAllByText('Hotel Luxo').length).toBeGreaterThan(0)
     expect(screen.getByText('Operador Teste')).toBeInTheDocument()
-    expect(screen.getByText('Hotel Luxo')).toBeInTheDocument()
-    expect(screen.queryByText('Gerente')).not.toBeInTheDocument()
+    expect(screen.getByText('Recepção')).toBeInTheDocument()
+  })
+
+  it('hides the sidebar bell when collapsed (only the mobile bar bell remains)', () => {
+    localStorage.setItem(STORAGE_KEY, 'true')
+    renderSidebar()
+
+    expect(
+      screen.getAllByRole('button', { name: /Notificações/ })
+    ).toHaveLength(1)
   })
 
   it('renders navigation from session.rotas, flat for single resources and grouped otherwise', () => {
@@ -112,13 +126,18 @@ describe('Sidebar (web)', () => {
     )
   })
 
-  it('marks the current route and opens its group', () => {
+  it('keeps the group of the current route closed until it is clicked', async () => {
+    const user = userEvent.setup()
     renderSidebar({}, '/reservas/calendario')
 
-    expect(screen.getByRole('button', { name: 'Reservas' })).toHaveAttribute(
-      'aria-expanded',
-      'true'
-    )
+    const group = screen.getByRole('button', { name: 'Reservas' })
+    expect(group).toHaveAttribute('aria-expanded', 'false')
+    expect(
+      screen.queryByRole('link', { name: 'Calendário' })
+    ).not.toBeInTheDocument()
+
+    await user.click(group)
+
     expect(screen.getByRole('link', { name: 'Calendário' })).toHaveAttribute(
       'aria-current',
       'page'

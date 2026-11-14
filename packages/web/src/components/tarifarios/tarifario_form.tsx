@@ -332,7 +332,7 @@ export function TarifarioForm({
                     <SelectItem key={regime.id} value={regime.id}>
                       <div className="flex items-center gap-2">
                         <span
-                          className="inline-block h-3 w-3 shrink-0 rounded-full border border-black/10 shadow-sm"
+                          className="inline-block h-3 w-3 shrink-0 rounded-full border border-foreground/10 shadow-sm"
                           style={{ backgroundColor: regime.cor_pulseira }}
                           aria-hidden="true"
                         />

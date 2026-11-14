@@ -21,8 +21,8 @@
     --status-occupied: #8451c9;
 
     /* Calendar Range Selection Tokens */
-    --range-selection: #9ed7f3;
-    --range-selection-border: #006d91;
+    --range-selection: #e5e5e5;
+    --range-selection-border: #737373;
     --range-selection-foreground: var(--foreground);
     --selection-ring: #1a83db; /* 3.95:1 on white */
     --selection-glow: #1a83db59;
@@ -46,8 +46,8 @@
     --status-cleaning: #009cce;
     --status-occupied: #a170eb;
 
-    --range-selection: #004f6a;
-    --range-selection-border: #49abd6;
+    --range-selection: #2e2e2e;
+    --range-selection-border: #a3a3a3;
     --range-selection-foreground: var(--foreground);
     --selection-ring: #6db0f4; /* 8.6:1 on dark bg */
     --selection-glow: #6db0f466;
@@ -74,6 +74,13 @@
   }
   .scrollbar-none::-webkit-scrollbar {
     display: none;
+  }
+
+  .calendar-grid-cell {
+    box-shadow: inset -1px 0 0 var(--border);
+  }
+  .calendar-grid-cell:last-child {
+    box-shadow: none;
   }
 
   .shadow-selection {
