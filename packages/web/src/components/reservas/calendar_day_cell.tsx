@@ -7,12 +7,14 @@ import type { Reservation } from '@/types/calendario_reserva'
 
 const PRIMARY_MOUSE_BUTTON = 0
 
-// Geometry mirrors the reservation bar (reservation_cell.tsx) so both line up:
-// check-in on the right part, check-out on the left part, middle full width.
+// Full-cell overlays that carry only the outer edges of the selected set:
+// the grid line is an inset shadow on the <td> (hidden under the overlay), so
+// there are no inner side borders between selected cells.
 const OVERLAY_CLASSES: Record<Exclude<CellSelectionState, 'none'>, string> = {
-  middle: 'inset-0 bg-range-selection',
-  start: 'top-0 h-8 right-0 w-1/3 bg-range-selection rounded-l',
-  end: 'top-0 h-8 left-0 w-1/3 bg-range-selection rounded-r',
+  middle: 'inset-0 border-y border-range-selection-border bg-range-selection',
+  start:
+    'inset-0 border-y border-l border-range-selection-border bg-range-selection',
+  end: 'inset-0 border-y border-r border-range-selection-border bg-range-selection',
 }
 
 interface CalendarDayCellProps {
@@ -57,7 +59,7 @@ export function CalendarDayCell({
     <td
       data-testid={`calendar-day-cell-${quarto.id}-${iso_day}`}
       data-selection={selectionState !== 'none' ? selectionState : undefined}
-      className="p-0 text-center relative border-r border-border last:border-r-0 overflow-visible"
+      className="p-0 text-center relative calendar-grid-cell overflow-visible"
       onMouseDown={handleMouseDown}
       onMouseEnter={() => onRangeExtend(iso_day)}
     >

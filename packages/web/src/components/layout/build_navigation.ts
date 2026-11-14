@@ -76,7 +76,6 @@ export function buildNavigation(
       children: resources.map(rota => ({
         id: rota.id,
         label: rota.recurso,
-        icon: icon_of(rota),
         href: rota.rota,
         active: rota.rota === active_href,
       })),

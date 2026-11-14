@@ -3,15 +3,17 @@ import {
   type UserMenuItem,
 } from '@hotelmind/ui'
 import { LogOut, Moon, Sun } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useAuth } from '@/hooks/use_auth'
 import { useLogout } from '@/hooks/use_logout'
 import { useTheme } from '@/hooks/use_theme'
 
 interface SidebarUserCardProps {
   collapsed: boolean
+  action?: ReactNode
 }
 
-export function SidebarUserCard({ collapsed }: SidebarUserCardProps) {
+export function SidebarUserCard({ collapsed, action }: SidebarUserCardProps) {
   const { session } = useAuth()
   const { theme, toggleTheme } = useTheme()
   const { logout } = useLogout()
@@ -38,8 +40,9 @@ export function SidebarUserCard({ collapsed }: SidebarUserCardProps) {
   return (
     <UiSidebarUserCard
       name={session.user.nome_completo}
-      secondary={session.hotel.nome_fantasia}
+      secondary={session.user.funcao ?? undefined}
       collapsed={collapsed}
+      action={action}
       items={items}
     />
   )

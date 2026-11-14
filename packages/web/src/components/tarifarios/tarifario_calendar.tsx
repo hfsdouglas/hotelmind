@@ -461,7 +461,7 @@ export function TarifarioCalendar({
               data-testid={`calendar-month-block-${month_key}`}
               className={cn(
                 'flex flex-col gap-2',
-                months_count > 1 && 'rounded-md border bg-background/60 p-3'
+                months_count > 1 && 'rounded-md border bg-background p-3'
               )}
             >
               {months_count > 1 && (

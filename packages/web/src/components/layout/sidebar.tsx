@@ -9,15 +9,37 @@ import { SupportBanner } from './support_banner'
 
 const STORAGE_KEY = 'suitesync-sidebar-collapsed'
 
-function HomeLink({ iconOnly = false }: { iconOnly?: boolean }) {
+function HomeLink({
+  iconOnly = false,
+  mobile = false,
+}: {
+  iconOnly?: boolean
+  /** The mobile bar sits on the page background, not on the primary sidebar. */
+  mobile?: boolean
+}) {
   return (
     <Link
       to="/"
       aria-label="SuiteSync — Ir para o dashboard"
-      className="inline-flex items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className={`inline-flex items-center rounded-md focus-visible:outline-none focus-visible:ring-2 ${mobile ? 'focus-visible:ring-ring' : 'focus-visible:ring-sidebar-foreground'}`}
     >
-      <SuiteSyncLogo size="sm" iconOnly={iconOnly} />
+      <SuiteSyncLogo
+        size={iconOnly || mobile ? 'md' : 'lg'}
+        surface={mobile ? 'auto' : 'on-primary'}
+        iconOnly={iconOnly}
+      />
     </Link>
+  )
+}
+
+function Brand({ hotel_name }: { hotel_name: string }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-3 py-3">
+      <HomeLink />
+      <p className="truncate text-base font-semibold text-sidebar-muted-foreground">
+        {hotel_name}
+      </p>
+    </div>
   )
 }
 
@@ -35,17 +57,18 @@ export function Sidebar({ children }: SidebarProps) {
   return (
     <AppShell
       storageKey={STORAGE_KEY}
-      brand={<HomeLink />}
+      brand={<Brand hotel_name={session.hotel.nome_fantasia} />}
       brandCollapsed={<HomeLink iconOnly />}
+      mobileBrand={<HomeLink mobile />}
       sections={buildNavigation(session.rotas ?? [], pathname)}
       topBanner={<SupportBanner />}
       mobileActions={<NotificationsDropdown />}
       renderLink={({ to, ...props }) => <Link to={to} {...props} />}
       footer={({ collapsed }) => (
-        <div className="flex flex-col gap-2">
-          <NotificationsDropdown variant="sidebar" collapsed={collapsed} />
-          <SidebarUserCard collapsed={collapsed} />
-        </div>
+        <SidebarUserCard
+          collapsed={collapsed}
+          action={<NotificationsDropdown variant="sidebar" />}
+        />
       )}
     >
       {children}

@@ -66,10 +66,11 @@ export function ReservaDetalhesHospedagem({
               </span>
               <span className="font-semibold text-sm flex items-center gap-1.5 mt-0.5 text-foreground">
                 <span
-                  className="size-2 rounded-full shrink-0 border border-black/10 dark:border-white/10"
+                  className="size-2 rounded-full shrink-0 border border-foreground/10"
                   style={{
                     backgroundColor:
-                      reserva.regime_alimentacao?.cor_pulseira || '#999',
+                      reserva.regime_alimentacao?.cor_pulseira ||
+                      'var(--muted-foreground)',
                   }}
                 />
                 {reserva.regime_alimentacao?.titulo}

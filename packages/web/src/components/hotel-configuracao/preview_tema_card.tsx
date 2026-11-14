@@ -43,7 +43,10 @@ export function PreviewTemaCard({
           <span>Demonstração Visual (Tempo Real)</span>
           <span
             className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full"
-            style={{ backgroundColor: corDestaque, color: '#ffffff' }}
+            style={{
+              backgroundColor: corDestaque,
+              color: 'var(--primary-foreground)',
+            }}
           >
             Live Preview
           </span>
@@ -70,7 +73,10 @@ export function PreviewTemaCard({
               ) : (
                 <div
                   className="w-7 h-7 rounded flex items-center justify-center font-bold text-xs"
-                  style={{ backgroundColor: corPrimaria, color: '#ffffff' }}
+                  style={{
+                    backgroundColor: corPrimaria,
+                    color: 'var(--primary-foreground)',
+                  }}
                 >
                   {(nomeHotel || 'H')[0]?.toUpperCase()}
                 </div>
@@ -166,7 +172,7 @@ export function PreviewTemaCard({
                 className="text-xs font-semibold px-3 py-1.5 rounded shadow-sm transition hover:opacity-90"
                 style={{
                   backgroundColor: corPrimaria,
-                  color: '#ffffff',
+                  color: 'var(--primary-foreground)',
                 }}
               >
                 Reservar

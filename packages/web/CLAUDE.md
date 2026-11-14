@@ -36,8 +36,12 @@ sidebar.tsx` wraps it with session data and renders navigation from
   flat item labelled by the resource; otherwise it is a collapsible group.
 - Icons resolved through `ICON_MAP` using each route's `icone` (unknown icons
   fall back to `LayoutDashboard`).
-- The footer holds the notifications bell and `SidebarUserCard` (user name,
-  hotel name, theme toggle and logout in a menu).
+- The hotel name sits right under the logo. The footer is `SidebarUserCard`
+  (avatar, name and role from `session.user.funcao`, notifications bell with
+  counter; theme toggle and logout in a menu). The bell is hidden when
+  collapsed. Modules are a single-open accordion with icons, closed by default
+  (only a click reveals their resources, even for the active route);
+  resources have no icon.
 - The collapsed state persists in `localStorage` under
   `suitesync-sidebar-collapsed`.
 - Never hardcode navigation items.

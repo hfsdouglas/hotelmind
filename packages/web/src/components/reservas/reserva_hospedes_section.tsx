@@ -42,7 +42,7 @@ export function ReservaHospedesSection({
           {hospedes?.map(h => (
             <div
               key={h.id}
-              className="p-4 rounded-lg border border-border bg-background/50 flex flex-col justify-between space-y-3"
+              className="p-4 rounded-lg border border-border bg-background flex flex-col justify-between space-y-3"
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">

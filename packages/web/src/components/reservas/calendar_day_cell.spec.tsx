@@ -1,10 +1,4 @@
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  within,
-} from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { make_calendario_reservation } from '@/tests/utils/make_calendario_reservation'
@@ -70,17 +64,6 @@ function class_list(element: HTMLElement) {
   return element.className.split(/\s+/).filter(Boolean)
 }
 
-// Horizontal geometry only: width + anchored side (w-*, left-*, right-*, inset-*)
-function geometry_of(element: HTMLElement) {
-  return class_list(element)
-    .filter(c => /^(w|left|right|inset)-/.test(c))
-    .sort()
-}
-
-function screen_bar(cell: HTMLElement) {
-  return within(cell).getByRole('button')
-}
-
 describe('CalendarDayCell', () => {
   it('exposes a test id with the suite id and the ISO day', () => {
     const { cell } = render_cell()
@@ -129,11 +112,17 @@ describe('CalendarDayCell', () => {
 
   it.each<CellSelectionState>([
     'start',
+    'middle',
     'end',
-  ])('keeps the %s overlay as a bar on the top with the bar height', state => {
+  ])('covers the whole cell in the %s overlay (no partial bar, no rounding)', state => {
     const { cell } = render_cell({ selectionState: state })
 
-    expect(overlay_of(cell)).toHaveClass('top-0', 'h-8')
+    const overlay = overlay_of(cell)
+
+    expect(overlay).toHaveClass('inset-0')
+    expect(
+      class_list(overlay).filter(c => /^(w-|h-|top-|rounded)/.test(c))
+    ).toEqual([])
   })
 
   it.each([
@@ -145,18 +134,24 @@ describe('CalendarDayCell', () => {
     expect(cell).not.toHaveClass('cursor-pointer')
   })
 
-  it.each<CellSelectionState>([
-    'start',
-    'middle',
-    'end',
-  ])('does not outline the whole cell with a ring in the %s overlay', state => {
+  it.each<[CellSelectionState, string[], string[]]>([
+    ['start', ['border-y', 'border-l'], ['border-r']],
+    ['middle', ['border-y'], ['border-l', 'border-r']],
+    ['end', ['border-y', 'border-r'], ['border-l']],
+  ])('outlines only the outer edges of the selected set in the %s overlay', (state, present, absent) => {
     const { cell } = render_cell({ selectionState: state })
 
-    const ring_classes = class_list(overlay_of(cell)).filter(c =>
-      /^(ring|border|outline)(-|$)/.test(c)
-    )
+    const overlay = overlay_of(cell)
 
-    expect(ring_classes).toEqual([])
+    expect(overlay).toHaveClass('border-range-selection-border', ...present)
+    for (const name of absent) expect(overlay).not.toHaveClass(name)
+  })
+
+  it('draws the grid line as an inset shadow instead of a side border', () => {
+    const { cell } = render_cell()
+
+    expect(cell).toHaveClass('calendar-grid-cell')
+    expect(cell).not.toHaveClass('border-r')
   })
 
   it('fills the whole cell in the middle overlay', () => {
@@ -168,42 +163,6 @@ describe('CalendarDayCell', () => {
     expect(overlay).not.toHaveClass('right-0')
     expect(overlay).not.toHaveClass('left-0')
     expect(class_list(overlay).filter(c => /^w-/.test(c))).toEqual([])
-  })
-
-  it('anchors the start overlay to the right with the same width as the check-in bar', () => {
-    const reservation = make_reservation('res-in', '2026-12-02', '2026-12-06')
-    const bar_geometry = geometry_of(
-      screen_bar(render_cell({ reservationsForCheckIn: [reservation] }).cell)
-    )
-    cleanup()
-
-    const { cell } = render_cell({ selectionState: 'start' })
-    const overlay = overlay_of(cell)
-
-    expect(bar_geometry).toContain('right-0')
-    expect(geometry_of(overlay)).toEqual(bar_geometry)
-    expect(overlay).not.toHaveClass('inset-0')
-    expect(overlay).not.toHaveClass('left-0')
-    expect(class_list(overlay).some(c => /^rounded-l/.test(c))).toBe(true)
-    expect(class_list(overlay).some(c => /^rounded-r/.test(c))).toBe(false)
-  })
-
-  it('anchors the end overlay to the left with the same width as the check-out bar', () => {
-    const reservation = make_reservation('res-out', '2026-11-28', '2026-12-02')
-    const bar_geometry = geometry_of(
-      screen_bar(render_cell({ reservationsForCheckOut: [reservation] }).cell)
-    )
-    cleanup()
-
-    const { cell } = render_cell({ selectionState: 'end' })
-    const overlay = overlay_of(cell)
-
-    expect(bar_geometry).toContain('left-0')
-    expect(geometry_of(overlay)).toEqual(bar_geometry)
-    expect(overlay).not.toHaveClass('inset-0')
-    expect(overlay).not.toHaveClass('right-0')
-    expect(class_list(overlay).some(c => /^rounded-r/.test(c))).toBe(true)
-    expect(class_list(overlay).some(c => /^rounded-l/.test(c))).toBe(false)
   })
 
   it('does not paint the td with selection colors', () => {
