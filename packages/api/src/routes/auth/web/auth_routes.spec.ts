@@ -10,6 +10,7 @@ import {
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Hotel } from '@/core/entities/hotel'
 import { User } from '@/core/entities/user'
+import { InMemoryGroupRepository } from '@/core/repositories/groups/in-memory/in_memory_group_repository'
 import { InMemoryHotelRepository } from '@/core/repositories/hotels/in-memory/in_memory_hotel_repository'
 import { InMemoryUserRepository } from '@/core/repositories/users/in-memory/in_memory_user_repository'
 import authPlugin from '@/plugins/auth_plugin'
@@ -22,6 +23,7 @@ const TEST_SECRET = 'test-jwt-secret'
 
 let userRepo: InMemoryUserRepository
 let hotelRepo: InMemoryHotelRepository
+let groupRepo: InMemoryGroupRepository
 
 vi.mock('@/lib/prisma', () => ({ db: {} }))
 
@@ -33,6 +35,10 @@ vi.mock('@/core/repositories', () => ({
   // biome-ignore lint/complexity/useArrowFunction: constructor function
   HotelRepository: vi.fn().mockImplementation(function () {
     return hotelRepo
+  }),
+  // biome-ignore lint/complexity/useArrowFunction: constructor function
+  GroupRepository: vi.fn().mockImplementation(function () {
+    return groupRepo
   }),
 }))
 
@@ -72,6 +78,7 @@ describe('auth_routes', () => {
   beforeEach(async () => {
     userRepo = new InMemoryUserRepository()
     hotelRepo = new InMemoryHotelRepository()
+    groupRepo = new InMemoryGroupRepository()
     const hashed = await bcrypt.hash(PLAIN_PASSWORD, 10)
 
     hotelRepo.seed(
@@ -118,6 +125,29 @@ describe('auth_routes', () => {
       expect(body.message).toBe('Seja bem-vindo, Admin!')
       expect(Array.isArray(body.rotas)).toBe(true)
       expect(response.cookies.some(c => c.name === 'token')).toBe(true)
+    })
+
+    it('returns the role (funcao) from the user groups, null without groups', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/auth/login',
+        payload: { email: 'admin@hotelmind.com.br', password: PLAIN_PASSWORD },
+      })
+
+      expect(response.json().user.funcao).toBeNull()
+
+      const grupo = await groupRepo.create({
+        hotel_id: HOTEL_ID,
+        grupo: 'Recepção',
+      })
+      await userRepo.update(USER_ID, HOTEL_ID, { grupos_ids: grupo.id })
+      const with_group = await app.inject({
+        method: 'POST',
+        url: '/auth/login',
+        payload: { email: 'admin@hotelmind.com.br', password: PLAIN_PASSWORD },
+      })
+
+      expect(with_group.json().user.funcao).toBe('Recepção')
     })
 
     it('returns 401 on wrong password', async () => {
@@ -167,6 +197,33 @@ describe('auth_routes', () => {
       expect(body.user.id).toBe(USER_ID)
       expect(body.hotel.id).toBe(HOTEL_ID)
       expect(Array.isArray(body.rotas)).toBe(true)
+    })
+
+    it('returns the role (funcao) of the user', async () => {
+      const grupo = await groupRepo.create({
+        hotel_id: HOTEL_ID,
+        grupo: 'Gerência',
+      })
+      await userRepo.update(USER_ID, HOTEL_ID, { grupos_ids: grupo.id })
+      const token = app.jwt.sign(
+        {
+          sub: USER_ID,
+          user: {
+            hotelId: HOTEL_ID,
+            nomecompleto: 'Admin HotelMind',
+            email: 'admin@hotelmind.com.br',
+          },
+        },
+        { expiresIn: '1h' }
+      )
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/auth/me',
+        cookies: { token },
+      })
+
+      expect(response.json().user.funcao).toBe('Gerência')
     })
 
     it('returns 401 without a cookie', async () => {

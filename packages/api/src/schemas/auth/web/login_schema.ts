@@ -16,6 +16,7 @@ export const login_response_schema = z.object({
     email: z.string(),
     hotel_id: z.string(),
     grupos_ids: z.string().nullable().optional(),
+    funcao: z.string().nullable().optional(),
   }),
   hotel: z.object({
     id: z.string(),
@@ -47,6 +48,7 @@ export const me_response_schema = z.object({
     email: z.string(),
     hotel_id: z.string(),
     grupos_ids: z.string().nullable().optional(),
+    funcao: z.string().nullable().optional(),
   }),
   hotel: z.object({
     id: z.string(),

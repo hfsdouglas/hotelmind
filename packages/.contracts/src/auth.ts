@@ -6,6 +6,8 @@ export interface AuthUser {
   email: string
   hotel_id: string
   grupos_ids?: string | null
+  /** Display role (names of the user's groups); absent when unknown. */
+  funcao?: string | null
 }
 
 export interface AuthHotel {
