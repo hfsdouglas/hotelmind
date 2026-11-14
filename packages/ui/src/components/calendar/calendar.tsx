@@ -42,7 +42,7 @@ function CalendarDropdown({
     >
       <SelectTrigger
         aria-label={ariaLabel}
-        className="h-7 w-auto min-w-[4.5rem] gap-1 border border-input/60 bg-background/50 px-2 py-0 text-xs font-medium shadow-none hover:bg-accent hover:text-accent-foreground focus:ring-1 focus:ring-ring [&>span]:line-clamp-1"
+        className="h-7 w-auto min-w-[4.5rem] gap-1 border border-input bg-background px-2 py-0 text-xs font-medium shadow-none hover:bg-accent hover:text-accent-foreground focus:ring-1 focus:ring-ring [&>span]:line-clamp-1"
       >
         <SelectValue>{selected?.label}</SelectValue>
       </SelectTrigger>
@@ -80,7 +80,7 @@ function Calendar({
     <DayPicker
       showOutsideDays={showOutsideDays}
       className={cn(
-        'bg-background group/calendar p-3 [--cell-size:2rem] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent',
+        'bg-popover group/calendar p-3 [--cell-size:2rem]',
         String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
         String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`,
         className

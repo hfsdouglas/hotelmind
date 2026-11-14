@@ -1,15 +1,17 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { LogOut } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { SidebarUserCard } from './sidebar_user_card'
 
-function renderCard(onSelect = vi.fn(), collapsed = false) {
+function renderCard(onSelect = vi.fn(), collapsed = false, action?: ReactNode) {
   render(
     <SidebarUserCard
       name="Maria Souza"
       secondary="Hotel Luxo"
       collapsed={collapsed}
+      action={action}
       items={[
         { id: 'tema', label: 'Modo escuro', onSelect },
         {
@@ -73,5 +75,21 @@ describe('SidebarUserCard', () => {
     renderCard(vi.fn(), true)
 
     expect(screen.getByText('Maria Souza')).toHaveClass('sr-only')
+  })
+
+  it('renders the action slot beside the trigger, not inside it', () => {
+    renderCard(vi.fn(), false, <button type="button">Notificações</button>)
+
+    const action = screen.getByRole('button', { name: 'Notificações' })
+    const trigger = screen.getByRole('button', { name: /Maria Souza/ })
+    expect(trigger).not.toContainElement(action)
+  })
+
+  it('hides the action slot when collapsed', () => {
+    renderCard(vi.fn(), true, <button type="button">Notificações</button>)
+
+    expect(
+      screen.queryByRole('button', { name: 'Notificações' })
+    ).not.toBeInTheDocument()
   })
 })

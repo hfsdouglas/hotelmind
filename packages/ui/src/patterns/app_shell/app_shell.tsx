@@ -11,10 +11,9 @@ import {
 export interface AppShellProps {
   /** localStorage key that persists the collapsed preference. */
   storageKey: string
-  variant?: 'default' | 'brand'
   brand: ReactNode
   brandCollapsed?: ReactNode
-  /** Logo shown in the mobile bar and drawer (defaults to `brand`). */
+  /** Logo shown in the mobile bar, on the page background (defaults to `brand`). */
   mobileBrand?: ReactNode
   sections: NavSection[]
   footer?: (context: { collapsed: boolean }) => ReactNode
@@ -76,7 +75,6 @@ function useCollapsed(storage_key: string) {
 
 export function AppShell({
   storageKey,
-  variant = 'default',
   brand,
   brandCollapsed,
   mobileBrand,
@@ -92,15 +90,11 @@ export function AppShell({
   const base_id = useId()
   const sidebar_id = `${base_id}-sidebar`
   const drawer_id = `${base_id}-drawer`
-  const variant_attr = variant === 'brand' ? 'brand' : undefined
   const mobile_logo = mobileBrand ?? brand
 
   return (
     <DialogPrimitive.Root open={mobile_open} onOpenChange={setMobileOpen}>
-      <div
-        data-sidebar-variant={variant_attr}
-        className="flex h-dvh overflow-hidden bg-background text-foreground"
-      >
+      <div className="flex h-dvh overflow-hidden bg-background text-foreground">
         <a
           href="#conteudo-principal"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
@@ -113,7 +107,7 @@ export function AppShell({
           aria-label="Menu principal"
           className={cn(
             'hidden shrink-0 p-2 transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none md:block',
-            collapsed ? 'w-[5.5rem]' : 'w-[17rem]'
+            collapsed ? 'w-[5.5rem]' : 'w-[19rem]'
           )}
         >
           <div className="h-full overflow-hidden rounded-xl border border-sidebar-border bg-sidebar shadow-sidebar-panel dark:shadow-none">
@@ -160,27 +154,26 @@ export function AppShell({
           <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-overlay data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 md:hidden" />
           <DialogPrimitive.Content
             id={drawer_id}
-            data-sidebar-variant={variant_attr}
             aria-describedby={undefined}
             onClick={event => {
               if ((event.target as HTMLElement).closest('a[href]')) {
                 setMobileOpen(false)
               }
             }}
-            className="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] border-r border-sidebar-border bg-sidebar shadow-sidebar-panel focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left motion-reduce:animate-none md:hidden"
+            className="fixed inset-y-0 left-0 z-50 w-[19rem] max-w-[85vw] border-r border-sidebar-border bg-sidebar shadow-sidebar-panel focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left motion-reduce:animate-none md:hidden"
           >
             <DialogPrimitive.Title className="sr-only">
               Menu principal
             </DialogPrimitive.Title>
             <DialogPrimitive.Close
               aria-label="Fechar menu"
-              className="absolute right-3 top-3 z-10 inline-flex size-9 items-center justify-center rounded-lg text-sidebar-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="absolute right-3 top-3 z-10 inline-flex size-9 items-center justify-center rounded-lg text-sidebar-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-foreground"
             >
               <X className="size-5" aria-hidden="true" />
             </DialogPrimitive.Close>
             <AppSidebar
               id={`${drawer_id}-nav`}
-              brand={mobile_logo}
+              brand={brand}
               sections={sections}
               collapsed={false}
               onToggleCollapsed={toggle}

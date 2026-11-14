@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Bell, LayoutDashboard, Settings } from 'lucide-react'
 import { describe, expect, it, vi } from 'vitest'
@@ -6,6 +6,7 @@ import {
   AppSidebar,
   type AppSidebarProps,
   type NavSection,
+  type RenderLinkProps,
 } from './app_sidebar'
 
 const SECTIONS: NavSection[] = [
@@ -42,14 +43,15 @@ const SECTIONS: NavSection[] = [
         label: 'Configurações',
         icon: Settings,
         children: [
-          {
-            id: 'hotel',
-            label: 'Hotel',
-            icon: Settings,
-            href: '/config/hotel',
-          },
-          { id: 'tema', label: 'Tema', icon: Settings, href: '/config/tema' },
+          { id: 'hotel', label: 'Hotel', href: '/config/hotel' },
+          { id: 'tema', label: 'Tema', href: '/config/tema' },
         ],
+      },
+      {
+        id: 'acesso',
+        label: 'Acesso',
+        icon: Bell,
+        children: [{ id: 'usuarios', label: 'Usuários', href: '/acesso/u' }],
       },
     ],
   },
@@ -167,7 +169,7 @@ describe('AppSidebar', () => {
     expect(group).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('opens the group that contains the active route by itself', () => {
+  it('keeps every group closed by default, even the one with the active route', () => {
     const sections: NavSection[] = [
       {
         id: 'config',
@@ -180,7 +182,6 @@ describe('AppSidebar', () => {
               {
                 id: 'hotel',
                 label: 'Hotel',
-                icon: Settings,
                 href: '/c/hotel',
                 active: true,
               },
@@ -191,25 +192,82 @@ describe('AppSidebar', () => {
     ]
     renderSidebar({ sections })
 
-    expect(
-      screen.getByRole('button', { name: 'Configurações' })
-    ).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByRole('link', { name: 'Hotel' })).toHaveAttribute(
-      'aria-current',
-      'page'
+    const group = screen.getByRole('button', { name: 'Configurações' })
+    expect(group).toHaveAttribute('aria-expanded', 'false')
+    // jsdom has no Tailwind CSS: the list must carry the class that hides it.
+    const list = document.getElementById(
+      group.getAttribute('aria-controls') ?? ''
     )
+    expect(list).toHaveClass('hidden')
+    expect(list).not.toHaveClass('flex')
+    expect(
+      screen.queryByRole('link', { name: 'Hotel' })
+    ).not.toBeInTheDocument()
   })
 
-  it('shows group children in a flyout when collapsed', async () => {
+  it('keeps a single group open at a time (accordion)', async () => {
     const user = userEvent.setup()
-    renderSidebar({ collapsed: true })
+    renderSidebar()
+
+    const config = screen.getByRole('button', { name: 'Configurações' })
+    const acesso = screen.getByRole('button', { name: 'Acesso' })
+    await user.click(config)
+    await user.click(acesso)
+
+    expect(config).toHaveAttribute('aria-expanded', 'false')
+    expect(acesso).toHaveAttribute('aria-expanded', 'true')
+    expect(
+      screen.queryByRole('link', { name: 'Hotel' })
+    ).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Usuários' })).toBeInTheDocument()
+  })
+
+  it('renders resources without icons and modules with icons', async () => {
+    const user = userEvent.setup()
+    renderSidebar()
 
     await user.click(screen.getByRole('button', { name: 'Configurações' }))
 
-    const flyout = await screen.findByRole('dialog')
     expect(
-      within(flyout).getByRole('link', { name: 'Hotel' })
-    ).toBeInTheDocument()
+      screen.getByRole('button', { name: 'Configurações' }).querySelector('svg')
+    ).not.toBeNull()
+    expect(
+      screen.getByRole('link', { name: 'Hotel' }).querySelector('svg')
+    ).toBeNull()
+  })
+
+  it('expands the sidebar instead of opening a flyout when a module is used while collapsed', async () => {
+    const user = userEvent.setup()
+    const onToggleCollapsed = vi.fn()
+    renderSidebar({ collapsed: true, onToggleCollapsed })
+
+    await user.click(screen.getByRole('button', { name: 'Configurações' }))
+
+    expect(onToggleCollapsed).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('opens the clicked module once the sidebar is expanded', async () => {
+    const user = userEvent.setup()
+    const props = {
+      id: 'sidebar',
+      brand: <span>Marca</span>,
+      sections: SECTIONS,
+      onToggleCollapsed: vi.fn(),
+      renderLink: ({ to, children, ...rest }: RenderLinkProps) => (
+        <a href={to} {...rest}>
+          {children}
+        </a>
+      ),
+    }
+    const { rerender } = render(<AppSidebar {...props} collapsed />)
+
+    await user.click(screen.getByRole('button', { name: 'Configurações' }))
+    rerender(<AppSidebar {...props} collapsed={false} />)
+
+    expect(
+      screen.getByRole('button', { name: 'Configurações' })
+    ).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('filters items ignoring accents and case', async () => {
@@ -258,14 +316,15 @@ describe('AppSidebar', () => {
     )
   })
 
-  it('expands the sidebar when the search icon is used while collapsed', async () => {
-    const user = userEvent.setup()
-    const onToggleCollapsed = vi.fn()
-    renderSidebar({ collapsed: true, onToggleCollapsed })
+  it('hides the search when collapsed', () => {
+    renderSidebar({ collapsed: true })
 
-    await user.click(screen.getByRole('button', { name: 'Buscar no menu' }))
-
-    expect(onToggleCollapsed).toHaveBeenCalledTimes(1)
+    expect(
+      screen.queryByRole('button', { name: 'Buscar no menu' })
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('searchbox', { name: 'Filtrar menu' })
+    ).not.toBeInTheDocument()
   })
 
   it('calls onNavigate when a link is used', async () => {

@@ -99,7 +99,10 @@ export function DatePicker({
               <CalendarIcon className="h-4 w-4" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-auto p-0" align="end">
+          <PopoverContent
+            className="w-auto bg-popover p-0 text-popover-foreground"
+            align="end"
+          >
             <Calendar
               mode="single"
               locale={ptBR}

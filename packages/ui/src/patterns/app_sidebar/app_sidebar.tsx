@@ -9,16 +9,9 @@ import {
   type MouseEventHandler,
   type ReactElement,
   type ReactNode,
-  useEffect,
   useMemo,
-  useRef,
   useState,
 } from 'react'
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '../../components/popover/popover'
 import {
   Tooltip,
   TooltipContent,
@@ -36,7 +29,8 @@ export interface NavBadge {
 export interface NavItem {
   id: string
   label: string
-  icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' }>
+  /** Modules carry an icon; resources (children) have none. */
+  icon?: ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' }>
   href?: string
   /** Computed by the app from the current pathname. */
   active?: boolean
@@ -80,7 +74,7 @@ export interface AppSidebarProps {
 }
 
 const FOCUS_RING =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar'
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar'
 
 export function sidebarItemClass({
   collapsed = false,
@@ -99,8 +93,15 @@ export function sidebarItemClass({
     nested && 'h-9',
     collapsed && 'justify-center',
     active
-      ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-sidebar-active dark:shadow-none'
-      : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+      ? nested
+        ? 'bg-sidebar-resource text-sidebar-resource-foreground'
+        : 'bg-sidebar-primary text-sidebar-primary-foreground shadow-sidebar-active dark:shadow-none'
+      : cn(
+          'text-sidebar-foreground',
+          nested
+            ? 'hover:bg-sidebar-resource-accent hover:text-sidebar-foreground'
+            : 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
+        ),
     FOCUS_RING
   )
 }
@@ -201,18 +202,24 @@ function ItemContent({
   item,
   collapsed,
   trailing,
+  nested = false,
 }: {
   item: NavItem
   collapsed: boolean
   trailing?: ReactNode
+  nested?: boolean
 }) {
-  const Icon = item.icon
+  const Icon = nested ? undefined : item.icon
   return (
     <>
-      <span className="relative flex shrink-0">
-        <Icon className="size-5" aria-hidden="true" />
-        {collapsed && item.badge && <ItemBadge badge={item.badge} collapsed />}
-      </span>
+      {Icon && (
+        <span className="relative flex shrink-0">
+          <Icon className="size-5" aria-hidden="true" />
+          {collapsed && item.badge && (
+            <ItemBadge badge={item.badge} collapsed />
+          )}
+        </span>
+      )}
       <span
         className={cn(
           'min-w-0 flex-1 truncate text-left transition-opacity duration-150 motion-reduce:transition-none',
@@ -260,7 +267,7 @@ function SidebarLinkItem({
           aria-disabled="true"
           className={cn(className, 'pointer-events-none opacity-50')}
         >
-          <ItemContent item={item} collapsed={collapsed} />
+          <ItemContent item={item} collapsed={collapsed} nested={nested} />
         </span>
       </CollapsedTooltip>
     )
@@ -271,7 +278,7 @@ function SidebarLinkItem({
     className,
     onClick: onNavigate,
     'aria-current': item.active ? 'page' : undefined,
-    children: <ItemContent item={item} collapsed={collapsed} />,
+    children: <ItemContent item={item} collapsed={collapsed} nested={nested} />,
   })
 
   return (
@@ -291,52 +298,20 @@ function SidebarGroupItem({
   onToggle,
   group_id,
 }: ItemProps & { open: boolean; onToggle: () => void; group_id: string }) {
-  const [flyout_open, setFlyoutOpen] = useState(false)
   const children = item.children ?? []
   const active = has_active(item)
 
   if (collapsed) {
     return (
-      <Popover open={flyout_open} onOpenChange={setFlyoutOpen}>
-        <CollapsedTooltip enabled label={item.label}>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              className={sidebarItemClass({ collapsed, active, mobile })}
-            >
-              <ItemContent item={item} collapsed />
-            </button>
-          </PopoverTrigger>
-        </CollapsedTooltip>
-        <PopoverContent
-          side="right"
-          align="start"
-          sideOffset={12}
-          aria-label={item.label}
-          className="w-56 border-sidebar-border bg-sidebar p-2 text-sidebar-foreground"
+      <CollapsedTooltip enabled label={item.label}>
+        <button
+          type="button"
+          onClick={onToggle}
+          className={sidebarItemClass({ collapsed, active, mobile })}
         >
-          <p className="px-3 pb-2 pt-1 text-xs font-semibold uppercase tracking-wider text-sidebar-muted-foreground">
-            {item.label}
-          </p>
-          <ul className="flex flex-col gap-1">
-            {children.map(child => (
-              <li key={child.id}>
-                <SidebarLinkItem
-                  item={child}
-                  collapsed={false}
-                  mobile={false}
-                  nested
-                  renderLink={renderLink}
-                  onNavigate={() => {
-                    setFlyoutOpen(false)
-                    onNavigate?.()
-                  }}
-                />
-              </li>
-            ))}
-          </ul>
-        </PopoverContent>
-      </Popover>
+          <ItemContent item={item} collapsed />
+        </button>
+      </CollapsedTooltip>
     )
   }
 
@@ -347,7 +322,7 @@ function SidebarGroupItem({
         aria-expanded={open}
         aria-controls={group_id}
         onClick={onToggle}
-        className={cn(sidebarItemClass({ mobile }), active && 'font-semibold')}
+        className={sidebarItemClass({ mobile, active: active || open })}
       >
         <ItemContent
           item={item}
@@ -366,7 +341,10 @@ function SidebarGroupItem({
       <ul
         id={group_id}
         hidden={!open}
-        className="ml-[22px] mt-1 flex flex-col gap-1 border-l border-sidebar-border pl-2"
+        className={cn(
+          'ml-[22px] mt-1 flex-col gap-1 border-l border-sidebar-border pl-2',
+          open ? 'flex' : 'hidden'
+        )}
       >
         {children.map(child => (
           <li key={child.id}>
@@ -399,34 +377,9 @@ export function AppSidebar({
   footer,
 }: AppSidebarProps) {
   const [query, setQuery] = useState('')
-  const input_ref = useRef<HTMLInputElement>(null)
-  const focus_after_expand = useRef(false)
 
-  const active_group_ids = useMemo(
-    () =>
-      sections
-        .flatMap(section => section.items)
-        .filter(item => item.children && has_active(item))
-        .map(item => item.id),
-    [sections]
-  )
-  const active_key = active_group_ids.join('|')
-  const [open_groups, setOpenGroups] = useState<Set<string>>(
-    () => new Set(active_group_ids)
-  )
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: opens the group of the current route only when that route changes
-  useEffect(() => {
-    if (active_group_ids.length === 0) return
-    setOpenGroups(previous => new Set([...previous, ...active_group_ids]))
-  }, [active_key])
-
-  useEffect(() => {
-    if (!collapsed && focus_after_expand.current) {
-      focus_after_expand.current = false
-      input_ref.current?.focus()
-    }
-  }, [collapsed])
+  // Groups start closed: only a click reveals the resources of a module.
+  const [open_group, setOpenGroup] = useState<string | null>(null)
 
   const normalized_query = normalize(query)
   const visible_sections = useMemo(
@@ -435,12 +388,13 @@ export function AppSidebar({
   )
 
   function toggle_group(group_id: string) {
-    setOpenGroups(previous => {
-      const next = new Set(previous)
-      if (next.has(group_id)) next.delete(group_id)
-      else next.add(group_id)
-      return next
-    })
+    setOpenGroup(previous => (previous === group_id ? null : group_id))
+  }
+
+  /** Collapsed: a module icon expands the sidebar with that module open. */
+  function open_group_expanded(group_id: string) {
+    setOpenGroup(group_id)
+    onToggleCollapsed()
   }
 
   const toggle_label = collapsed ? 'Expandir menu' : 'Recolher menu'
@@ -451,7 +405,7 @@ export function AppSidebar({
       <div
         className={cn(
           'flex shrink-0 items-center gap-2 px-3',
-          collapsed ? 'flex-col py-3' : 'h-16 justify-between'
+          collapsed ? 'flex-col py-3' : 'min-h-[4rem] justify-between py-3'
         )}
       >
         <div className="flex min-w-0 items-center">
@@ -475,42 +429,27 @@ export function AppSidebar({
         )}
       </div>
 
-      <div className="shrink-0 px-3 pb-2">
-        {collapsed ? (
-          <CollapsedTooltip enabled label="Buscar no menu">
-            <button
-              type="button"
-              aria-label="Buscar no menu"
-              onClick={() => {
-                focus_after_expand.current = true
-                onToggleCollapsed()
-              }}
-              className={sidebarItemClass({ collapsed: true, mobile })}
-            >
-              <Search className="size-5" aria-hidden="true" />
-            </button>
-          </CollapsedTooltip>
-        ) : (
+      {!collapsed && (
+        <div className="shrink-0 px-3 pb-2">
           <div className="relative">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-sidebar-muted-foreground"
               aria-hidden="true"
             />
             <input
-              ref={input_ref}
               type="search"
               aria-label="Filtrar menu"
               placeholder="Buscar no menu"
               value={query}
               onChange={event => setQuery(event.target.value)}
               className={cn(
-                'h-10 w-full rounded-lg border border-sidebar-border bg-transparent pl-9 pr-3 text-sm text-sidebar-foreground placeholder:text-sidebar-muted-foreground',
+                'h-10 w-full rounded-lg border border-sidebar-input bg-transparent pl-9 pr-3 text-sm text-sidebar-foreground placeholder:text-sidebar-muted-foreground',
                 FOCUS_RING
               )}
             />
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       <nav
         aria-label="Navegação principal"
@@ -568,10 +507,12 @@ export function AppSidebar({
                         mobile={mobile}
                         renderLink={renderLink}
                         onNavigate={onNavigate}
-                        open={
-                          normalized_query ? true : open_groups.has(item.id)
+                        open={normalized_query ? true : open_group === item.id}
+                        onToggle={() =>
+                          collapsed
+                            ? open_group_expanded(item.id)
+                            : toggle_group(item.id)
                         }
-                        onToggle={() => toggle_group(item.id)}
                         group_id={`${id}-group-${item.id}`}
                       />
                     ) : (

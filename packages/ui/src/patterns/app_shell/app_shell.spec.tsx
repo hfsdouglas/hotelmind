@@ -172,11 +172,17 @@ describe('AppShell', () => {
     expect(screen.getByRole('button', { name: 'Sino' })).toBeInTheDocument()
   })
 
-  it('applies the brand variant', () => {
-    const { container } = renderShell({ variant: 'brand' })
+  it('does not expose a sidebar variant attribute', () => {
+    const { container } = renderShell()
 
-    expect(
-      container.querySelector('[data-sidebar-variant="brand"]')
-    ).not.toBeNull()
+    expect(container.querySelector('[data-sidebar-variant]')).toBeNull()
+  })
+
+  it('uses the wider 19rem sidebar when expanded', () => {
+    renderShell()
+
+    expect(screen.getByLabelText('Menu principal').className).toContain(
+      'w-[19rem]'
+    )
   })
 })
