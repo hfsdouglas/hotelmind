@@ -88,10 +88,10 @@ export function sidebarItemClass({
   nested?: boolean
 } = {}) {
   return cn(
-    'flex w-full items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors motion-reduce:transition-none',
+    'flex w-full items-center gap-3 rounded-lg text-sm font-medium transition-colors motion-reduce:transition-none',
+    collapsed ? 'justify-center px-0' : 'px-3',
     mobile ? 'h-11' : 'h-10',
     nested && 'h-9',
-    collapsed && 'justify-center',
     active
       ? nested
         ? 'bg-sidebar-resource text-sidebar-resource-foreground'
@@ -404,11 +404,13 @@ export function AppSidebar({
     <div className="flex h-full min-h-0 flex-col text-sidebar-foreground">
       <div
         className={cn(
-          'flex shrink-0 items-center gap-2 px-3',
-          collapsed ? 'flex-col py-3' : 'min-h-[4rem] justify-between py-3'
+          'flex shrink-0 gap-2 px-3 py-3',
+          collapsed ? 'flex-col items-center' : 'items-start pb-4'
         )}
       >
-        <div className="flex min-w-0 items-center">
+        <div
+          className={cn('flex min-w-0 items-center', !collapsed && 'flex-1')}
+        >
           {collapsed ? (brandCollapsed ?? brand) : brand}
         </div>
         {!hideCollapseToggle && (
@@ -419,7 +421,8 @@ export function AppSidebar({
               aria-controls={id}
               onClick={onToggleCollapsed}
               className={cn(
-                'inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-sidebar-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground motion-reduce:transition-none',
+                'inline-flex shrink-0 items-center justify-center rounded-lg text-sidebar-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground motion-reduce:transition-none',
+                collapsed ? 'size-9' : 'size-8 self-start',
                 FOCUS_RING
               )}
             >
@@ -443,7 +446,7 @@ export function AppSidebar({
               value={query}
               onChange={event => setQuery(event.target.value)}
               className={cn(
-                'h-10 w-full rounded-lg border border-sidebar-input bg-transparent pl-9 pr-3 text-sm text-sidebar-foreground placeholder:text-sidebar-muted-foreground',
+                'h-10 w-full rounded-lg bg-sidebar-primary pl-9 pr-3 text-sm text-sidebar-foreground placeholder:text-sidebar-muted-foreground',
                 FOCUS_RING
               )}
             />
@@ -453,7 +456,10 @@ export function AppSidebar({
 
       <nav
         aria-label="Navegação principal"
-        className="min-h-0 flex-1 overflow-y-auto px-3 pb-3"
+        className={cn(
+          'min-h-0 flex-1 overflow-y-auto px-3 pb-3',
+          collapsed && '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+        )}
       >
         {visible_sections.length === 0 && (
           <p
@@ -533,7 +539,7 @@ export function AppSidebar({
       </nav>
 
       {footer && (
-        <div className="shrink-0 border-t border-sidebar-border p-3">
+        <div className="shrink-0 border-t border-sidebar-border p-3 empty:hidden">
           {footer}
         </div>
       )}

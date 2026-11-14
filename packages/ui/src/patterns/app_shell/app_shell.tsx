@@ -106,11 +106,11 @@ export function AppShell({
           id={sidebar_id}
           aria-label="Menu principal"
           className={cn(
-            'hidden shrink-0 p-2 transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none md:block',
-            collapsed ? 'w-[5.5rem]' : 'w-[19rem]'
+            'hidden shrink-0 transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none md:block',
+            collapsed ? 'w-[4.5rem]' : 'w-[19rem]'
           )}
         >
-          <div className="h-full overflow-hidden rounded-xl border border-sidebar-border bg-sidebar shadow-sidebar-panel dark:shadow-none">
+          <div className="h-full overflow-hidden border-r border-sidebar-border bg-sidebar">
             <AppSidebar
               id={sidebar_id}
               brand={brand}

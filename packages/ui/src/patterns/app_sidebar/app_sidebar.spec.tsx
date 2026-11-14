@@ -143,6 +143,18 @@ describe('AppSidebar', () => {
     expect(onToggleCollapsed).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps the toggle in the same row as the brand, not floating over it', () => {
+    renderSidebar()
+
+    const toggle = screen.getByRole('button', { name: 'Recolher menu' })
+    expect(toggle.className).not.toMatch(/\babsolute\b/)
+    expect(toggle).toHaveClass('self-start')
+    expect(toggle).toHaveClass('size-8')
+    expect(toggle.parentElement).toBe(
+      screen.getByText('Marca').parentElement?.parentElement
+    )
+  })
+
   it('labels the toggle "Expandir menu" when collapsed', () => {
     renderSidebar({ collapsed: true })
 
@@ -270,6 +282,15 @@ describe('AppSidebar', () => {
     ).toHaveAttribute('aria-expanded', 'true')
   })
 
+  it('renders the search as a filled input with the selected-module color, not an outlined one', () => {
+    renderSidebar()
+
+    const input = screen.getByRole('searchbox', { name: 'Filtrar menu' })
+    expect(input).toHaveClass('bg-sidebar-primary')
+    expect(input).not.toHaveClass('bg-transparent')
+    expect(input.className).not.toMatch(/\bborder(-sidebar-input)?\b/)
+  })
+
   it('filters items ignoring accents and case', async () => {
     const user = userEvent.setup()
     renderSidebar()
@@ -341,5 +362,33 @@ describe('AppSidebar', () => {
     renderSidebar({ footer: <div>Rodapé</div> })
 
     expect(screen.getByText('Rodapé')).toBeInTheDocument()
+  })
+
+  it('hides the footer divider when the footer renders nothing', () => {
+    const EmptyFooter = () => null
+    const { container } = renderSidebar({ footer: <EmptyFooter /> })
+
+    const wrapper = container.querySelector('.border-t') as HTMLElement
+    expect(wrapper).toBeEmptyDOMElement()
+    expect(wrapper).toHaveClass('empty:hidden')
+  })
+
+  it('centers the module icons when collapsed, with no side padding or scrollbar offset', () => {
+    renderSidebar({ collapsed: true })
+
+    const dashboard = screen.getByRole('link', { name: 'Dashboard' })
+    expect(dashboard).toHaveClass('justify-center', 'px-0')
+    expect(dashboard).not.toHaveClass('px-3')
+    expect(screen.getByRole('navigation')).toHaveClass('[scrollbar-width:none]')
+  })
+
+  it('keeps the side padding and scrollbar when expanded', () => {
+    renderSidebar()
+
+    const dashboard = screen.getByRole('link', { name: 'Dashboard' })
+    expect(dashboard).toHaveClass('px-3')
+    expect(screen.getByRole('navigation')).not.toHaveClass(
+      '[scrollbar-width:none]'
+    )
   })
 })

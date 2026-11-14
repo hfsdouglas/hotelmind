@@ -71,12 +71,6 @@ describe('SidebarUserCard', () => {
     ).toHaveAttribute('data-variant', 'destructive')
   })
 
-  it('keeps the name accessible but hidden when collapsed', () => {
-    renderCard(vi.fn(), true)
-
-    expect(screen.getByText('Maria Souza')).toHaveClass('sr-only')
-  })
-
   it('renders the action slot beside the trigger, not inside it', () => {
     renderCard(vi.fn(), false, <button type="button">Notificações</button>)
 
@@ -85,11 +79,21 @@ describe('SidebarUserCard', () => {
     expect(trigger).not.toContainElement(action)
   })
 
-  it('hides the action slot when collapsed', () => {
+  it('uses a dark filled card with no border and no hover state', () => {
+    renderCard()
+
+    const trigger = screen.getByRole('button', { name: /Maria Souza/ })
+    const card = trigger.parentElement as HTMLElement
+    expect(card).toHaveClass('bg-sidebar-resource')
+    expect(card.className).not.toMatch(/\bborder\b/)
+    expect(card.className).not.toContain('dark:bg-sidebar-accent')
+    expect(trigger.className).not.toContain('hover:')
+  })
+
+  it('renders nothing when the sidebar is collapsed', () => {
     renderCard(vi.fn(), true, <button type="button">Notificações</button>)
 
-    expect(
-      screen.queryByRole('button', { name: 'Notificações' })
-    ).not.toBeInTheDocument()
+    expect(screen.queryByText('Maria Souza')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 })
