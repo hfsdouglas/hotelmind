@@ -72,12 +72,10 @@ describe('Sidebar (admin)', () => {
     )
   })
 
-  it('uses the brand variant, with the ADMIN badge and the content in main', () => {
+  it('shows the ADMIN badge, no brand variant and the content in main', () => {
     const { container } = renderSidebar()
 
-    expect(
-      container.querySelector('[data-sidebar-variant="brand"]')
-    ).not.toBeNull()
+    expect(container.querySelector('[data-sidebar-variant]')).toBeNull()
     expect(screen.getAllByText('ADMIN').length).toBeGreaterThan(0)
     expect(screen.getByRole('main')).toHaveTextContent('Conteúdo Admin')
     expect(screen.queryByRole('banner')).not.toBeInTheDocument()
