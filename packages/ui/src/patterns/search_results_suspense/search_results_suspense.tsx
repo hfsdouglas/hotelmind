@@ -53,7 +53,7 @@ export function SearchResultsSkeleton({
     <section
       aria-busy="true"
       aria-label="Carregando resultados"
-      className="flex flex-1 min-h-0 flex-col rounded-md border overflow-hidden"
+      className="flex flex-1 min-h-0 flex-col rounded-md border bg-card overflow-hidden"
     >
       <Table containerClassName="h-full" className="table-fixed">
         <TableHeader>
