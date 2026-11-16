@@ -422,7 +422,7 @@ export function EditarOrcamentoPage() {
                   value={field.value || 'pendente'}
                   onValueChange={field.onChange}
                 >
-                  <SelectTrigger className="mt-1 bg-white">
+                  <SelectTrigger className="mt-1">
                     <SelectValue placeholder="Selecione o status" />
                   </SelectTrigger>
                   <SelectContent>

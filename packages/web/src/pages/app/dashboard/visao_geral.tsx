@@ -329,7 +329,7 @@ export function VisaoGeral() {
                 {dashboardData.distribuicaoPorTipo.map((item, index) => (
                   <div
                     key={index}
-                    className="flex flex-col items-center rounded-lg border bg-muted/50 p-4"
+                    className="flex flex-col items-center rounded-lg border bg-surface-inset border-surface-inset-border p-4"
                   >
                     <span className="mb-2 text-sm font-medium">
                       {item.tipo}

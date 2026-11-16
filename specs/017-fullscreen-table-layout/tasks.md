@@ -10,7 +10,7 @@ description: "Task list for fullscreen table layout, internal scroll, sticky hea
 
 ## Phase 1: Setup & Core Table Primitives
 
-- [X] T001 Atualizar `Table` e `TableHeader` em `packages/web/src/components/ui/table.tsx` para incluir `overflow-auto`, `containerClassName`, posicionamento `sticky top-0 z-10 bg-background` e `shadow-[0_1px_0_0_hsl(var(--border))]`.
+- [X] T001 Atualizar `Table` e `TableHeader` em `packages/ui/src/components/table/table.tsx` para incluir `overflow-auto`, `containerClassName`, posicionamento `sticky top-0 z-10 bg-background` e `shadow-[0_1px_0_0_hsl(var(--border))]`.
 - [X] T002 [P] Atualizar `Table` e `TableHeader` em `packages/admin/src/components/ui/table.tsx` espelhando a mesma estilização e isolamento de fundo.
 
 ## Phase 2: User Story 1 - Tabela em Tela Cheia e Rolagem Interna (Priority: P1)

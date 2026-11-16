@@ -427,7 +427,7 @@ export function EditarReservaPage() {
                   value={field.value || reserva.status}
                   onValueChange={val => field.onChange(val as ReservaStatus)}
                 >
-                  <SelectTrigger id="status" className="h-9 bg-background">
+                  <SelectTrigger id="status" className="h-9">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

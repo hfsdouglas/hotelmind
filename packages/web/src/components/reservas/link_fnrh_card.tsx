@@ -200,7 +200,7 @@ export function LinkFnrhCard({
               size="sm"
               onClick={() => desativarMutation.mutate()}
               disabled={desativarMutation.isPending || disabled}
-              className="text-xs text-destructive hover:text-destructive h-8 w-full"
+              className="text-xs text-destructive border-destructive hover:bg-destructive/10 hover:text-destructive h-8 w-full"
             >
               <PowerOff className="size-3.5 mr-1" />
               Desativar Link
@@ -225,7 +225,7 @@ export function LinkFnrhCard({
             size="sm"
             onClick={() => regenerarMutation.mutate()}
             disabled={regenerarMutation.isPending || disabled}
-            className="text-xs text-muted-foreground hover:text-foreground h-8 w-full"
+            className="text-xs h-8 w-full"
             title="Invalida o link atual e gera uma nova URL"
           >
             <RefreshCw
