@@ -8,7 +8,7 @@
 
 Padronizar as páginas de listagem e pesquisa dos módulos de `web` e `admin`:
 1. Expansão de `AppLayout`, `ListPageLayout` e `PagedDataTable` para ocupar 100% da altura da viewport (`flex flex-1 flex-col min-h-0`).
-2. Tabela de dados (`Table`) com container de rolagem vertical interna (`overflow-auto flex-1`), cabeçalho congelado (`sticky top-0 bg-background z-10 shadow-[0_1px_0_0_hsl(var(--border))]`) e células de cabeçalho opacas.
+2. Tabela de dados (`Table`) com container de rolagem vertical interna (`overflow-auto flex-1`), cabeçalho congelado (`sticky top-0 z-10 bg-table-header`, sem sombra) e células de cabeçalho opacas com destaque primário (`font-semibold text-table-header-foreground bg-table-header shadow-[inset_0_-2px_0_0_var(--primary-text)]`, divisória em sombra interna para não ser descartada em células sticky sob `border-collapse`); `TableRow` mantém sua própria `border-b`; linhas com `hover:bg-table-row-hover`; wrapper do `DataTable` com `bg-card`.
 3. Fixação da barra de paginação (`DataTablePagination`) no rodapé da área de trabalho (`mt-auto shrink-0 border-t bg-background py-2 px-4`).
 4. Redução da quantidade padrão de linhas do esqueleto de suspense (`SearchResultsSuspense`) para 8 linhas.
 5. Suporte à atualização atômica de múltiplos parâmetros na URL (`setParams`) no hook `usePaginacao`, redefinindo a página para 1 em alterações de filtros.

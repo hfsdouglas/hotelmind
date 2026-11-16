@@ -672,7 +672,7 @@ export function FnrhPublicaPage() {
                               )
                             }
                           >
-                            <SelectTrigger className="h-8 text-xs bg-background">
+                            <SelectTrigger className="h-8 text-xs">
                               <SelectValue placeholder="Selecione o responsável" />
                             </SelectTrigger>
                             <SelectContent>

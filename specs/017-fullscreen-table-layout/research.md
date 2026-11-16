@@ -9,12 +9,12 @@
 - **Alternatives considered**:
   - Altura fixa em pixels (`height: 500px` ou `calc(100vh - 200px)`): rejeitado por quebrar em resoluções variáveis e quando a barra de filtros se expande.
 
-## 2. Cabeçalho Congelado (`sticky top-0`) com Sombra de Separação
+## 2. Cabeçalho Congelado (`sticky top-0`) com Divisória em Sombra Interna (inset)
 
-- **Decision**: Aplicar `sticky top-0 z-10 bg-background shadow-[0_1px_0_0_hsl(var(--border))]` no elemento `TableHeader` e `bg-background` explícito em `TableHead`.
+- **Decision**: Aplicar `sticky top-0 z-10 bg-table-header` no elemento `TableHeader` (sem sombra e sem `[&_tr]:border-b`) e `font-semibold text-table-header-foreground bg-table-header shadow-[inset_0_-2px_0_0_var(--primary-text)]` em `TableHead`; `TableRow` mantém sua própria `border-b`; `TableRow` usa `hover:bg-table-row-hover` (atualizado: antes `bg-background` e depois `bg-surface-inset` com sombra; tokens `--table-header`, `--table-header-foreground`, `--table-row-hover`; o componente vive hoje em `packages/ui/src/components/table/table.tsx`).
 - **Rationale**:
-  - Sem `bg-background` sólido, o texto das linhas roladas se sobrepõe com transparência ao texto do cabeçalho.
-  - O uso de `shadow-[0_1px_0_0_hsl(var(--border))]` em vez de simples `border-b` garante que a linha divisória do cabeçalho permaneça nítida mesmo sobre células com fundos alternados ou zebrados.
+  - Sem fundo sólido (`bg-table-header`), o texto das linhas roladas se sobrepõe com transparência ao texto do cabeçalho.
+  - A linha divisória do cabeçalho é uma sombra interna `shadow-[inset_0_-2px_0_0_var(--primary-text)]` aplicada em cada `TableHead` (célula sticky com fundo opaco). Foi escolhida no lugar de `border-b-2 border-primary` porque, com `border-collapse`, as bordas de células sticky podem ser descartadas pelo navegador durante a rolagem; a sombra interna é pintada dentro da própria célula e permanece visível no cabeçalho congelado independentemente do modelo de bordas. Substitui também a antiga sombra externa `shadow-[0_1px_0_0_var(--border)]`.
 - **Alternatives considered**:
   - `position: fixed`: rejeitado porque remove o cabeçalho do fluxo natural da tabela e desalinha a largura das colunas.
 
