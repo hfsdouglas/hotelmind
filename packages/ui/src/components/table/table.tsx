@@ -21,10 +21,7 @@ const TableHeader = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <thead
     ref={ref}
-    className={cn(
-      'sticky top-0 z-10 bg-background shadow-[0_1px_0_0_var(--border)] [&_tr]:border-b',
-      className
-    )}
+    className={cn('sticky top-0 z-10 bg-table-header', className)}
     {...props}
   />
 ))
@@ -49,7 +46,7 @@ const TableRow = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      'border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted',
+      'border-b border-table-border transition-colors duration-150 ease-out motion-reduce:transition-none hover:bg-table-row-hover data-[state=selected]:bg-table-row-selected data-[state=selected]:hover:bg-table-row-selected-hover data-[state=selected]:[&>td:first-child]:shadow-[inset_3px_0_0_0_var(--primary-text)]',
       className
     )}
     {...props}
@@ -64,7 +61,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      'h-10 px-4 text-left align-middle font-medium text-muted-foreground bg-background border-b [&:has([role=checkbox])]:pr-0',
+      'h-10 px-4 text-left align-middle font-semibold text-table-header-foreground bg-table-header shadow-[inset_0_-2px_0_0_var(--primary-text)] [&:has([role=checkbox])]:pr-0',
       className
     )}
     {...props}

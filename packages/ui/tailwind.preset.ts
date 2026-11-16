@@ -14,9 +14,26 @@ export default {
   theme: {
     extend: {
       colors: {
+        table: {
+          header: {
+            DEFAULT: withOpacity('--table-header'),
+            foreground: withOpacity('--table-header-foreground'),
+          },
+          'row-hover': withOpacity('--table-row-hover'),
+          border: withOpacity('--table-border'),
+          'row-selected': {
+            DEFAULT: withOpacity('--table-row-selected'),
+            hover: withOpacity('--table-row-selected-hover'),
+          },
+          'focus-ring': withOpacity('--table-focus-ring'),
+        },
         border: withOpacity('--border'),
         input: withOpacity('--input'),
         ring: withOpacity('--ring'),
+        'input-background': withOpacity('--input-background'),
+        'input-hover': withOpacity('--input-hover'),
+        'surface-inset': withOpacity('--surface-inset'),
+        'surface-inset-border': withOpacity('--surface-inset-border'),
         background: withOpacity('--background'),
         foreground: withOpacity('--foreground'),
         neutral: Object.fromEntries(
@@ -33,6 +50,7 @@ export default {
           darkest: withOpacity('--primary-darkest'),
           shadow: withOpacity('--primary-shadow'),
           void: withOpacity('--primary-void'),
+          text: withOpacity('--primary-text'),
         },
         secondary: {
           DEFAULT: withOpacity('--secondary'),
@@ -112,6 +130,11 @@ export default {
       boxShadow: {
         'sidebar-panel': '0 1px 2px #00000014, 0 6px 20px #0000000f',
         'sidebar-active': '0 1px 2px #00000029',
+        card: '0 1px 2px #0000000d, 0 4px 14px #0000000a',
+        sm: '0 1px 2px #0000000d',
+        DEFAULT: '0 1px 3px #0000001a, 0 1px 2px #0000000f',
+        md: '0 4px 12px #00000014, 0 1px 3px #0000000f',
+        lg: '0 10px 24px -6px #0000001f, 0 4px 8px -4px #00000014',
       },
       borderRadius: {
         xl: 'var(--radius-xl)',

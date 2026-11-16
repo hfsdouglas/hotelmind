@@ -55,7 +55,7 @@ export function SearchBar({
       </div>
       <Button
         type="submit"
-        variant="secondary"
+        variant="default"
         size="default"
         className="shrink-0"
       >

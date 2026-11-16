@@ -23,7 +23,12 @@ const columns: Column<Quarto>[] = [
     header: '',
     render: row => (
       <div className="flex items-center justify-end gap-1">
-        <Button variant="ghost" size="sm" aria-label={`Editar ${row.numero}`}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="focus-visible:ring-table-focus-ring"
+          aria-label={`Editar ${row.numero}`}
+        >
           Editar
         </Button>
       </div>
@@ -69,4 +74,34 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 export const Empty: Story = {
   render: () => <DataTable columns={columns} data={[]} />,
+}
+
+export const Selected: Story = {
+  render: () => (
+    <DataTable
+      columns={[
+        ...columns.slice(0, 2),
+        {
+          key: 'acoes',
+          header: '',
+          render: row => (
+            <div className="flex items-center justify-end gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="focus-visible:ring-table-focus-ring"
+              >
+                Editar {row.numero}
+              </Button>
+            </div>
+          ),
+        },
+      ]}
+      data={data}
+      selectedIds={['2']}
+    />
+  ),
+}
+export const Loading: Story = {
+  render: () => <DataTable columns={columns} data={[]} isLoading />,
 }
