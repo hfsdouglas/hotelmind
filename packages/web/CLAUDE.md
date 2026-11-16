@@ -27,23 +27,9 @@ Port 5173; talks to `api` (`VITE_API_URL`, default `http://localhost:3000`).
 
 ## Dynamic Sidebar
 
-There is no top navbar: the app shell is `AppShell` from `@hotelmind/ui`
-(sidebar on desktop, drawer plus a minimal bar on mobile). `components/layout/
-sidebar.tsx` wraps it with session data and renders navigation from
-`session.rotas` (saved at login) through `components/layout/build_navigation.ts`:
+`components/layout/sidebar.tsx` renders navigation from `session.rotas` (saved
+at login):
 
-- Grouped by `modulo`, sorted by `ordem`. A module with a single resource is a
-  flat item labelled by the resource; otherwise it is a collapsible group.
-- Icons resolved through `ICON_MAP` using each route's `icone` (unknown icons
-  fall back to `LayoutDashboard`).
-- Under the logo sits the hotel identity block: divider, avatar (the hotel's
-  `tema.favicon` from `useHotelConfiguracao`, falling back to initials), a
-  "Hotel" label and the name (max 2 lines). The footer is `SidebarUserCard`
-  (avatar, name and role from `session.user.funcao`, notifications bell with
-  counter; theme toggle and logout in a menu). The bell is hidden when
-  collapsed. Modules are a single-open accordion with icons, closed by default
-  (only a click reveals their resources, even for the active route);
-  resources have no icon.
-- The collapsed state persists in `localStorage` under
-  `suitesync-sidebar-collapsed`.
+- Grouped by `modulo`, sorted by `ordem`.
+- Icons resolved through `ICON_MAP` using each route's `icone`.
 - Never hardcode navigation items.

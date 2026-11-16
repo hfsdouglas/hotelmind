@@ -27,7 +27,7 @@ src/
 ├── components/       # ALL reusable components
 │   ├── forms/        # CrudFormLayout wrapper (binds ui layout to the router)
 │   ├── data-table/   # paged_data_table (query-bound; rest comes from ui)
-│   ├── layout/       # Sidebar, SidebarUserCard (top navbar removed; shell comes from ui)
+│   ├── layout/       # Sidebar, Navbar
 │   └── <domain>/     # Domain components
 ├── hooks/            # Custom hooks (queries, mutations, UI helpers)
 ├── api/              # Axios client and endpoints
