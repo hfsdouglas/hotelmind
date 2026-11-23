@@ -113,24 +113,25 @@ describe('ReservationCell', () => {
     expect(cell).toHaveClass('z-[1]')
   })
 
-  it('renders the orange check-in token for check_in status', () => {
+  it('renders the green reservation check-in token for check_in status', () => {
     render_cell({
       reservation: { ...mockReservation, status: 'check_in' },
     })
 
     const cell = screen.getByRole('button')
-    expect(cell).toHaveClass('bg-status-checkin')
+    expect(cell).toHaveClass('bg-reservation-checkin')
+    expect(cell).not.toHaveClass('bg-status-checkin')
     expect(cell).not.toHaveClass('bg-primary')
     expect(cell).not.toHaveClass('bg-primary/50')
     expect(cell).not.toHaveClass('bg-reservation-to-confirm')
   })
 
-  it('renders bg-primary/50 for confirmada status', () => {
+  it('renders solid bg-primary for confirmada status', () => {
     render_cell({ reservation: { ...mockReservation, status: 'confirmada' } })
 
     const cell = screen.getByRole('button')
-    expect(cell).toHaveClass('bg-primary/50')
-    expect(cell).not.toHaveClass('bg-primary')
+    expect(cell).toHaveClass('bg-primary')
+    expect(cell).not.toHaveClass('bg-primary/50')
     expect(cell).not.toHaveClass('bg-status-checkin')
     expect(cell).not.toHaveClass('bg-reservation-to-confirm')
   })

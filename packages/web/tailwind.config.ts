@@ -29,6 +29,7 @@ export default {
           checkin: withOpacity('--status-checkin'),
           'checkin-foreground': withOpacity('--status-checkin-foreground'),
         },
+        'reservation-checkin': withOpacity('--reservation-checkin'),
         'selection-ring': withOpacity('--selection-ring'),
         'range-selection': {
           DEFAULT: withOpacity('--range-selection'),
@@ -38,7 +39,7 @@ export default {
       },
       backgroundImage: {
         'reservation-to-confirm':
-          'repeating-linear-gradient(45deg, color-mix(in srgb, var(--primary) 50%, transparent) 0px, color-mix(in srgb, var(--primary) 50%, transparent) 3px, color-mix(in srgb, var(--primary) 12%, transparent) 3px, color-mix(in srgb, var(--primary) 12%, transparent) 5px)',
+          'repeating-linear-gradient(45deg, var(--primary) 0px, var(--primary) 3px, color-mix(in srgb, var(--primary) 15%, transparent) 3px, color-mix(in srgb, var(--primary) 15%, transparent) 5px)',
       },
     },
   },
