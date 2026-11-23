@@ -21,7 +21,6 @@ import {
   ChevronsRight,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { quartosService } from '@/api/quartos.service'
 import { reservasService } from '@/api/reservas.service'
 import { CalendarDayCell } from '@/components/reservas/calendar_day_cell'
@@ -48,7 +47,7 @@ import {
   map_quarto_to_room,
   map_reserva_to_calendario,
 } from '@/lib/calendario_reserva'
-import type { OpcaoCheckIn, Room } from '@/types/calendario_reserva'
+import type { Room } from '@/types/calendario_reserva'
 
 const months = [
   'Janeiro',
@@ -93,11 +92,9 @@ function CalendarioContent({ rooms }: CalendarioContentProps) {
   const [selectedYear, setSelectedYear] = useState(today.getFullYear())
   const [datepickerOpen, setDatepickerOpen] = useState(false)
   const { reservations, getReservationsByRoom } = useReservations()
-  const navigate = useNavigate()
   const [novaReservaOpen, setNovaReservaOpen] = useState(false)
   const [detalhesOpen, setDetalhesOpen] = useState(false)
   const [checkInOpen, setCheckInOpen] = useState(false)
-  const opcaoCheckInRef = useRef<OpcaoCheckIn>('confirmar')
   const gridRef = useRef<HTMLDivElement>(null)
   const actionsBarRef = useRef<HTMLDivElement>(null)
   const { selection, isDragging, startDrag, extendDrag, clear, getCellState } =
@@ -115,11 +112,8 @@ function CalendarioContent({ rooms }: CalendarioContentProps) {
     reservations.find(r => r.id === selecionadaId) ?? null
 
   const { realizarCheckIn, isPending: checkInPending } = useCheckInReserva({
-    onSucesso: reserva => {
+    onSucesso: () => {
       setCheckInOpen(false)
-      if (opcaoCheckInRef.current === 'preencher_fnrh') {
-        navigate(`/reservas/${reserva.id}?fnrh=pendente`)
-      }
     },
     onNaoEncontrada: () => {
       setCheckInOpen(false)
@@ -141,9 +135,16 @@ function CalendarioContent({ rooms }: CalendarioContentProps) {
     startDrag(quarto, dia)
   }
 
-  function handleConfirmarCheckIn(opcao: OpcaoCheckIn) {
+  function handlePreencherFnrh(reserva: { id: string }) {
+    window.open(
+      `/reservas/${reserva.id}?fnrh=pendente`,
+      '_blank',
+      'noopener,noreferrer'
+    )
+  }
+
+  function handleConfirmarCheckIn() {
     if (!reservaSelecionada) return
-    opcaoCheckInRef.current = opcao
     realizarCheckIn({
       id: reservaSelecionada.id,
       codigo: reservaSelecionada.codigo,
@@ -567,6 +568,7 @@ function CalendarioContent({ rooms }: CalendarioContentProps) {
         isPending={checkInPending}
         onOpenChange={setCheckInOpen}
         onConfirmar={handleConfirmarCheckIn}
+        onPreencherFnrh={handlePreencherFnrh}
       />
 
       <ModalDetalhesReserva
