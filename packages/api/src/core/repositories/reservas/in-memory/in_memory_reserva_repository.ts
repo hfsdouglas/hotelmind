@@ -28,6 +28,8 @@ export class InMemoryReservaHospedeRepository
         posicao: h.posicao,
         ficha_status: h.ficha_status ?? 'pendente',
         nome_completo: h.nome_completo,
+        telefone: h.telefone,
+        email: h.email,
       })
       this.items.push(entity)
     }

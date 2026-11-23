@@ -98,6 +98,8 @@ export interface CreateReservaHospedeData {
   posicao: number
   ficha_status?: FichaStatus
   nome_completo?: string | null
+  telefone?: string | null
+  email?: string | null
 }
 
 export interface UpdateFichaHospedeData extends Partial<FichaFnrh> {

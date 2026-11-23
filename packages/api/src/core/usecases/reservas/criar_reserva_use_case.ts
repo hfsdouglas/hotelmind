@@ -186,6 +186,8 @@ export class CriarReservaUseCase {
         posicao: p,
         ficha_status: 'pendente' as const,
         nome_completo: p === 1 ? titular_nome : null,
+        telefone: p === 1 ? (reserva.titular_telefone ?? null) : null,
+        email: p === 1 ? (reserva.titular_email ?? null) : null,
       })
     }
     await this.hospedes_repo.create_many(hospedes_para_criar)

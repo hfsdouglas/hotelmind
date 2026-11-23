@@ -18,6 +18,10 @@
 - Q: Quais status a reserva deve ter? → A: A confirmar, Confirmada, Check-in, Check-out e No-show (mais Cancelada, mantida do fluxo de cancelamento já previsto), alterados manualmente pela equipe.
 - Esclarecimento do usuário (sobre a página pública): o formulário é montado com a quantidade de pessoas do orçamento/reserva, o hóspede não pode alterá-la, há um formulário por hóspede cadastrado, o acesso é por token exclusivo vinculado à reserva, e ao concluir o cliente envia os dados ao hotel.
 
+### Session 2026-11-23
+
+- Solicitação do usuário: o celular e o e-mail informados no Passo 5 (Dados do Titular da Reserva) devem integrar/preencher a FNRH. → Telefone e e-mail do titular da reserva pré-preenchem o contato (telefone e e-mail) da ficha da posição 1 (titular) na criação da reserva; na edição da ficha do titular, campos de contato vazios usam os valores do titular da reserva como fallback, e o valor já salvo na ficha prevalece. As demais posições não recebem esse pré-preenchimento.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Cadastrar uma reserva (Priority: P1)
@@ -90,6 +94,7 @@ Como atendente, quero preencher ou editar a ficha de hóspedes diretamente no si
 1. **Given** uma reserva com fichas pendentes, **When** o atendente preenche os dados de um hóspede, **Then** a ficha passa a "preenchida" e o contador é atualizado.
 2. **Given** uma reserva com N pessoas, **When** o atendente visualiza os hóspedes, **Then** existem exatamente N posições de hóspede, uma delas marcada como responsável pela reserva.
 3. **Given** a quantidade de pessoas alterada, **When** salva, **Then** as posições de hóspedes são ajustadas sem descartar fichas já preenchidas (reduzir só é permitido removendo posições vazias ou com confirmação).
+4. **Given** uma reserva criada com telefone e e-mail do titular, **When** o atendente abre a ficha do hóspede da posição 1, **Then** os campos de telefone e e-mail da ficha já vêm preenchidos com os dados do titular (o valor salvo na própria ficha prevalece, se existir) e as fichas das demais posições não recebem esses contatos.
 
 ---
 
@@ -140,6 +145,7 @@ Como atendente, quero opcionalmente vincular a reserva a um parceiro cadastrado 
 - **FR-011**: O sistema MUST gerar um token exclusivo, não adivinhável, vinculado a uma única reserva, que compõe o link público; a equipe MUST poder copiá-lo, regenerá-lo (invalidando o anterior) e desativá-lo.
 - **FR-012**: A página pública MUST dispensar login, ser mobile-first e exibir resumo mínimo da reserva e exatamente um formulário de FNRH por hóspede, conforme a quantidade de pessoas definida na reserva (originada do orçamento/reserva); o hóspede MUST NOT poder adicionar, remover ou alterar essa quantidade.
 - **FR-013**: A FNRH MUST coletar os dados exigidos pela ficha nacional: nome completo, nacionalidade, data de nascimento, sexo, profissão, tipo e número de documento, endereço de residência (ou país de residência para estrangeiros), contato (telefone e e-mail), motivo da viagem, meio de transporte, procedência e destino (próximo destino) e, quando aplicável, dados do responsável por menores.
+- **FR-013a**: Ao criar a reserva, a ficha da posição 1 (titular) MUST ser criada com nome completo, telefone e e-mail pré-preenchidos a partir do nome, telefone e e-mail do titular da reserva (valores ausentes permanecem vazios); as demais posições MUST ser criadas sem dados. Ao editar a ficha do titular, telefone e e-mail vazios na ficha MUST ser pré-preenchidos com os dados do titular da reserva (telefone com máscara), prevalecendo sempre o valor já salvo na ficha; fichas de outras posições nunca usam os contatos do titular. O pré-preenchimento não altera o status da ficha (`pendente` até ser salva como preenchida).
 - **FR-014**: O sistema MUST validar os dados da FNRH (formato de CPF, datas, campos obrigatórios) com mensagens claras no próprio campo.
 - **FR-015**: A página pública MUST permitir salvar o progresso de cada ficha separadamente e MUST oferecer a ação "Enviar ao hotel" para concluir, habilitada somente quando todas as fichas tiverem os campos obrigatórios válidos; o envio MUST registrar data/hora e notificar a equipe na reserva (indicador "dados enviados pelo cliente").
 - **FR-015a**: Após o envio, enquanto o link estiver ativo, o cliente MUST poder reabrir, corrigir e reenviar os dados; cada reenvio registra nova data/hora.
