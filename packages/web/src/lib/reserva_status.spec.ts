@@ -10,13 +10,10 @@ describe('avaliar_check_in', () => {
     })
   })
 
-  it('bloqueia reserva a_confirmar pedindo confirmação', () => {
+  it('permite reserva a_confirmar', () => {
     expect(
       avaliar_check_in(make_calendario_reservation({ status: 'a_confirmar' }))
-    ).toEqual({
-      permitido: false,
-      motivo: 'Confirme a reserva antes do check-in',
-    })
+    ).toEqual({ permitido: true })
   })
 
   it('bloqueia reserva que já está em check_in', () => {

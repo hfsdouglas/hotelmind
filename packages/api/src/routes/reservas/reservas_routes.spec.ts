@@ -311,7 +311,7 @@ describe('Reservas Routes', () => {
 
     async function criar_reserva(
       hotel_id: string,
-      status: 'a_confirmar' | 'confirmada'
+      status: 'a_confirmar' | 'confirmada' | 'cancelada'
     ) {
       return reservas_repo.create({
         hotel_id,
@@ -344,9 +344,9 @@ describe('Reservas Routes', () => {
       expect(response.json().status).toBe('check_in')
     })
 
-    it('retorna 422 ao tentar check_in de reserva a_confirmar', async () => {
+    it('retorna 422 ao tentar check_in de reserva cancelada', async () => {
       const token = make_token(app, HOTEL_ID)
-      const reserva = await criar_reserva(HOTEL_ID, 'a_confirmar')
+      const reserva = await criar_reserva(HOTEL_ID, 'cancelada')
 
       const response = await app.inject({
         method: 'PATCH',

@@ -58,18 +58,10 @@ describe('CalendarioBarraAcoes', () => {
       ).toBeGreaterThan(0)
     })
 
-    it('is disabled asking to confirm an a_confirmar reservation', async () => {
-      const user = userEvent.setup()
+    it('is enabled for an a_confirmar reservation', () => {
       render_barra(make_calendario_reservation({ status: 'a_confirmar' }))
 
-      const button = screen.getByRole('button', { name: 'Check-in' })
-      expect(button).toBeDisabled()
-      await user.hover(button.parentElement as HTMLElement)
-
-      expect(
-        (await screen.findAllByText('Confirme a reserva antes do check-in'))
-          .length
-      ).toBeGreaterThan(0)
+      expect(screen.getByRole('button', { name: 'Check-in' })).toBeEnabled()
     })
 
     it('is disabled when check-in was already done', async () => {
