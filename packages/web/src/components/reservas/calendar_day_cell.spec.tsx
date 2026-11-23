@@ -90,39 +90,34 @@ describe('CalendarDayCell', () => {
     expect(cell).toHaveAttribute('data-selection', state)
     expect(overlay).toHaveAttribute('aria-hidden', 'true')
     expect(overlay).toHaveClass('absolute', 'z-0', 'pointer-events-none')
-    expect(class_list(overlay).some(c => /^bg-range-selection/.test(c))).toBe(
-      true
-    )
-    expect(overlay).not.toHaveClass('bg-range-selection-border')
+    expect(class_list(overlay).some(c => /^bg-primary\/50$/.test(c))).toBe(true)
+    expect(overlay).not.toHaveClass('bg-range-selection')
   })
 
   it.each<CellSelectionState>([
     'start',
     'middle',
     'end',
-  ])('paints the %s overlay with the single regular selection color', state => {
+  ])('paints the %s overlay with the light primary reservation tint', state => {
     const { cell } = render_cell({ selectionState: state })
 
     const overlay = overlay_of(cell)
 
-    expect(overlay).toHaveClass('bg-range-selection')
-    expect(overlay).not.toHaveClass('bg-range-selection-strong')
-    expect(overlay).not.toHaveClass('bg-range-selection-border')
+    expect(overlay).toHaveClass('bg-primary/50')
+    expect(overlay).not.toHaveClass('bg-range-selection')
   })
 
-  it.each<CellSelectionState>([
-    'start',
-    'middle',
-    'end',
-  ])('covers the whole cell in the %s overlay (no partial bar, no rounding)', state => {
+  it.each<[CellSelectionState, string[]]>([
+    ['start', ['h-8', 'w-1/3', 'right-0']],
+    ['middle', ['h-8', 'w-full', 'left-0']],
+    ['end', ['h-8', 'w-1/3', 'left-0']],
+  ])('sizes the %s overlay like a reservation bar', (state, classes) => {
     const { cell } = render_cell({ selectionState: state })
 
     const overlay = overlay_of(cell)
 
-    expect(overlay).toHaveClass('inset-0')
-    expect(
-      class_list(overlay).filter(c => /^(w-|h-|top-|rounded)/.test(c))
-    ).toEqual([])
+    expect(overlay).toHaveClass(...classes)
+    expect(overlay).not.toHaveClass('inset-0')
   })
 
   it.each([
@@ -135,15 +130,16 @@ describe('CalendarDayCell', () => {
   })
 
   it.each<[CellSelectionState, string[], string[]]>([
-    ['start', ['border-y', 'border-l'], ['border-r']],
-    ['middle', ['border-y'], ['border-l', 'border-r']],
-    ['end', ['border-y', 'border-r'], ['border-l']],
-  ])('outlines only the outer edges of the selected set in the %s overlay', (state, present, absent) => {
+    ['start', ['rounded-l'], ['rounded-r']],
+    ['middle', [], ['rounded-l', 'rounded-r']],
+    ['end', ['rounded-r'], ['rounded-l']],
+  ])('rounds only the outer ends of the selected set in the %s overlay', (state, present, absent) => {
     const { cell } = render_cell({ selectionState: state })
 
     const overlay = overlay_of(cell)
 
-    expect(overlay).toHaveClass('border-range-selection-border', ...present)
+    expect(overlay).not.toHaveClass('border-y')
+    for (const name of present) expect(overlay).toHaveClass(name)
     for (const name of absent) expect(overlay).not.toHaveClass(name)
   })
 
@@ -152,17 +148,6 @@ describe('CalendarDayCell', () => {
 
     expect(cell).toHaveClass('calendar-grid-cell')
     expect(cell).not.toHaveClass('border-r')
-  })
-
-  it('fills the whole cell in the middle overlay', () => {
-    const { cell } = render_cell({ selectionState: 'middle' })
-
-    const overlay = overlay_of(cell)
-
-    expect(overlay).toHaveClass('inset-0')
-    expect(overlay).not.toHaveClass('right-0')
-    expect(overlay).not.toHaveClass('left-0')
-    expect(class_list(overlay).filter(c => /^w-/.test(c))).toEqual([])
   })
 
   it('does not paint the td with selection colors', () => {

@@ -55,9 +55,9 @@ export function ReservationCell({
               isCheckOut && !isCheckIn && 'w-1/3 left-0 rounded-r z-[2]',
               // Dias intermediários: largura total sem bordas arredondadas
               !isCheckIn && !isCheckOut && 'w-full left-0 rounded-none z-[1]',
-              // Temas por status: check-in laranja, confirmada primária 50%, a confirmar listrada
-              reservation.status === 'check_in' && 'bg-status-checkin',
-              reservation.status === 'confirmada' && 'bg-primary/50',
+              // Temas por status: check-in verde, confirmada primária sólida, a confirmar listrada
+              reservation.status === 'check_in' && 'bg-reservation-checkin',
+              reservation.status === 'confirmada' && 'bg-primary',
               reservation.status === 'a_confirmar' &&
                 'bg-reservation-to-confirm',
               isSelected &&

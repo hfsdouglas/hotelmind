@@ -27,6 +27,7 @@
     --selection-ring: #1a83db; /* 3.95:1 on white */
     --selection-glow: #1a83db59;
     --selection-highlight: #ffffff4c;
+    --reservation-checkin: #31aa40;
     --status-checkin: #c85d00;
     --status-checkin-foreground: #7b3702; /* 7.7:1 on badge bg */
   }
@@ -52,6 +53,7 @@
     --selection-ring: #6db0f4; /* 8.6:1 on dark bg */
     --selection-glow: #6db0f466;
     --selection-highlight: #ffffff33;
+    --reservation-checkin: #45ba50;
     --status-checkin: #f08e54;
     --status-checkin-foreground: #ffb989; /* 10:1 on badge bg */
   }
@@ -92,10 +94,10 @@
   .bg-reservation-to-confirm {
     background-image: repeating-linear-gradient(
       45deg,
-      color-mix(in srgb, var(--primary) 50%, transparent) 0px,
-      color-mix(in srgb, var(--primary) 50%, transparent) 3px,
-      color-mix(in srgb, var(--primary) 12%, transparent) 3px,
-      color-mix(in srgb, var(--primary) 12%, transparent) 5px
+      var(--primary) 0px,
+      var(--primary) 3px,
+      color-mix(in srgb, var(--primary) 15%, transparent) 3px,
+      color-mix(in srgb, var(--primary) 15%, transparent) 5px
     );
   }
 }
