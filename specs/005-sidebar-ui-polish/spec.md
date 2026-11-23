@@ -73,14 +73,14 @@ A navbar superior exibe apenas o botão de notificações (sem botão de encerra
 
 - **FR-001**: O menu lateral DEVE iniciar fechado ao carregar a aplicação.
 - **FR-002**: O menu lateral DEVE se sobrepor ao conteúdo principal ao abrir, sem alterar a posição ou largura do conteúdo.
-- **FR-003**: O menu lateral DEVE ter largura ligeiramente maior que a versão anterior (w-60 → w-72).
+- **FR-003**: O menu lateral DEVE ter largura maior que a versão anterior (w-60 → w-72 → w-80, 20rem / 320px).
 - **FR-004**: A abertura e o fechamento do menu lateral DEVEM ser acompanhados de animação de deslize suave.
 - **FR-005**: Clicar fora do menu lateral (no overlay) DEVE fechar o menu.
 - **FR-006**: O botão de menu (sanduíche) DEVE permanecer visível e clicável quando o menu estiver aberto.
 - **FR-007**: Os botões de tema e encerrar sessão DEVEM estar fixos na parte inferior do menu lateral.
 - **FR-008**: O ícone do botão de encerrar sessão no menu lateral DEVE ser o ícone de desligar (Power), não o ícone de saída (LogOut).
 - **FR-009**: A navbar superior NÃO DEVE conter botão de encerrar sessão — apenas o botão de notificações.
-- **FR-010**: O avatar do usuário no menu lateral DEVE ser visivelmente maior que o tamanho atual.
+- **FR-010**: O avatar do usuário no menu lateral DEVE ser visivelmente maior que o tamanho anterior (32px): quadrado (1x1), com lado igual à altura do bloco de informações ao lado: no `web`, nome, cargo, hotel e "Sair" (68px); no `admin` (escopo Platform, sem linha de hotel), nome, cargo e "Sair" (52px).
 - **FR-011**: O dropdown de notificações DEVE ter fundo opaco e visível, não transparente.
 
 ## Success Criteria *(mandatory)*

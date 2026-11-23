@@ -55,7 +55,8 @@ test.describe('Calendário e listagem: cores de status e ícones (US6)', () => {
   })
 
   test('mostra o selo laranja de Check-in na listagem', async ({ page }) => {
-    await page.goto('/reservas?check_in_de=&check_in_ate=')
+    await page.clock.setFixedTime(new Date(2026, 11, 15))
+    await page.goto('/reservas')
 
     const selo = page
       .getByRole('row', { name: /RES-0104/ })

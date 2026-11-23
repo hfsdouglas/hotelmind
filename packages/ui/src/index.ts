@@ -11,7 +11,13 @@ export {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from './components/alert-dialog/alert-dialog'
-export { Avatar, AvatarFallback, AvatarImage } from './components/avatar/avatar'
+export type { AvatarProps, AvatarTone } from './components/avatar/avatar'
+export {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+  avatarVariants,
+} from './components/avatar/avatar'
 export { Badge, type BadgeProps, badgeVariants } from './components/badge/badge'
 export {
   Button,

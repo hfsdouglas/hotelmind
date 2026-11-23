@@ -16,29 +16,38 @@ describe('ReservaResumoCard', () => {
       'RES-0102',
       'Confirmada',
       'Fernanda Alves',
-      'Hóspede 1',
-      'Carlos Lima',
       '1 Casal',
       '2 adultos, 1 criança',
       'Pensão Completa',
       'R$ 980,50',
       'Agência Sol',
-      'FNRH 0 de 2 preenchidas',
+      'Sem observações',
     ]) {
       expect(screen.getByText(text)).toBeInTheDocument()
     }
-    expect(screen.getByText('102')).toBeInTheDocument()
-    expect(screen.getByText(/Suíte Luxo/)).toBeInTheDocument()
     expect(screen.getByText(/2 diárias/)).toBeInTheDocument()
     expect(screen.getByText(/01\/12\/2026/)).toBeInTheDocument()
   })
 
-  it('omits the Observações label when there are none', () => {
+  it('does not show guests, suite or FNRH rows', () => {
     render(
       <ReservaResumoCard reservation={make_calendario_reservation_0102()} />
     )
 
-    expect(screen.queryByText('Observações')).toBeNull()
+    for (const label of ['Hóspedes', 'Suíte', 'FNRH']) {
+      expect(screen.queryByText(label)).toBeNull()
+    }
+    expect(screen.queryByText(/FNRH \d+ de/)).toBeNull()
+    expect(screen.queryByText('Carlos Lima')).toBeNull()
+  })
+
+  it('shows "Sem observações" when there are none', () => {
+    render(
+      <ReservaResumoCard reservation={make_calendario_reservation_0102()} />
+    )
+
+    expect(screen.getByText('Observações')).toBeInTheDocument()
+    expect(screen.getByText('Sem observações')).toBeInTheDocument()
   })
 
   it('clamps long observations to 6 lines', () => {

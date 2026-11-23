@@ -46,13 +46,14 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
   return (
     <aside
       className={cn(
-        'absolute inset-y-0 left-0 z-40 flex w-72 flex-col border-r bg-card transition-transform duration-300',
+        'absolute inset-y-0 left-0 z-40 flex w-80 flex-col border-r bg-card transition-transform duration-300',
         isOpen ? 'translate-x-0' : '-translate-x-full'
       )}
     >
       <div className="flex items-center justify-between p-4">
         <div className="flex min-w-0 items-center gap-3">
-          <Avatar className="h-12 w-12 shrink-0">
+          {/* Avatar side = info block height (3 lines: name, role, Sair; 20 + 2 x 16 = 52px). Keep in sync if lines are added or removed. */}
+          <Avatar tone="default" className="size-[3.25rem] shrink-0">
             <AvatarFallback>
               {initials(session.admin.nome_completo)}
             </AvatarFallback>

@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth_context'
+import { menu_rotas_fixture } from '@/mocks/auth/auth_rotas_fixture'
 import { server } from '@/mocks/server'
 import { useLogin } from './use_login'
 
@@ -52,7 +53,7 @@ describe('useLogin (web)', () => {
     expect(setSession.mock.calls[0][0]).toMatchObject({
       hotel: { id: 'hotel-1' },
       user: { hotel_id: 'hotel-1' },
-      rotas: [],
+      rotas: menu_rotas_fixture,
     })
     expect(success).toHaveBeenCalledWith('Login realizado com sucesso')
   })

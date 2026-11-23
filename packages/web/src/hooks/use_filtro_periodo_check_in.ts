@@ -22,12 +22,13 @@ export function useFiltroPeriodoCheckIn() {
 
   const setPeriodo = useCallback(
     (campo: CampoPeriodo, valor: string) => {
+      if (!valor) return
       const proximo = ajustar_periodo(periodo, campo, valor)
       startTransition(() => {
         setSearchParams(prev => {
           const next = new URLSearchParams(prev)
-          next.set(PARAM_CHECK_IN_DE, proximo.check_in_de ?? '')
-          next.set(PARAM_CHECK_IN_ATE, proximo.check_in_ate ?? '')
+          next.set(PARAM_CHECK_IN_DE, proximo.check_in_de)
+          next.set(PARAM_CHECK_IN_ATE, proximo.check_in_ate)
           next.set('pagina', '1')
           return next
         })

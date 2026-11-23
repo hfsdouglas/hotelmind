@@ -92,7 +92,7 @@ export function DatePicker({
               variant="ghost"
               size="icon"
               disabled={disabled}
-              className="h-9 w-9 text-muted-foreground hover:text-foreground"
+              className="h-9 w-9 text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:ring-primary"
               title="Abrir calendário"
               aria-label="Abrir calendário"
             >

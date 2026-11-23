@@ -9,7 +9,12 @@ interface TopNavbarProps {
 export function TopNavbar({ onMenuToggle }: TopNavbarProps) {
   return (
     <header className="flex h-14 items-center border-b bg-card px-4">
-      <Button variant="ghost" size="icon" onClick={onMenuToggle}>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="Abrir menu"
+        onClick={onMenuToggle}
+      >
         <Menu className="h-5 w-5" />
       </Button>
       <Link

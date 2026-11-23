@@ -1,14 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 import { login_as_staff } from '../utils/login_as_staff'
 
-const CODIGOS_DEZEMBRO = [
-  'RES-0001',
-  'RES-0101',
-  'RES-0102',
-  'RES-0103',
-  'RES-0104',
-]
-
 function campo_de(page: Page) {
   return page.getByRole('textbox', { name: 'Check-in de' })
 }
@@ -124,39 +116,96 @@ test.describe('US2 - escolher outro período', () => {
   })
 })
 
-test.describe('US3 - remover limites', () => {
+test.describe('US3 - limite de 30 dias', () => {
   test.beforeEach(async ({ page }) => {
     await page.clock.setFixedTime(new Date(2026, 10, 23))
     await login_as_staff(page)
   })
 
-  test('apagar os dois campos lista todas as reservas e persiste no reload', async ({
+  test('apagar os dois campos mantém o período e nunca grava limite vazio, inclusive no reload', async ({
     page,
   }) => {
     await page.goto('/reservas')
     await expect(page.getByText('Nenhuma reserva encontrada.')).toBeVisible()
+    const requisicoes: string[] = []
+    page.on('request', request => {
+      const url = new URL(request.url())
+      if (url.pathname === '/reservas') requisicoes.push(url.search)
+    })
 
     await apagar(campo_de(page))
     await apagar(campo_ate(page))
+    await campo_ate(page).blur()
 
-    for (const codigo of CODIGOS_DEZEMBRO) {
-      await expect(linha(page, codigo)).toBeVisible()
-    }
+    await expect(campo_de(page)).toHaveValue('01/11/2026')
+    await expect(campo_ate(page)).toHaveValue('30/11/2026')
+    await expect(page).not.toHaveURL(/check_in_de=(&|$)/)
+    await expect(page).not.toHaveURL(/check_in_ate=(&|$)/)
+    expect(requisicoes.filter(q => /check_in_(de|ate)=(&|$)/.test(q))).toEqual(
+      []
+    )
 
     await page.reload()
 
-    await expect(campo_de(page)).toHaveValue('')
-    await expect(campo_ate(page)).toHaveValue('')
-    await expect(linha(page, 'RES-0001')).toBeVisible()
+    await expect(campo_de(page)).toHaveValue('01/11/2026')
+    await expect(campo_ate(page)).toHaveValue('30/11/2026')
   })
 
-  test('abrir /reservas sem parâmetros restaura o mês atual', async ({
+  test('apagar "Check-in até" mantém o período anterior', async ({ page }) => {
+    await page.goto('/reservas?check_in_de=2026-12-01&check_in_ate=2026-12-10')
+    await expect(linha(page, 'RES-0101')).toBeVisible()
+
+    await apagar(campo_ate(page))
+    await campo_ate(page).blur()
+
+    await expect(campo_ate(page)).toHaveValue('10/12/2026')
+    await expect(campo_de(page)).toHaveValue('01/12/2026')
+    await expect(page).toHaveURL(/check_in_ate=2026-12-10/)
+    await expect(page).toHaveURL(/check_in_de=2026-12-01/)
+    await expect(linha(page, 'RES-0101')).toBeVisible()
+  })
+
+  test('digitar um "Check-in até" mais de 30 dias após o início move o início', async ({
+    page,
+  }) => {
+    await page.goto('/reservas?check_in_de=2026-12-01&check_in_ate=2026-12-10')
+    await expect(linha(page, 'RES-0101')).toBeVisible()
+
+    await digitar(campo_ate(page), '15012027')
+
+    await expect(campo_de(page)).toHaveValue('16/12/2026')
+    await expect(campo_ate(page)).toHaveValue('15/01/2027')
+    await expect(page).toHaveURL(/check_in_de=2026-12-16/)
+    await expect(page).toHaveURL(/check_in_ate=2027-01-15/)
+  })
+
+  test('digitar um "Check-in de" mais de 30 dias antes do fim move o fim', async ({
+    page,
+  }) => {
+    await page.goto('/reservas?check_in_de=2026-12-01&check_in_ate=2026-12-10')
+    await expect(linha(page, 'RES-0101')).toBeVisible()
+
+    await digitar(campo_de(page), '01102026')
+
+    await expect(campo_ate(page)).toHaveValue('31/10/2026')
+    await expect(page).toHaveURL(/check_in_de=2026-10-01/)
+    await expect(page).toHaveURL(/check_in_ate=2026-10-31/)
+  })
+
+  test('URL com período maior que 30 dias é ignorada e usa o mês atual', async ({
+    page,
+  }) => {
+    await page.goto('/reservas?check_in_de=2026-01-01&check_in_ate=2026-12-31')
+
+    await expect(campo_de(page)).toHaveValue('01/11/2026')
+    await expect(campo_ate(page)).toHaveValue('30/11/2026')
+    await expect(page.getByText('Nenhuma reserva encontrada.')).toBeVisible()
+  })
+
+  test('abrir /reservas com parâmetros vazios resolve para o mês atual', async ({
     page,
   }) => {
     await page.goto('/reservas?check_in_de=&check_in_ate=')
-    await expect(linha(page, 'RES-0001')).toBeVisible()
-
-    await page.goto('/reservas')
 
     await expect(campo_de(page)).toHaveValue('01/11/2026')
     await expect(campo_ate(page)).toHaveValue('30/11/2026')

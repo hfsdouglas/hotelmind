@@ -32,4 +32,4 @@
 ## Notes
 
 - URL parameter names (`check_in_de`, `check_in_ate`) are mentioned because shareable URL state is a user-visible behavior (FR-004); no framework or code structure is named.
-- Business-rule decisions (check-in basis, immediate apply, inverted-range auto-adjust, open bounds) were resolved from context and recorded under Clarifications/Assumptions.
+- Business-rule decisions (check-in basis, immediate apply, inverted-range auto-adjust, 30-day cap replacing the original open bounds) were resolved from context and recorded under Clarifications/Assumptions.

@@ -9,9 +9,12 @@
 Add two date inputs ("Check-in de" / "Check-in até") to the "Gestão de Reservas"
 list (`/reservas`) between the search input and the "Pesquisar" button. The
 period lives in the URL (`check_in_de`, `check_in_ate`, `YYYY-MM-DD`); when both
-params are absent the page resolves the current month (first..last day, browser
-local date). An empty param (`check_in_de=`) means "open bound". Changing a date
-applies immediately, resets `pagina` to 1 and never yields an inverted range.
+params are absent (or both empty, or invalid) the page resolves the current
+month (first..last day, browser local date). The period is capped at 30 days
+(`check_in_ate - check_in_de <= 30`, front-end only); there are no open bounds:
+a single bound in the URL derives the other at 30 days, and clearing a field
+keeps the current period. Changing a date applies immediately, resets `pagina`
+to 1 and never yields an inverted range or a span over 30 days.
 
 The API already filters `GET /reservas` by inclusive check-in bounds and
 `ReservaListParams` already carries `check_in_de`/`check_in_ate`, so **no
@@ -92,9 +95,9 @@ packages/ui/src/patterns/search_bar/
 └── search_bar.stories.tsx    # + WithAddon story
 
 packages/web/src/
-├── lib/periodo_check_in.ts (+ .spec.ts)                       # pure helpers
+├── lib/periodo_check_in.ts (+ .spec.ts)                       # pure helpers + 30-day cap
 ├── hooks/use_filtro_periodo_check_in.ts (+ .spec.tsx)         # URL state
-├── components/reservas/filtro_periodo_check_in.tsx (+ .spec.tsx)  # two DatePickers
+├── components/reservas/filtro_periodo_check_in.tsx (+ .spec.tsx)  # two DatePickers, resync on empty blur
 ├── pages/app/reservas/index.tsx                               # wiring
 ├── pages/app/reservas/index.spec.tsx                          # + period scenarios
 ├── pages/app/reservas/index.suspense.spec.tsx                 # fixed clock
@@ -108,7 +111,10 @@ packages/web/src/
 
 **Structure Decision**: Front-end-only feature across `packages/ui` (generic slot)
 and `packages/web` (domain wiring), plus API test hardening. No new package, no
-contract or schema change.
+contract or schema change. The 30-day cap (later change request) touches only
+`packages/web` (`lib/periodo_check_in.ts`, `hooks/use_filtro_periodo_check_in.ts`,
+`components/reservas/filtro_periodo_check_in.tsx`); `pages/app/reservas/index.tsx`
+is unchanged.
 
 ## Design Notes
 
@@ -118,15 +124,24 @@ contract or schema change.
   keeps the current DOM.
 - **Period resolution** (`resolver_periodo_check_in(raw, hoje)`): see
   [contracts/url_state.md](./contracts/url_state.md).
-- **Writes** (`use_filtro_periodo_check_in`): always writes both keys (empty
-  string kept as `key=`), sets `pagina=1`, preserves all other params, runs
-  inside `startTransition`, uses the functional `setSearchParams(prev => ...)`
-  form. Returns `isPending`; the page passes `isPending || periodo_pending` to
-  `PagedDataTable`.
-- **Inverted range**: `ajustar_periodo(atual, campo, valor)` moves the other
-  bound to `valor` when it would invert; open bounds are never auto-filled.
-- **Query**: `queryKey` and `queryFn` both include `check_in_de`/`check_in_ate`
-  (omitted when open) so each period is cached separately.
+- **Writes** (`use_filtro_periodo_check_in`): `setPeriodo(campo, '')` is a
+  no-op (no URL change, `pagina` untouched). Otherwise it writes both keys
+  (always non-empty ISO dates), sets `pagina=1`, preserves all other params,
+  runs inside `startTransition`, uses the functional
+  `setSearchParams(prev => ...)` form. Returns `isPending`; the page passes
+  `isPending || periodo_pending` to `PagedDataTable`.
+- **Inverted range and 30-day cap** (`LIMITE_DIAS_PERIODO = 30`):
+  `ajustar_periodo(atual, campo, valor)` first moves the other bound to `valor`
+  when it would invert; otherwise, if the span exceeds 30 days, moves the other
+  bound so the span is exactly 30 (changing `check_in_ate` sets
+  `de = ate - 30`; changing `check_in_de` sets `ate = de + 30`). An empty
+  `valor` returns `atual` unchanged. Day arithmetic uses UTC calendar dates.
+- **Component** (`FiltroPeriodoCheckIn`): clearing a field still emits
+  `onChange(campo, '')`; when a field loses focus empty, it remounts that
+  `DatePicker` (per-field `key`) so it re-displays the current period value.
+- **Query**: `queryKey` and `queryFn` both include `check_in_de`/`check_in_ate`,
+  always both present, so each period is cached separately. The API (no cap) is
+  unchanged.
 - **"Mais filtros"**: unchanged; period not counted and not cleared there.
 - **MSW**: `GET /reservas` handler filters fixtures by `check_in` string compare
   when params are non-empty (mirrors in-memory repo); other params still ignored.

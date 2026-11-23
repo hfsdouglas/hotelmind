@@ -54,6 +54,8 @@
 
 **Rationale**: `w-72` é o próximo passo de 48px na escala Tailwind — ligeiramente maior sem ser excessivo. Mantém a sidebar proporcional em telas padrão (1280px+).
 
+**Atualização**: a largura foi ampliada para `w-80` (20rem / 320px) nas sidebars do `web` e do `admin`, para acomodar o avatar maior e o bloco de informações do usuário no cabeçalho.
+
 ---
 
 ## Decision 7: Avatar Size
@@ -61,6 +63,8 @@
 **Decision**: Adicionar `className="h-12 w-12"` ao componente `<Avatar>` no sidebar. Tamanho atual implícito: 32px (`h-8 w-8`). Novo tamanho: 48px.
 
 **Rationale**: Avatar maior no sidebar melhora reconhecimento visual do usuário logado.
+
+**Atualização**: o tamanho fixo `h-12 w-12` foi substituído por um tamanho quadrado explícito igual à altura do bloco de informações ao lado: no `web`, `className="size-[4.25rem] shrink-0"` (68px = nome 20px + cargo, hotel e "Sair", 3 x 16px); no `admin`, `className="size-[3.25rem] shrink-0"` (52px = nome 20px + cargo e "Sair", 2 x 16px; sem linha de hotel, escopo Platform). Largura sempre igual à altura (1x1); com `box-sizing: border-box` o tamanho inclui o anel de 3px e o espaço de 4px (área interna: 54px no `web`, 38px no `admin`; ver `specs/036-avatar-ring-squircle/research.md` R7). O primitivo `Avatar` de `packages/ui` mantém `size-10` como base; o call site o sobrescreve (twMerge). Os call sites têm comentário lembrando que o tamanho deve acompanhar o número de linhas do bloco de informações. Motivo da escolha (em vez de `self-stretch` + `aspect-square`): ver `specs/036-avatar-ring-squircle/research.md` R6.
 
 ---
 
