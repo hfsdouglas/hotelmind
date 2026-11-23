@@ -25,6 +25,7 @@ function setup(
   props: {
     hospede?: ReservaHospede | null
     hospedePrincipal?: ReservaHospede | null
+    titularContato?: { telefone?: string | null; email?: string | null } | null
     isPending?: boolean
   } = {}
 ) {
@@ -35,6 +36,9 @@ function setup(
       open
       hospede={props.hospede === undefined ? makeHospede() : props.hospede}
       hospedePrincipal={props.hospedePrincipal}
+      {...(props.titularContato !== undefined
+        ? { titularContato: props.titularContato }
+        : {})}
       onOpenChange={onOpenChange}
       onSubmit={onSubmit}
       isPending={props.isPending ?? false}
@@ -172,5 +176,106 @@ describe('ModalEditarFichaFnrh', () => {
       'Dados do hóspede principal não disponíveis.'
     )
     expect(toast.success).not.toHaveBeenCalled()
+  })
+
+  it('mantem telefone e e-mail proprios do hospede quando preenchidos (sem contato do titular)', () => {
+    setup({
+      hospede: makeHospede({ telefone: '(11) 98888-7777', email: 'ana@x.com' }),
+    })
+
+    expect(screen.getByLabelText('Celular / WhatsApp *')).toHaveValue(
+      '(11) 98888-7777'
+    )
+    expect(screen.getByLabelText('E-mail *')).toHaveValue('ana@x.com')
+  })
+
+  describe('contato da reserva como fallback da ficha do titular', () => {
+    const titularContato = {
+      telefone: '21999990000',
+      email: 'fernanda@globo.com',
+    }
+
+    it('preenche celular e e-mail da ficha do titular com os da reserva quando vazios', () => {
+      setup({
+        hospede: makeHospede({ posicao: 1, telefone: null, email: null }),
+        titularContato,
+      })
+
+      expect(screen.getByLabelText('Celular / WhatsApp *')).toHaveValue(
+        '(21) 99999-0000'
+      )
+      expect(screen.getByLabelText('E-mail *')).toHaveValue(
+        'fernanda@globo.com'
+      )
+    })
+
+    it('envia o contato da reserva no payload ao salvar a ficha do titular', async () => {
+      const user = userEvent.setup()
+      const { onSubmit } = setup({
+        hospede: makeHospede({ posicao: 1, telefone: '', email: '' }),
+        titularContato,
+      })
+
+      await user.click(screen.getByRole('button', { name: 'Salvar Ficha' }))
+
+      expect(onSubmit.mock.calls[0][0].data).toMatchObject({
+        telefone: '(21) 99999-0000',
+        email: 'fernanda@globo.com',
+      })
+    })
+
+    it('prioriza telefone e e-mail ja gravados no hospede sobre o fallback', () => {
+      setup({
+        hospede: makeHospede({
+          posicao: 1,
+          telefone: '(11) 98888-7777',
+          email: 'ana@x.com',
+        }),
+        titularContato,
+      })
+
+      expect(screen.getByLabelText('Celular / WhatsApp *')).toHaveValue(
+        '(11) 98888-7777'
+      )
+      expect(screen.getByLabelText('E-mail *')).toHaveValue('ana@x.com')
+    })
+
+    it('aplica o fallback por campo: telefone proprio e e-mail da reserva', () => {
+      setup({
+        hospede: makeHospede({
+          posicao: 1,
+          telefone: '(11) 98888-7777',
+          email: null,
+        }),
+        titularContato,
+      })
+
+      expect(screen.getByLabelText('Celular / WhatsApp *')).toHaveValue(
+        '(11) 98888-7777'
+      )
+      expect(screen.getByLabelText('E-mail *')).toHaveValue(
+        'fernanda@globo.com'
+      )
+    })
+
+    it('nao usa o fallback em fichas de hospedes que nao sao o titular', () => {
+      setup({
+        hospede: makeHospede({ posicao: 2, telefone: null, email: null }),
+        titularContato,
+      })
+
+      expect(screen.getByLabelText('Celular / WhatsApp *')).toHaveValue('')
+      expect(screen.getByLabelText('E-mail *')).toHaveValue('')
+    })
+
+    it('deixa os campos vazios quando a reserva nao tem contato', () => {
+      setup({
+        hospede: makeHospede({ posicao: 1, telefone: null, email: null }),
+        titularContato: { telefone: null, email: null },
+      })
+
+      expect(screen.getByLabelText('Celular / WhatsApp *')).toHaveValue('')
+      expect(screen.getByLabelText('E-mail *')).toHaveValue('')
+    })
   })
 })

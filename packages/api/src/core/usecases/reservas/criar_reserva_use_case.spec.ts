@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Quarto } from '@/core/entities/quarto'
 import type { RegimeAlimentacao } from '@/core/entities/regime_alimentacao'
 import {
@@ -251,5 +251,96 @@ describe('CriarReservaUseCase & ConsultarDisponibilidadeUseCase', () => {
     expect(disponiveis).toHaveLength(2)
     expect(disponiveis[0].valor_total).toBe('500.00')
     expect(disponiveis[1].valor_total).toBe('500.00')
+  })
+
+  describe('contato do titular na ficha FNRH (posição 1)', () => {
+    const base = () => ({
+      hotel_id,
+      titular_nome: 'Carlos Silva',
+      quarto_id: quarto1.id,
+      regime_alimentacao_id: regime.id,
+      check_in: '2026-12-01',
+      check_out: '2026-12-03',
+      quantidade_adultos: 2,
+      quantidade_criancas: 0,
+    })
+
+    async function criar_e_capturar(extra: Record<string, unknown>) {
+      const spy = vi.spyOn(hospedes_repo, 'create_many')
+      const reserva = await use_case.execute({ ...base(), ...extra })
+      const criados = spy.mock.calls[0][0] as unknown as Array<
+        Record<string, unknown>
+      >
+      return { reserva, criados }
+    }
+
+    it('semeia telefone e e-mail do titular na posição 1', async () => {
+      const { criados } = await criar_e_capturar({
+        titular_telefone: '11999998888',
+        titular_email: 'carlos@exemplo.com',
+      })
+
+      expect(criados[0]).toMatchObject({
+        posicao: 1,
+        nome_completo: 'Carlos Silva',
+        telefone: '11999998888',
+        email: 'carlos@exemplo.com',
+      })
+    })
+
+    it('usa a mesma normalização gravada na reserva (trim)', async () => {
+      const { reserva, criados } = await criar_e_capturar({
+        titular_telefone: ' 11999998888 ',
+        titular_email: ' carlos@exemplo.com ',
+      })
+
+      expect(reserva.titular_telefone).toBe('11999998888')
+      expect(criados[0]).toMatchObject({
+        telefone: reserva.titular_telefone,
+        email: reserva.titular_email,
+      })
+    })
+
+    it('semeia null quando telefone e e-mail não foram informados', async () => {
+      const { criados } = await criar_e_capturar({})
+
+      expect(criados[0].telefone ?? null).toBeNull()
+      expect(criados[0].email ?? null).toBeNull()
+      expect(criados[0]).toHaveProperty('telefone', null)
+      expect(criados[0]).toHaveProperty('email', null)
+    })
+
+    it('não semeia contato nas demais posições', async () => {
+      const { criados } = await criar_e_capturar({
+        titular_telefone: '11999998888',
+        titular_email: 'carlos@exemplo.com',
+      })
+
+      expect(criados).toHaveLength(2)
+      expect(criados[1].posicao).toBe(2)
+      expect(criados[1].telefone ?? null).toBeNull()
+      expect(criados[1].email ?? null).toBeNull()
+    })
+
+    it('não propaga o contato para hóspedes de reserva de outro hotel', async () => {
+      const outro_hotel = 'hotel-999'
+      const quarto_b = await quartos_repo.create({
+        hotel_id: outro_hotel,
+        categoria_id,
+        identificacao: '201',
+        limite_hospedes: 3,
+        camas: [{ tipo: 'casal', quantidade: 1 }],
+      })
+
+      await expect(
+        use_case.execute({
+          ...base(),
+          quarto_id: quarto_b.id,
+          titular_telefone: '11999998888',
+          titular_email: 'carlos@exemplo.com',
+        })
+      ).rejects.toThrow(ReservaValidationError)
+      expect(hospedes_repo.items).toHaveLength(0)
+    })
   })
 })

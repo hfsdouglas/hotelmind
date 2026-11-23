@@ -39,6 +39,8 @@ Nenhum `NEEDS CLARIFICATION` ficou aberto no Technical Context. Decisões abaixo
 - **Rationale**: Ficha só existe junto do hóspede; evita joins e mantém a restrição "exatamente N posições" simples.
 - **Alternatives**: Tabelas `hospedes` globais reutilizáveis entre reservas (histórico de cliente) — fora do escopo.
 - **Campos FNRH** (FR-013): nome, nacionalidade, data de nascimento, sexo, profissão, documento (tipo/número), endereço (ou país), telefone, e-mail, motivo da viagem, meio de transporte, procedência, próximo destino, responsável (para menores).
+- **Pré-preenchimento do titular** (FR-013a): `CriarReservaUseCase` cria a posição 1 com `nome_completo`, `telefone` e `email` vindos de `titular_nome`/`titular_telefone`/`titular_email` da reserva persistida (já normalizados com trim; `null` se ausentes); demais posições nascem com esses campos `null`. `CreateReservaHospedeData` carrega `telefone`/`email` e os repositórios Postgres (`create_many`) e in-memory os persistem. No front-end, `ModalEditarFichaFnrh` recebe a prop opcional `titularContato` (`{ telefone, email }`, passada por `pages/app/reservas/[id]/index.tsx` a partir de `reserva.titular_telefone/titular_email`) e, só para a ficha da posição 1, usa esses valores (telefone via `mask_phone`) quando o campo da ficha está vazio; o valor da ficha prevalece. Sem mudança de contrato, schema ou rota.
+- **Rationale**: Evita redigitar o contato já informado no Passo 5 do cadastro; o fallback no modal cobre reservas criadas antes da mudança.
 
 ## R7. Ajuste de posições ao mudar quantidade de pessoas
 

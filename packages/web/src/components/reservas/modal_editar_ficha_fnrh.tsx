@@ -28,6 +28,7 @@ interface ModalEditarFichaFnrhProps {
   open: boolean
   hospede: ReservaHospede | null
   hospedePrincipal?: ReservaHospede | null
+  titularContato?: { telefone?: string | null; email?: string | null } | null
   onOpenChange: (open: boolean) => void
   onSubmit: (payload: { posicao: number; data: SaveFichaPayload }) => void
   isPending: boolean
@@ -37,6 +38,7 @@ export function ModalEditarFichaFnrh({
   open,
   hospede,
   hospedePrincipal,
+  titularContato,
   onOpenChange,
   onSubmit,
   isPending,
@@ -45,6 +47,12 @@ export function ModalEditarFichaFnrh({
 
   useEffect(() => {
     if (hospede) {
+      const fallback_telefone =
+        hospede.posicao === 1 && titularContato?.telefone
+          ? mask_phone(titularContato.telefone)
+          : ''
+      const fallback_email =
+        hospede.posicao === 1 ? titularContato?.email || '' : ''
       setFormDataFicha({
         nome_completo: hospede.nome_completo || '',
         nacionalidade: hospede.nacionalidade || 'Brasileira',
@@ -61,8 +69,8 @@ export function ModalEditarFichaFnrh({
         estado: hospede.estado || '',
         cep: hospede.cep || '',
         pais_residencia: hospede.pais_residencia || 'Brasil',
-        telefone: hospede.telefone || '',
-        email: hospede.email || '',
+        telefone: hospede.telefone || fallback_telefone,
+        email: hospede.email || fallback_email,
         motivo_viagem: hospede.motivo_viagem || 'Lazer',
         meio_transporte: hospede.meio_transporte || 'Automóvel',
         responsavel_posicao: hospede.responsavel_posicao || null,
@@ -70,7 +78,7 @@ export function ModalEditarFichaFnrh({
     } else {
       setFormDataFicha({})
     }
-  }, [hospede])
+  }, [hospede, titularContato?.telefone, titularContato?.email])
 
   const copiarEnderecoPrincipal = () => {
     if (!hospedePrincipal) {

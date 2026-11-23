@@ -183,6 +183,10 @@ export function DetalheReservaPage() {
         open={Boolean(hospedeEmEdicao)}
         hospede={hospedeEmEdicao}
         hospedePrincipal={reserva.hospedes?.find(h => h.posicao === 1) || null}
+        titularContato={{
+          telefone: reserva.titular_telefone,
+          email: reserva.titular_email,
+        }}
         onOpenChange={open => !open && setHospedeEmEdicao(null)}
         onSubmit={payload => fichaMutation.mutate(payload)}
         isPending={fichaMutation.isPending}

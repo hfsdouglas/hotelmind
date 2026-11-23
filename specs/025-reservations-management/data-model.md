@@ -119,6 +119,7 @@ ALTER TABLE reservas ADD CONSTRAINT reservas_periodo_valido CHECK (check_out > c
 | Sem conflito de quarto em período sobreposto entre status ativos | FR-004a |
 | Parceiro, se informado, existe no hotel e está ativo | FR-006 |
 | `hospedes` = exatamente `adultos + criancas` posições; posição 1 = titular | FR-007 |
+| Na criação, posição 1 recebe `nome_completo`/`telefone`/`email` do titular da reserva (`null` se ausentes); demais posições sem dados; `ficha_status` inicial `pendente` | FR-013a |
 | Ficha `preenchida` exige nome, nacionalidade, nascimento, sexo, documento, contato, motivo, transporte, procedência, destino; endereço completo se residente no Brasil, senão `pais_residencia`; CPF com dígitos verificadores válidos; menor de 18 sem documento exige `responsavel_posicao` | FR-013/014 |
 | "Enviar ao hotel" só quando todas as fichas estão `preenchida` | FR-015 |
 

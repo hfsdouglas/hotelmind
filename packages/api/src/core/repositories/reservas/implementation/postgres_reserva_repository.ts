@@ -456,6 +456,8 @@ export class PostgresReservaHospedeRepository
         posicao: h.posicao,
         ficha_status: h.ficha_status ?? 'pendente',
         nome_completo: h.nome_completo,
+        telefone: h.telefone ?? null,
+        email: h.email ?? null,
       })),
     })
   }
