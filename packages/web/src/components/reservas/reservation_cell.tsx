@@ -60,8 +60,20 @@ export function ReservationCell({
               reservation.status === 'confirmada' && 'bg-primary',
               reservation.status === 'a_confirmar' &&
                 'bg-reservation-to-confirm',
+              // Seleção: anel + brilho originais, recortados (clip-path) nos
+              // lados internos para não haver linha entre os dias da reserva
               isSelected &&
-                'ring-2 ring-selection-ring ring-offset-1 ring-offset-transparent shadow-selection z-[4]'
+                'ring-2 ring-selection-ring ring-offset-1 ring-offset-transparent shadow-selection z-[4]',
+              isSelected &&
+                !isCheckIn &&
+                !isCheckOut &&
+                '[clip-path:inset(-12px_0_-12px_0)]',
+              isSelected &&
+                isCheckIn &&
+                '[clip-path:inset(-12px_0_-12px_-12px)]',
+              isSelected &&
+                isCheckOut &&
+                '[clip-path:inset(-12px_-12px_-12px_0)]'
             )}
             onClick={() => onSelect(reservation)}
             onKeyDown={e => {
