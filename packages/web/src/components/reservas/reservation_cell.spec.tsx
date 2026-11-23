@@ -171,7 +171,7 @@ describe('ReservationCell', () => {
   })
 
   describe('seleção', () => {
-    it('applies the blue ring with a transparent gap and raises the bar when selected', () => {
+    it('keeps the ring, gap and glow and raises the bar when selected', () => {
       render_cell({ isSelected: true })
 
       const bar = screen.getByRole('button')
@@ -183,6 +183,31 @@ describe('ReservationCell', () => {
         'ring-offset-transparent',
         'shadow-selection',
         'z-[4]'
+      )
+      expect(bar.className).not.toMatch(/border-(y|l|r)-2/)
+    })
+
+    it('clips both inner sides on an intermediate day (no inner line)', () => {
+      render_cell({ isSelected: true })
+
+      expect(screen.getByRole('button')).toHaveClass(
+        '[clip-path:inset(-12px_0_-12px_0)]'
+      )
+    })
+
+    it('clips only the right side on the check-in day', () => {
+      render_cell({ isSelected: true }, new Date('2026-11-10T12:00:00'))
+
+      expect(screen.getByRole('button')).toHaveClass(
+        '[clip-path:inset(-12px_0_-12px_-12px)]'
+      )
+    })
+
+    it('clips only the left side on the check-out day', () => {
+      render_cell({ isSelected: true }, new Date('2026-11-15T12:00:00'))
+
+      expect(screen.getByRole('button')).toHaveClass(
+        '[clip-path:inset(-12px_-12px_-12px_0)]'
       )
     })
 
