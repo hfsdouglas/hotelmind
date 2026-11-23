@@ -73,5 +73,8 @@ describe('ModalDetalhesReserva', () => {
     expect(
       within(dialog).getByRole('link', { name: 'Abrir reserva' })
     ).toHaveAttribute('href', '/reservas/reserva-102')
+    expect(
+      within(dialog).getByRole('link', { name: 'Abrir reserva' })
+    ).toHaveAttribute('target', '_blank')
   })
 })

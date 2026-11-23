@@ -124,7 +124,13 @@ export function ModalDetalhesReserva({
         <DialogFooter>
           {reservation && (
             <Button asChild variant="outline">
-              <Link to={`/reservas/${reservation.id}`}>Abrir reserva</Link>
+              <Link
+                to={`/reservas/${reservation.id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Abrir reserva
+              </Link>
             </Button>
           )}
         </DialogFooter>
