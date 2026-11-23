@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { SearchBar } from './search_bar'
@@ -70,5 +70,56 @@ describe('SearchBar', () => {
     expect(
       screen.queryByRole('button', { name: 'Limpar pesquisa' })
     ).not.toBeInTheDocument()
+  })
+
+  describe('addon slot', () => {
+    it('renders only the input and the submit button when no addon is given', () => {
+      const { container } = render(<SearchBar value="" onSearch={vi.fn()} />)
+
+      const form = container.querySelector('form') as HTMLFormElement
+      expect(form.querySelector('[data-slot="search-bar-addon"]')).toBeNull()
+      expect(within(form).getAllByRole('textbox')).toHaveLength(1)
+      expect(within(form).getAllByRole('button')).toHaveLength(1)
+      expect(
+        within(form).getByRole('button', { name: /pesquisar/i })
+      ).toBeInTheDocument()
+    })
+
+    it('renders the addon inside the form, between the input and the submit button', () => {
+      const { container } = render(
+        <SearchBar value="" onSearch={vi.fn()} addon={<span>extra</span>} />
+      )
+
+      const form = container.querySelector('form') as HTMLFormElement
+      const input = screen.getByRole('textbox')
+      const addon = screen.getByText('extra')
+      const submit = screen.getByRole('button', { name: /pesquisar/i })
+
+      const slot = addon.closest('[data-slot="search-bar-addon"]')
+      expect(slot).not.toBeNull()
+      expect(form).toContainElement(slot as HTMLElement)
+      expect(
+        input.compareDocumentPosition(addon) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy()
+      expect(
+        addon.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy()
+    })
+
+    it('does not call onSearch when a type="button" control inside the addon is clicked', async () => {
+      const user = userEvent.setup()
+      const onSearch = vi.fn()
+      render(
+        <SearchBar
+          value=""
+          onSearch={onSearch}
+          addon={<button type="button">Abrir</button>}
+        />
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Abrir' }))
+
+      expect(onSearch).not.toHaveBeenCalled()
+    })
   })
 })

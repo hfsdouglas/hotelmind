@@ -306,6 +306,129 @@ describe('Reservas Routes', () => {
     expect(body.data[0].titular_nome).toBe('Joao Silva')
   })
 
+  describe('GET /reservas com período de check-in', () => {
+    const OTHER_HOTEL_ID = 'hotel-res-outro-periodo'
+
+    async function criar_reserva(
+      hotel_id: string,
+      codigo: string,
+      check_in: string
+    ) {
+      await reservas_repo.create({
+        hotel_id,
+        codigo,
+        titular_nome: `Titular ${codigo}`,
+        quarto_id: 'q1',
+        regime_alimentacao_id: 'r1',
+        check_in,
+        check_out: '2027-01-10',
+        quantidade_adultos: 1,
+        valor_total: '100.00',
+        detalhamento_diarias: [],
+        token_fnrh: `token-${codigo}-1234567890abcdef`,
+      })
+    }
+
+    beforeEach(async () => {
+      await criar_reserva(HOTEL_ID, 'P-1031', '2026-10-31')
+      await criar_reserva(HOTEL_ID, 'P-1101', '2026-11-01')
+      await criar_reserva(HOTEL_ID, 'P-1130', '2026-11-30')
+      await criar_reserva(HOTEL_ID, 'P-1201', '2026-12-01')
+      await criar_reserva(OTHER_HOTEL_ID, 'B-1101', '2026-11-01')
+      await criar_reserva(OTHER_HOTEL_ID, 'B-1110', '2026-11-10')
+    })
+
+    it('filtra com limites inclusivos e total coerente', async () => {
+      const token = make_token(app, HOTEL_ID)
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/reservas?check_in_de=2026-11-01&check_in_ate=2026-11-30',
+        cookies: { token },
+      })
+
+      expect(response.statusCode).toBe(200)
+      const body = response.json()
+      expect(body.data.map((r: { codigo: string }) => r.codigo).sort()).toEqual(
+        ['P-1101', 'P-1130']
+      )
+      expect(body.meta.total).toBe(2)
+    })
+
+    it('retorna lista vazia quando check_in_de é posterior a check_in_ate', async () => {
+      const token = make_token(app, HOTEL_ID)
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/reservas?check_in_de=2026-12-01&check_in_ate=2026-11-01',
+        cookies: { token },
+      })
+
+      expect(response.statusCode).toBe(200)
+      expect(response.json().data).toEqual([])
+      expect(response.json().meta.total).toBe(0)
+    })
+
+    it('rejeita check_in_de com formato inválido com 400', async () => {
+      const token = make_token(app, HOTEL_ID)
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/reservas?check_in_de=2026/12/01',
+        cookies: { token },
+      })
+
+      expect(response.statusCode).toBe(400)
+    })
+
+    it('rejeita check_in_ate com formato inválido com 400', async () => {
+      const token = make_token(app, HOTEL_ID)
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/reservas?check_in_ate=abc',
+        cookies: { token },
+      })
+
+      expect(response.statusCode).toBe(400)
+    })
+
+    it('retorna 401 sem token', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/reservas?check_in_de=2026-11-01&check_in_ate=2026-11-30',
+      })
+
+      expect(response.statusCode).toBe(401)
+    })
+
+    it('isola hotéis: o mesmo período nunca retorna reservas de outro hotel', async () => {
+      const token_a = make_token(app, HOTEL_ID)
+      const token_b = make_token(app, OTHER_HOTEL_ID)
+      const url = '/reservas?check_in_de=2026-11-01&check_in_ate=2026-11-30'
+
+      const res_a = await app.inject({
+        method: 'GET',
+        url,
+        cookies: { token: token_a },
+      })
+      const res_b = await app.inject({
+        method: 'GET',
+        url,
+        cookies: { token: token_b },
+      })
+
+      const codigos_a = res_a
+        .json()
+        .data.map((r: { codigo: string }) => r.codigo)
+      const codigos_b = res_b
+        .json()
+        .data.map((r: { codigo: string }) => r.codigo)
+      expect(codigos_a.some((c: string) => c.startsWith('B-'))).toBe(false)
+      expect(codigos_b.sort()).toEqual(['B-1101', 'B-1110'])
+    })
+  })
+
   describe('PATCH /reservas/:id/status', () => {
     const OTHER_HOTEL_ID = 'hotel-res-outro'
 

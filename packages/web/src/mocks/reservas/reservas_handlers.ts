@@ -232,12 +232,25 @@ const disponibilidade: QuartoDisponivel[] = [
 ]
 
 export const reservas_handlers = [
-  http.get(`${BASE_URL}/reservas`, () =>
-    HttpResponse.json({
-      data: reservas,
-      meta: { pagina: 1, limite: 50, total: reservas.length, ultima_pagina: 1 },
+  http.get(`${BASE_URL}/reservas`, ({ request }) => {
+    const params = new URL(request.url).searchParams
+    const check_in_de = params.get('check_in_de')
+    const check_in_ate = params.get('check_in_ate')
+    const filtradas = reservas.filter(
+      r =>
+        (!check_in_de || r.check_in >= check_in_de) &&
+        (!check_in_ate || r.check_in <= check_in_ate)
+    )
+    return HttpResponse.json({
+      data: filtradas,
+      meta: {
+        pagina: 1,
+        limite: 50,
+        total: filtradas.length,
+        ultima_pagina: 1,
+      },
     })
-  ),
+  }),
   // Must be declared before any `/reservas/:id` route
   http.get(`${BASE_URL}/reservas/disponibilidade`, () =>
     HttpResponse.json(disponibilidade)
