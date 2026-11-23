@@ -121,7 +121,7 @@ describe('Calendario - check-in da reserva selecionada (US2)', () => {
     expect(within(dialog).getByText('Chegada tardia')).toBeInTheDocument()
 
     await user.click(
-      within(dialog).getByRole('button', { name: 'Confirmar check-in' })
+      within(dialog).getByRole('button', { name: 'Check-in', exact: true })
     )
 
     await waitFor(() =>
@@ -147,7 +147,7 @@ describe('Calendario - check-in da reserva selecionada (US2)', () => {
     await wait_for_grid()
     const dialog = await open_check_in(user, QUARTO_101_ID, '2026-12-03')
 
-    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(ultimo_corpo_alterar_status()).toBeNull()
@@ -183,7 +183,7 @@ describe('Calendario - check-in da reserva selecionada (US2)', () => {
     const list_requests = watch_list_requests()
 
     await user.click(
-      within(dialog).getByRole('button', { name: 'Confirmar check-in' })
+      within(dialog).getByRole('button', { name: 'Check-in', exact: true })
     )
 
     await waitFor(() =>
@@ -208,7 +208,7 @@ describe('Calendario - check-in da reserva selecionada (US2)', () => {
     const dialog = await open_check_in(user, QUARTO_101_ID, '2026-12-03')
 
     await user.click(
-      within(dialog).getByRole('button', { name: 'Confirmar check-in' })
+      within(dialog).getByRole('button', { name: 'Check-in', exact: true })
     )
 
     await waitFor(() =>
@@ -232,7 +232,7 @@ describe('Calendario - check-in da reserva selecionada (US2)', () => {
     const dialog = await open_check_in(user, QUARTO_101_ID, '2026-12-03')
 
     await user.click(
-      within(dialog).getByRole('button', { name: 'Confirmar check-in' })
+      within(dialog).getByRole('button', { name: 'Check-in', exact: true })
     )
 
     await waitFor(() => expect(toast.error).toHaveBeenCalled())
@@ -247,46 +247,31 @@ describe('Calendario - check-in com fichas FNRH pendentes (US3)', () => {
     return screen.getByTestId('location-probe').textContent
   }
 
-  it('checks in and navigates to the reservation with fnrh=pendente when choosing to fill the forms', async () => {
+  it('opens the reservation FNRH form in a new tab without checking in', async () => {
+    const open_spy = vi.spyOn(window, 'open').mockImplementation(() => null)
     const user = make_user()
     render_calendario()
     await wait_for_grid()
     const dialog = await open_check_in(user, QUARTO_102_ID, '2026-12-02')
 
     await user.click(
-      within(dialog).getByRole('button', {
-        name: 'Fazer check-in e preencher FNRHs',
-      })
+      within(dialog).getByRole('button', { name: 'Preencher FNRH' })
     )
 
-    await waitFor(() =>
-      expect(probe_text()).toBe('/reservas/reserva-102?fnrh=pendente')
+    expect(open_spy).toHaveBeenCalledWith(
+      '/reservas/reserva-102?fnrh=pendente',
+      '_blank',
+      'noopener,noreferrer'
     )
-    expect(ultimo_corpo_alterar_status()).toEqual({ status: 'check_in' })
-    expect(toast.success).toHaveBeenCalledWith(
-      'Check-in da reserva RES-0102 realizado com sucesso!'
-    )
-  })
-
-  it('does not navigate when the check-in fails with 422', async () => {
-    const user = make_user()
-    render_calendario()
-    await wait_for_grid()
-    server.use(
-      http.patch(`${BASE_URL}/reservas/:id/status`, () =>
-        HttpResponse.json({ message: 'Transição inválida' }, { status: 422 })
-      )
-    )
-    const dialog = await open_check_in(user, QUARTO_102_ID, '2026-12-02')
-
-    await user.click(
-      within(dialog).getByRole('button', {
-        name: 'Fazer check-in e preencher FNRHs',
-      })
-    )
-
-    await waitFor(() => expect(toast.error).toHaveBeenCalled())
+    expect(ultimo_corpo_alterar_status()).toBeNull()
     expect(probe_text()).toBe('/reservas/calendario')
+    expect(
+      screen.getByRole('dialog', { name: 'Confirmar check-in' })
+    ).toBeInTheDocument()
+    for (const bar of bars_of('reserva-102')) {
+      expect(bar).not.toHaveAttribute('data-status', 'check_in')
+    }
+    open_spy.mockRestore()
   })
 
   it('stays on the calendar when choosing to check in without filling', async () => {
@@ -297,7 +282,7 @@ describe('Calendario - check-in com fichas FNRH pendentes (US3)', () => {
 
     await user.click(
       within(dialog).getByRole('button', {
-        name: 'Fazer check-in sem preencher',
+        name: 'Check-in',
       })
     )
 

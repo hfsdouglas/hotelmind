@@ -78,8 +78,6 @@ export const ROOM_STATUS_LABEL: Record<RoomStatus, string> = {
   checkin: 'Check-in',
 }
 
-export type OpcaoCheckIn = 'confirmar' | 'preencher_fnrh' | 'sem_preencher'
-
 export type AvaliacaoCheckIn =
   | { permitido: true }
   | { permitido: false; motivo: string }

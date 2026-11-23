@@ -18,26 +18,26 @@ test.describe('Calendário: check-in com fichas FNRH pendentes (US3)', () => {
     await abrir_calendario(page)
   })
 
-  test('faz o check-in e abre a ficha do primeiro hóspede pendente', async ({
+  test('abre a ficha do primeiro hóspede pendente em nova aba sem fazer check-in', async ({
     page,
   }) => {
     const dialog = await abrir_check_in_da_102(page)
 
-    await dialog
-      .getByRole('button', { name: 'Fazer check-in e preencher FNRHs' })
-      .click()
+    const [nova_aba] = await Promise.all([
+      page.context().waitForEvent('page'),
+      dialog.getByRole('button', { name: 'Preencher FNRH' }).click(),
+    ])
 
-    await expect(page).toHaveURL(/\/reservas\/reserva-102$/)
+    await expect(nova_aba).toHaveURL(/\/reservas\/reserva-102/)
     await expect(
-      page.getByRole('dialog', { name: /Ficha FNRH - Hóspede Titular/ })
+      nova_aba.getByRole('dialog', { name: /Ficha FNRH - Hóspede Titular/ })
     ).toBeVisible()
 
-    await page.goBack()
-
-    await expect(barra_de(page, QUARTO_102_ID, '2026-12-02')).toHaveAttribute(
-      'data-status',
-      'check_in'
-    )
+    await expect(page).toHaveURL(/\/reservas\/calendario$/)
+    await expect(dialog).toBeVisible()
+    await expect(
+      barra_de(page, QUARTO_102_ID, '2026-12-02')
+    ).not.toHaveAttribute('data-status', 'check_in')
   })
 
   test('faz o check-in sem preencher e permanece no calendário', async ({
@@ -45,9 +45,7 @@ test.describe('Calendário: check-in com fichas FNRH pendentes (US3)', () => {
   }) => {
     const dialog = await abrir_check_in_da_102(page)
 
-    await dialog
-      .getByRole('button', { name: 'Fazer check-in sem preencher' })
-      .click()
+    await dialog.getByRole('button', { name: 'Check-in' }).click()
 
     await expect(barra_de(page, QUARTO_102_ID, '2026-12-02')).toHaveAttribute(
       'data-status',

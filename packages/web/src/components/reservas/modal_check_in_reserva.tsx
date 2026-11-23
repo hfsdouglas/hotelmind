@@ -19,7 +19,7 @@ import {
   formatar_pessoas,
 } from '@/lib/reserva_format'
 import { is_check_in_antecipado } from '@/lib/reserva_status'
-import type { OpcaoCheckIn, Reservation } from '@/types/calendario_reserva'
+import type { Reservation } from '@/types/calendario_reserva'
 
 interface ModalCheckInReservaProps {
   open: boolean
@@ -27,7 +27,8 @@ interface ModalCheckInReservaProps {
   hoje: Date
   isPending: boolean
   onOpenChange: (open: boolean) => void
-  onConfirmar: (opcao: OpcaoCheckIn) => void
+  onConfirmar: () => void
+  onPreencherFnrh: (reservation: Reservation) => void
 }
 
 function Campo({
@@ -52,6 +53,7 @@ export function ModalCheckInReserva({
   isPending,
   onOpenChange,
   onConfirmar,
+  onPreencherFnrh,
 }: ModalCheckInReservaProps) {
   const pendentes = reservation ? fichas_pendentes(reservation.hospedes) : []
   const tem_pendencias = pendentes.length > 0
@@ -141,38 +143,31 @@ export function ModalCheckInReserva({
         )}
 
         <DialogFooter className="gap-2 sm:gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-          >
-            Cancelar
-          </Button>
           {tem_pendencias ? (
             <>
               <Button
                 type="button"
                 variant="outline"
-                disabled={isPending}
-                onClick={() => onConfirmar('sem_preencher')}
+                disabled={!reservation}
+                onClick={() => reservation && onPreencherFnrh(reservation)}
               >
-                Fazer check-in sem preencher
+                Preencher FNRH
               </Button>
               <Button
                 type="button"
                 disabled={isPending}
-                onClick={() => onConfirmar('preencher_fnrh')}
+                onClick={() => onConfirmar()}
               >
-                Fazer check-in e preencher FNRHs
+                Check-in
               </Button>
             </>
           ) : (
             <Button
               type="button"
               disabled={isPending}
-              onClick={() => onConfirmar('confirmar')}
+              onClick={() => onConfirmar()}
             >
-              Confirmar check-in
+              Check-in
             </Button>
           )}
         </DialogFooter>

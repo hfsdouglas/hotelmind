@@ -26,7 +26,7 @@ test.describe('Calendário: check-in da reserva selecionada (US2, US7)', () => {
         /\/reservas\/reserva-101\/status$/.test(request.url())
     )
 
-    await dialog.getByRole('button', { name: 'Confirmar check-in' }).click()
+    await dialog.getByRole('button', { name: 'Check-in', exact: true }).click()
 
     expect((await requisicao).postDataJSON()).toEqual({ status: 'check_in' })
     await expect(

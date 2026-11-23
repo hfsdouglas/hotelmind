@@ -14,7 +14,11 @@ function render_modal(
   reservation: Reservation | null = make_calendario_reservation(),
   props: Partial<React.ComponentProps<typeof ModalCheckInReserva>> = {}
 ) {
-  const handlers = { onOpenChange: vi.fn(), onConfirmar: vi.fn() }
+  const handlers = {
+    onOpenChange: vi.fn(),
+    onConfirmar: vi.fn(),
+    onPreencherFnrh: vi.fn(),
+  }
   render(
     <ModalCheckInReserva
       open
@@ -98,7 +102,7 @@ describe('ModalCheckInReserva - sem pendências', () => {
       within(dialog).getByText('Nenhuma ficha FNRH cadastrada')
     ).toBeInTheDocument()
     expect(
-      within(dialog).getByRole('button', { name: 'Confirmar check-in' })
+      within(dialog).getByRole('button', { name: 'Check-in', exact: true })
     ).toBeInTheDocument()
   })
 
@@ -107,11 +111,11 @@ describe('ModalCheckInReserva - sem pendências', () => {
     const { dialog, onConfirmar } = render_modal()
 
     await user.click(
-      within(dialog).getByRole('button', { name: 'Confirmar check-in' })
+      within(dialog).getByRole('button', { name: 'Check-in', exact: true })
     )
 
     expect(onConfirmar).toHaveBeenCalledTimes(1)
-    expect(onConfirmar).toHaveBeenCalledWith('confirmar')
+    expect(onConfirmar).toHaveBeenCalledWith()
   })
 
   it('disables the confirm button while pending', () => {
@@ -120,15 +124,15 @@ describe('ModalCheckInReserva - sem pendências', () => {
     })
 
     expect(
-      within(dialog).getByRole('button', { name: 'Confirmar check-in' })
+      within(dialog).getByRole('button', { name: 'Check-in', exact: true })
     ).toBeDisabled()
   })
 
-  it('closes through "Cancelar"', async () => {
+  it('closes through the top close button', async () => {
     const user = userEvent.setup()
     const { dialog, onOpenChange } = render_modal()
 
-    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
 
     expect(onOpenChange).toHaveBeenCalledWith(false)
   })
@@ -174,66 +178,54 @@ describe('ModalCheckInReserva - fichas FNRH pendentes', () => {
 
     expect(
       within(dialog).getByRole('button', {
-        name: 'Fazer check-in e preencher FNRHs',
+        name: 'Preencher FNRH',
       })
     ).toBeInTheDocument()
     expect(
       within(dialog).getByRole('button', {
-        name: 'Fazer check-in sem preencher',
+        name: 'Check-in',
       })
     ).toBeInTheDocument()
     expect(
-      within(dialog).getByRole('button', { name: 'Cancelar' })
-    ).toBeVisible()
-    expect(
-      within(dialog).queryByRole('button', { name: 'Confirmar check-in' })
+      within(dialog).queryByRole('button', { name: 'Cancelar' })
     ).toBeNull()
   })
 
-  it('confirms with "preencher_fnrh"', async () => {
+  it('opens the FNRH form without checking in when choosing "Preencher FNRH"', async () => {
     const user = userEvent.setup()
-    const { dialog, onConfirmar } = render_modal(
+    const reserva = make_calendario_reservation_0102()
+    const { dialog, onConfirmar, onPreencherFnrh } = render_modal(reserva)
+
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Preencher FNRH' })
+    )
+
+    expect(onPreencherFnrh).toHaveBeenCalledWith(reserva)
+    expect(onConfirmar).not.toHaveBeenCalled()
+  })
+
+  it('checks in when choosing "Check-in"', async () => {
+    const user = userEvent.setup()
+    const { dialog, onConfirmar, onPreencherFnrh } = render_modal(
       make_calendario_reservation_0102()
     )
 
-    await user.click(
-      within(dialog).getByRole('button', {
-        name: 'Fazer check-in e preencher FNRHs',
-      })
-    )
+    await user.click(within(dialog).getByRole('button', { name: 'Check-in' }))
 
-    expect(onConfirmar).toHaveBeenCalledWith('preencher_fnrh')
+    expect(onConfirmar).toHaveBeenCalledTimes(1)
+    expect(onPreencherFnrh).not.toHaveBeenCalled()
   })
 
-  it('confirms with "sem_preencher"', async () => {
-    const user = userEvent.setup()
-    const { dialog, onConfirmar } = render_modal(
-      make_calendario_reservation_0102()
-    )
-
-    await user.click(
-      within(dialog).getByRole('button', {
-        name: 'Fazer check-in sem preencher',
-      })
-    )
-
-    expect(onConfirmar).toHaveBeenCalledWith('sem_preencher')
-  })
-
-  it('disables both confirm buttons while pending', () => {
+  it('disables only the check-in button while pending', () => {
     const { dialog } = render_modal(make_calendario_reservation_0102(), {
       isPending: true,
     })
 
     expect(
-      within(dialog).getByRole('button', {
-        name: 'Fazer check-in e preencher FNRHs',
-      })
+      within(dialog).getByRole('button', { name: 'Check-in' })
     ).toBeDisabled()
     expect(
-      within(dialog).getByRole('button', {
-        name: 'Fazer check-in sem preencher',
-      })
-    ).toBeDisabled()
+      within(dialog).getByRole('button', { name: 'Preencher FNRH' })
+    ).toBeEnabled()
   })
 })
