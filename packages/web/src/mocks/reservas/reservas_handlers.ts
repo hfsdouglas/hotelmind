@@ -235,12 +235,6 @@ export const reservas_handlers = [
         { status: 404 }
       )
     }
-    if (reserva.status === 'a_confirmar' && body.status === 'check_in') {
-      return HttpResponse.json(
-        { message: 'Transição de status inválida: a_confirmar → check_in' },
-        { status: 422 }
-      )
-    }
     reserva.status = body.status
     return HttpResponse.json(reserva)
   }),

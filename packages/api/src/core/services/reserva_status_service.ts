@@ -2,7 +2,7 @@ import type { ReservaStatus } from '@hotelmind/contracts'
 import { ReservaTransicaoInvalidaError } from '@/core/errors/reserva_errors'
 
 const TRANSICOES_VALIDAS: Record<ReservaStatus, ReservaStatus[]> = {
-  a_confirmar: ['confirmada', 'cancelada'],
+  a_confirmar: ['confirmada', 'check_in', 'cancelada'],
   confirmada: ['check_in', 'no_show', 'cancelada'],
   check_in: ['check_out'],
   check_out: [],

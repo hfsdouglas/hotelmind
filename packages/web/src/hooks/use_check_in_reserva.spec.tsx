@@ -91,6 +91,14 @@ describe('useCheckInReserva', () => {
   })
 
   it('shows the API message and calls onTransicaoInvalida on 422', async () => {
+    server.use(
+      http.patch(`${BASE_URL}/reservas/:id/status`, () =>
+        HttpResponse.json(
+          { message: 'Transição de status inválida: cancelada → check_in' },
+          { status: 422 }
+        )
+      )
+    )
     const { result, callbacks } = setup()
 
     act(() =>
@@ -101,7 +109,7 @@ describe('useCheckInReserva', () => {
       expect(callbacks.onTransicaoInvalida).toHaveBeenCalledTimes(1)
     )
     expect(toast.error).toHaveBeenCalledWith(
-      'Transição de status inválida: a_confirmar → check_in'
+      'Transição de status inválida: cancelada → check_in'
     )
     expect(callbacks.onSucesso).not.toHaveBeenCalled()
     expect(callbacks.onNaoEncontrada).not.toHaveBeenCalled()

@@ -499,7 +499,7 @@ describe('Página de Calendário de Reservas', () => {
     }
   })
 
-  it('aplica os 3 estilos visuais nas reservas: check_in (bg-status-checkin), confirmada (bg-primary/50) e a_confirmar (bg-reservation-to-confirm)', async () => {
+  it('aplica os 3 estilos visuais nas reservas: check_in (bg-reservation-checkin), confirmada (bg-primary) e a_confirmar (bg-reservation-to-confirm)', async () => {
     renderCalendario()
 
     await screen.findByText('101')
@@ -507,15 +507,15 @@ describe('Página de Calendário de Reservas', () => {
     const clickableCells = document.querySelectorAll('td div.cursor-pointer')
     expect(clickableCells.length).toBeGreaterThan(0)
 
-    // Pelo menos uma célula com check_in deve ter o token laranja de check-in
+    // Pelo menos uma célula com check_in deve ter o token verde de check-in
     const hasCheckInSolid = Array.from(clickableCells).some(cell =>
-      cell.classList.contains('bg-status-checkin')
+      cell.classList.contains('bg-reservation-checkin')
     )
     expect(hasCheckInSolid).toBe(true)
 
-    // Pelo menos uma célula com confirmada deve ter bg-primary/50
+    // Pelo menos uma célula com confirmada deve ter bg-primary sólido
     const hasConfirmedSemiTransparent = Array.from(clickableCells).some(cell =>
-      cell.classList.contains('bg-primary/50')
+      cell.classList.contains('bg-primary')
     )
     expect(hasConfirmedSemiTransparent).toBe(true)
 

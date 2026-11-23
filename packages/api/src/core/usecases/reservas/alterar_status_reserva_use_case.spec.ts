@@ -19,7 +19,7 @@ describe('AlterarStatusReservaUseCase', () => {
 
   async function criar_reserva(
     hotel_id: string,
-    status: 'a_confirmar' | 'confirmada' | 'check_in'
+    status: 'a_confirmar' | 'confirmada' | 'check_in' | 'cancelada'
   ) {
     return repo.create({
       hotel_id,
@@ -62,8 +62,22 @@ describe('AlterarStatusReservaUseCase', () => {
     })
   })
 
-  it('rejeita check-in de reserva a_confirmar sem alterar status nem histórico', async () => {
+  it('permite check-in de reserva a_confirmar registrando o histórico', async () => {
     const reserva = await criar_reserva(HOTEL_A, 'a_confirmar')
+
+    const result = await use_case.execute({
+      reserva_id: reserva.id,
+      hotel_id: HOTEL_A,
+      status_novo: 'check_in',
+      user_id: USER_ID,
+    })
+
+    expect(result.status).toBe('check_in')
+    expect(repo.historico).toHaveLength(1)
+  })
+
+  it('rejeita check-in de reserva cancelada sem alterar status nem histórico', async () => {
+    const reserva = await criar_reserva(HOTEL_A, 'cancelada')
 
     await expect(
       use_case.execute({
@@ -75,7 +89,7 @@ describe('AlterarStatusReservaUseCase', () => {
     ).rejects.toBeInstanceOf(ReservaTransicaoInvalidaError)
 
     expect((await repo.find_by_id(reserva.id, HOTEL_A))?.status).toBe(
-      'a_confirmar'
+      'cancelada'
     )
     expect(repo.historico).toHaveLength(0)
   })
