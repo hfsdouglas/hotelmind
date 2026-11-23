@@ -403,4 +403,97 @@ describe('Reservas Routes', () => {
       expect(response.statusCode).toBe(400)
     })
   })
+  describe('GET /reservas/:id', () => {
+    const OTHER_HOTEL_ID = 'hotel-res-outro'
+    const FICHA = {
+      nome_completo: 'Ana Souza',
+      data_nascimento: '1990-05-07',
+      sexo: 'F',
+      nacionalidade: 'Brasileira',
+      profissao: 'Médica',
+      tipo_documento: 'cpf' as const,
+      numero_documento: '123.456.789-09',
+      logradouro: 'Praça da Sé',
+      numero_endereco: '10',
+      complemento: 'Apto 2',
+      bairro: 'Sé',
+      cidade: 'São Paulo',
+      estado: 'SP',
+      cep: '01001000',
+      pais_residencia: 'Brasil',
+      telefone: '11999998888',
+      email: 'ana@example.com',
+      motivo_viagem: 'Lazer',
+      meio_transporte: 'Carro',
+      responsavel_posicao: 1,
+    }
+
+    async function criar_reserva_com_ficha(hotel_id: string) {
+      const reserva = await reservas_repo.create({
+        hotel_id,
+        codigo: 'RES-0102',
+        titular_nome: 'Ana Souza',
+        quarto_id: 'q1',
+        regime_alimentacao_id: 'r1',
+        check_in: '2026-12-01',
+        check_out: '2026-12-03',
+        quantidade_adultos: 1,
+        valor_total: '1500.00',
+        detalhamento_diarias: [],
+        token_fnrh: 'token-1234567890abcdef12345678',
+        status: 'confirmada',
+      })
+      await hospedes_repo.create_many([
+        { reserva_id: reserva.id, posicao: 1, nome_completo: null },
+      ])
+      await hospedes_repo.update_ficha(reserva.id, 1, {
+        ...FICHA,
+        ficha_status: 'preenchida',
+      })
+      return reserva
+    }
+
+    it('retorna 200 com todos os campos da ficha FNRH dos hóspedes', async () => {
+      const token = make_token(app, HOTEL_ID)
+      const reserva = await criar_reserva_com_ficha(HOTEL_ID)
+
+      const response = await app.inject({
+        method: 'GET',
+        url: `/reservas/${reserva.id}`,
+        cookies: { token },
+      })
+
+      expect(response.statusCode).toBe(200)
+      const body = response.json()
+      expect(body.hospedes).toHaveLength(1)
+      expect(body.hospedes[0]).toMatchObject(FICHA)
+    })
+
+    it('retorna 404 para reserva de outro hotel sem vazar dados', async () => {
+      const token_b = make_token(app, OTHER_HOTEL_ID)
+      const reserva = await criar_reserva_com_ficha(HOTEL_ID)
+
+      const response = await app.inject({
+        method: 'GET',
+        url: `/reservas/${reserva.id}`,
+        cookies: { token: token_b },
+      })
+
+      expect(response.statusCode).toBe(404)
+      expect(response.json().message).toBeDefined()
+      expect(response.body).not.toContain('Ana Souza')
+      expect(response.body).not.toContain('RES-0102')
+    })
+
+    it('retorna 401 sem token', async () => {
+      const reserva = await criar_reserva_com_ficha(HOTEL_ID)
+
+      const response = await app.inject({
+        method: 'GET',
+        url: `/reservas/${reserva.id}`,
+      })
+
+      expect(response.statusCode).toBe(401)
+    })
+  })
 })

@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router-dom'
 import { AppLayout } from '@/pages/_layouts/app'
+import { ImpressaoLayout } from '@/pages/_layouts/impressao'
 import { LoginLayout } from '@/pages/_layouts/login'
 import { CategoriasQuartosPage } from '@/pages/app/categorias_quartos'
 import { EditarCategoriaQuartoPage } from '@/pages/app/categorias_quartos/[id]/editar'
@@ -21,6 +22,7 @@ import { NovoRegimeAlimentacaoPage } from '@/pages/app/regimes_alimentacao/novo'
 import { ReservasPage } from '@/pages/app/reservas'
 import { DetalheReservaPage } from '@/pages/app/reservas/[id]'
 import { EditarReservaPage } from '@/pages/app/reservas/[id]/editar'
+import { FichasFnrhImpressaoPage } from '@/pages/app/reservas/[id]/fnrh/impressao'
 import { Calendario } from '@/pages/app/reservas/calendario'
 import { NovaReservaPage } from '@/pages/app/reservas/nova'
 import { EditarOrcamentoPage } from '@/pages/app/reservas/orcamentos/[id]/editar'
@@ -49,6 +51,15 @@ export const router = createBrowserRouter([
   {
     path: '/fnrh/:token',
     element: <FnrhPublicaPage />,
+  },
+  {
+    element: <ImpressaoLayout />,
+    children: [
+      {
+        path: '/reservas/:id/fnrh/impressao',
+        element: <FichasFnrhImpressaoPage />,
+      },
+    ],
   },
   {
     element: <AppLayout />,

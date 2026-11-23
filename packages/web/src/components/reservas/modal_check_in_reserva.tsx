@@ -6,7 +6,12 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
 } from '@hotelmind/ui'
+import { Printer } from 'lucide-react'
 import {
   fichas_pendentes,
   rotulo_ficha_status,
@@ -21,6 +26,8 @@ import {
 import { is_check_in_antecipado } from '@/lib/reserva_status'
 import type { Reservation } from '@/types/calendario_reserva'
 
+const ROTULO_IMPRIMIR_FNRH = 'Imprimir fichas FNRH'
+
 interface ModalCheckInReservaProps {
   open: boolean
   reservation: Reservation | null
@@ -29,6 +36,7 @@ interface ModalCheckInReservaProps {
   onOpenChange: (open: boolean) => void
   onConfirmar: () => void
   onPreencherFnrh: (reservation: Reservation) => void
+  onImprimirFnrh: (reservation: Reservation) => void
 }
 
 function Campo({
@@ -54,13 +62,24 @@ export function ModalCheckInReserva({
   onOpenChange,
   onConfirmar,
   onPreencherFnrh,
+  onImprimirFnrh,
 }: ModalCheckInReservaProps) {
   const pendentes = reservation ? fichas_pendentes(reservation.hospedes) : []
   const tem_pendencias = pendentes.length > 0
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
+      <DialogContent
+        className="max-w-xl max-h-[90vh] overflow-y-auto"
+        onOpenAutoFocus={evento => {
+          // Evita abrir a dica do botão de impressão (primeiro foco) e
+          // prender o Escape no tooltip em vez de fechar o diálogo.
+          evento.preventDefault()
+          if (evento.currentTarget instanceof HTMLElement) {
+            evento.currentTarget.focus()
+          }
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Confirmar check-in</DialogTitle>
           <DialogDescription>
@@ -133,9 +152,6 @@ export function ModalCheckInReserva({
                       </li>
                     ))}
                   </ul>
-                  <p className="text-muted-foreground">
-                    O preenchimento é opcional.
-                  </p>
                 </div>
               )}
             </div>
@@ -143,6 +159,23 @@ export function ModalCheckInReserva({
         )}
 
         <DialogFooter className="gap-2 sm:gap-2">
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label={ROTULO_IMPRIMIR_FNRH}
+                  disabled={!reservation || reservation.total_hospedes === 0}
+                  onClick={() => reservation && onImprimirFnrh(reservation)}
+                >
+                  <Printer aria-hidden="true" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{ROTULO_IMPRIMIR_FNRH}</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
           {tem_pendencias ? (
             <>
               <Button

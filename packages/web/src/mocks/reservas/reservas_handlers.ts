@@ -173,6 +173,33 @@ function criar_fixtures_reservas(): Reserva[] {
   ]
 }
 
+export const RESERVA_SEM_HOSPEDES_ID = 'reserva-sem-hospedes'
+
+function criar_reservas_somente_detalhe(): Reserva[] {
+  const [base] = criar_fixtures_reservas()
+  return [
+    {
+      ...base,
+      id: RESERVA_SEM_HOSPEDES_ID,
+      codigo: 'RES-0199',
+      titular_nome: 'Sem Hospedes',
+      quarto_id: QUARTO_101_ID,
+      check_in: '2026-12-10',
+      check_out: '2026-12-12',
+      status: 'confirmada',
+      token_fnrh: 'fnrh-199',
+      quarto: { id: QUARTO_101_ID, identificacao: '101', ...QUARTO_LUXO },
+      hospedes: [],
+      fichas_preenchidas: 0,
+      total_hospedes: 0,
+    },
+  ]
+}
+
+/** Reservations only reachable by `GET /reservas/:id` (not listed). */
+export const reservas_somente_detalhe: Reserva[] =
+  criar_reservas_somente_detalhe()
+
 let reservas: Reserva[] = criar_fixtures_reservas()
 let ultimo_corpo: unknown = null
 
@@ -216,7 +243,9 @@ export const reservas_handlers = [
     HttpResponse.json(disponibilidade)
   ),
   http.get(`${BASE_URL}/reservas/:id`, ({ params }) => {
-    const reserva = reservas.find(r => r.id === params.id)
+    const reserva =
+      reservas.find(r => r.id === params.id) ??
+      reservas_somente_detalhe.find(r => r.id === params.id)
     if (!reserva) {
       return HttpResponse.json(
         { message: 'Reserva não encontrada.' },

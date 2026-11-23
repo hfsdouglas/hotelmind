@@ -47,6 +47,7 @@ import {
   map_quarto_to_room,
   map_reserva_to_calendario,
 } from '@/lib/calendario_reserva'
+import { rota_impressao_fnrh } from '@/lib/fnrh_impressao'
 import type { Room } from '@/types/calendario_reserva'
 
 const months = [
@@ -138,6 +139,14 @@ function CalendarioContent({ rooms }: CalendarioContentProps) {
   function handlePreencherFnrh(reserva: { id: string }) {
     window.open(
       `/reservas/${reserva.id}?fnrh=pendente`,
+      '_blank',
+      'noopener,noreferrer'
+    )
+  }
+
+  function handleImprimirFnrh(reserva: { id: string }) {
+    window.open(
+      rota_impressao_fnrh(reserva.id),
       '_blank',
       'noopener,noreferrer'
     )
@@ -569,6 +578,7 @@ function CalendarioContent({ rooms }: CalendarioContentProps) {
         onOpenChange={setCheckInOpen}
         onConfirmar={handleConfirmarCheckIn}
         onPreencherFnrh={handlePreencherFnrh}
+        onImprimirFnrh={handleImprimirFnrh}
       />
 
       <ModalDetalhesReserva
