@@ -30,8 +30,10 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { parceirosComerciaisService } from '@/api/parceiros_comerciais.service'
 import { reservasService } from '@/api/reservas.service'
 import { PagedDataTable } from '@/components/data-table/paged_data_table'
+import { FiltroPeriodoCheckIn } from '@/components/reservas/filtro_periodo_check_in'
 import { ReservaStatusBadge } from '@/components/reservas/reserva_status_badge'
 import { usePageTitle } from '@/hooks/use_document_title'
+import { useFiltroPeriodoCheckIn } from '@/hooks/use_filtro_periodo_check_in'
 import { usePaginacao } from '@/hooks/use_paginacao'
 import { mask_phone } from '@/hooks/use_phone_mask'
 
@@ -55,6 +57,13 @@ export function ReservasPage() {
   usePageTitle('Reservas')
   const { pagina, limite, busca, setParam, setParams, setPagina, isPending } =
     usePaginacao()
+
+  const {
+    check_in_de,
+    check_in_ate,
+    setPeriodo,
+    isPending: periodo_pending,
+  } = useFiltroPeriodoCheckIn()
 
   const { data: parceirosData } = useQuery({
     queryKey: ['parceiros_comerciais_ativos'],
@@ -247,6 +256,13 @@ export function ReservasPage() {
           value={busca}
           onSearch={val => setParam('busca', val)}
           placeholder="Buscar por código ou nome do hóspede..."
+          addon={
+            <FiltroPeriodoCheckIn
+              check_in_de={check_in_de}
+              check_in_ate={check_in_ate}
+              onChange={setPeriodo}
+            />
+          }
         />
       }
       filters={
@@ -349,6 +365,8 @@ export function ReservasPage() {
             busca: busca || undefined,
             status: statusFiltro,
             parceiro_comercial_id: parceiroFiltro,
+            check_in_de,
+            check_in_ate,
           },
         ]}
         queryFn={() =>
@@ -358,11 +376,13 @@ export function ReservasPage() {
             busca: busca || undefined,
             status: statusFiltro,
             parceiro_comercial_id: parceiroFiltro,
+            check_in_de,
+            check_in_ate,
           })
         }
         label="Resultados de reservas"
         emptyMessage="Nenhuma reserva encontrada."
-        isPending={isPending}
+        isPending={isPending || periodo_pending}
         pagina={pagina}
         limite={limite}
         onPageChange={setPagina}

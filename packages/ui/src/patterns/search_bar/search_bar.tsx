@@ -1,5 +1,5 @@
 import { Search, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { Button } from '../../components/button/button'
 import { Input } from '../../components/input/input'
 
@@ -8,6 +8,7 @@ export interface SearchBarProps {
   defaultValue?: string
   onSearch: (value: string) => void
   placeholder?: string
+  addon?: ReactNode
 }
 
 export function SearchBar({
@@ -15,6 +16,7 @@ export function SearchBar({
   defaultValue = '',
   onSearch,
   placeholder = 'Pesquisar...',
+  addon,
 }: SearchBarProps) {
   const incomingValue = value !== undefined ? value : defaultValue
   const [local, setLocal] = useState(incomingValue)
@@ -34,7 +36,10 @@ export function SearchBar({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex w-full gap-2">
+    <form
+      onSubmit={handleSubmit}
+      className="flex w-full flex-wrap gap-2 md:flex-nowrap"
+    >
       <div className="relative min-w-0 flex-1 md:min-w-[360px]">
         <Input
           value={local}
@@ -53,6 +58,14 @@ export function SearchBar({
           </button>
         )}
       </div>
+      {addon && (
+        <div
+          data-slot="search-bar-addon"
+          className="flex shrink-0 items-center gap-2"
+        >
+          {addon}
+        </div>
+      )}
       <Button
         type="submit"
         variant="default"

@@ -9,7 +9,7 @@ test.describe('Reservas (web)', () => {
   test('lista as reservas com código, titular, período e status', async ({
     page,
   }) => {
-    await page.goto('/reservas')
+    await page.goto('/reservas?check_in_de=&check_in_ate=')
 
     await expect(
       page.getByRole('heading', { name: 'Gestão de Reservas' })

@@ -92,4 +92,99 @@ describe('ListarReservasUseCase & BuscarReservaUseCase', () => {
     expect(found.id).toBe(r1.id)
     expect(found.hospedes).toHaveLength(2)
   })
+
+  describe('filtro por período de check-in', () => {
+    const hotel_b = 'hotel-list-outro'
+
+    async function criar_reserva(
+      hotel: string,
+      codigo: string,
+      check_in: string
+    ) {
+      await reservas_repo.create({
+        hotel_id: hotel,
+        codigo,
+        titular_nome: `Titular ${codigo}`,
+        quarto_id: 'q1',
+        regime_alimentacao_id: 'r1',
+        check_in,
+        check_out: '2027-01-10',
+        quantidade_adultos: 1,
+        valor_total: '100.00',
+        detalhamento_diarias: [],
+        status: 'confirmada',
+        token_fnrh: `token-${codigo}`,
+      })
+    }
+
+    const hotel_periodo = 'hotel-periodo-a'
+
+    beforeEach(async () => {
+      await criar_reserva(hotel_periodo, 'P-1031', '2026-10-31')
+      await criar_reserva(hotel_periodo, 'P-1101', '2026-11-01')
+      await criar_reserva(hotel_periodo, 'P-1130', '2026-11-30')
+      await criar_reserva(hotel_periodo, 'P-1201', '2026-12-01')
+      await criar_reserva(hotel_b, 'B-1110', '2026-11-10')
+    })
+
+    function codigos(res: { data: { codigo: string }[] }) {
+      return res.data.map(r => r.codigo).sort()
+    }
+
+    it('inclui os dois limites quando check_in_de e check_in_ate são informados', async () => {
+      const res = await listar_use_case.execute({
+        hotel_id: hotel_periodo,
+        check_in_de: '2026-11-01',
+        check_in_ate: '2026-11-30',
+      })
+
+      expect(codigos(res)).toEqual(['P-1101', 'P-1130'])
+      expect(res.meta.total).toBe(2)
+    })
+
+    it('retorna check-ins a partir da data quando só check_in_de é informado', async () => {
+      const res = await listar_use_case.execute({
+        hotel_id: hotel_periodo,
+        check_in_de: '2026-11-30',
+      })
+
+      expect(codigos(res)).toEqual(['P-1130', 'P-1201'])
+    })
+
+    it('retorna check-ins até a data quando só check_in_ate é informado', async () => {
+      const res = await listar_use_case.execute({
+        hotel_id: hotel_periodo,
+        check_in_ate: '2026-11-01',
+      })
+
+      expect(codigos(res)).toEqual(['P-1031', 'P-1101'])
+    })
+
+    it('retorna lista vazia quando check_in_de é posterior a check_in_ate', async () => {
+      const res = await listar_use_case.execute({
+        hotel_id: hotel_periodo,
+        check_in_de: '2026-12-01',
+        check_in_ate: '2026-11-01',
+      })
+
+      expect(res.data).toEqual([])
+      expect(res.meta.total).toBe(0)
+    })
+
+    it('nunca retorna reservas de outro hotel dentro do mesmo período', async () => {
+      const res_a = await listar_use_case.execute({
+        hotel_id: hotel_periodo,
+        check_in_de: '2026-11-01',
+        check_in_ate: '2026-11-30',
+      })
+      const res_b = await listar_use_case.execute({
+        hotel_id: hotel_b,
+        check_in_de: '2026-11-01',
+        check_in_ate: '2026-11-30',
+      })
+
+      expect(codigos(res_a)).not.toContain('B-1110')
+      expect(codigos(res_b)).toEqual(['B-1110'])
+    })
+  })
 })

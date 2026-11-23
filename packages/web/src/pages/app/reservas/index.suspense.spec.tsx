@@ -16,7 +16,11 @@ vi.mock('@tanstack/react-query', () => ({
 describe('ReservasPage suspense integration', () => {
   it('renders the searchable page and its empty result inside the boundary', () => {
     render(<ReservasPage />, {
-      wrapper: ({ children }) => <MemoryRouter>{children}</MemoryRouter>,
+      wrapper: ({ children }) => (
+        <MemoryRouter initialEntries={['/reservas?check_in_de=&check_in_ate=']}>
+          {children}
+        </MemoryRouter>
+      ),
     })
     expect(
       screen.getByRole('heading', { name: /gestão de reservas/i })
