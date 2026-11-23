@@ -91,13 +91,13 @@ export function ModalEditarFichaFnrh({
     toast.success('Endereço do hóspede principal copiado com sucesso!')
   }
 
-  const handleSalvar = (concluir = false) => {
+  const handleSalvar = () => {
     if (!hospede) return
     onSubmit({
       posicao: hospede.posicao,
       data: {
         ...formDataFicha,
-        concluir,
+        concluir: true,
       },
     })
   }
@@ -500,20 +500,11 @@ export function ModalEditarFichaFnrh({
         <DialogFooter className="gap-2 sm:gap-0 pt-3 border-t border-border">
           <Button
             type="button"
-            variant="outline"
-            onClick={() => handleSalvar(false)}
+            onClick={handleSalvar}
             disabled={isPending}
             className="text-xs h-9"
           >
-            Salvar Rascunho
-          </Button>
-          <Button
-            type="button"
-            onClick={() => handleSalvar(true)}
-            disabled={isPending}
-            className="text-xs h-9"
-          >
-            {isPending ? 'Salvando...' : 'Concluir Ficha'}
+            {isPending ? 'Salvando...' : 'Salvar Ficha'}
           </Button>
         </DialogFooter>
       </DialogContent>

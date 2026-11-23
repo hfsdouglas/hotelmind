@@ -29,7 +29,6 @@ import {
   Info,
   Loader2,
   Lock,
-  Save,
   Send,
   ShieldCheck,
   User,
@@ -164,15 +163,13 @@ export function FnrhPublicaPage() {
     mutationFn: async ({
       posicao,
       dados,
-      concluir,
     }: {
       posicao: number
       dados: Partial<FichaFnrh>
-      concluir: boolean
     }) => {
       return reservasService.salvarFichaPublica(publicToken, posicao, {
         ...dados,
-        concluir,
+        concluir: true,
       })
     },
     onSuccess: (hospedeAtualizado, variables) => {
@@ -189,24 +186,15 @@ export function FnrhPublicaPage() {
         }
       )
 
-      if (variables.concluir) {
-        toast.success(
-          `Ficha do hóspede ${variables.posicao} concluída com sucesso!`
+      toast.success(`Ficha do hóspede ${variables.posicao} salva com sucesso!`)
+      // Auto expandir próxima ficha pendente se houver
+      if (fnrhView) {
+        const proxima = fnrhView.hospedes.find(
+          h => h.posicao > variables.posicao && h.ficha_status !== 'preenchida'
         )
-        // Auto expandir próxima ficha pendente se houver
-        if (fnrhView) {
-          const proxima = fnrhView.hospedes.find(
-            h =>
-              h.posicao > variables.posicao && h.ficha_status !== 'preenchida'
-          )
-          if (proxima) {
-            setExpandedPosicao(proxima.posicao)
-          }
+        if (proxima) {
+          setExpandedPosicao(proxima.posicao)
         }
-      } else {
-        toast.info(
-          `Rascunho do hóspede ${variables.posicao} salvo com sucesso.`
-        )
       }
     },
     onError: (err: { response?: { data?: { message?: string } } }) => {
@@ -939,25 +927,7 @@ export function FnrhPublicaPage() {
                     </div>
 
                     {/* Botões de Ação do Hóspede */}
-                    <div className="flex items-center justify-between pt-3 border-t border-border">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                          salvarFichaMutation.mutate({
-                            posicao: h.posicao,
-                            dados,
-                            concluir: false,
-                          })
-                        }
-                        disabled={salvarFichaMutation.isPending}
-                        className="text-xs text-muted-foreground hover:text-foreground h-8"
-                      >
-                        <Save className="h-3.5 w-3.5 mr-1" />
-                        Salvar Rascunho
-                      </Button>
-
+                    <div className="flex items-center justify-end pt-3 border-t border-border">
                       <Button
                         type="button"
                         size="sm"
@@ -965,14 +935,13 @@ export function FnrhPublicaPage() {
                           salvarFichaMutation.mutate({
                             posicao: h.posicao,
                             dados,
-                            concluir: true,
                           })
                         }
                         disabled={salvarFichaMutation.isPending}
                         className="text-xs h-8"
                       >
                         <Check className="h-3.5 w-3.5 mr-1" />
-                        Concluir Ficha
+                        Salvar Ficha
                       </Button>
                     </div>
                   </CardContent>

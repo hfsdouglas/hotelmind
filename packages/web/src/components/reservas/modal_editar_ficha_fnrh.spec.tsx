@@ -80,13 +80,19 @@ describe('ModalEditarFichaFnrh', () => {
     )
   })
 
-  it('salva rascunho com concluir falso e a posicao do hospede', async () => {
+  it('nao oferece salvar rascunho', () => {
+    setup()
+
+    expect(screen.queryByRole('button', { name: /rascunho/i })).toBeNull()
+  })
+
+  it('salva a ficha com a posicao do hospede e concluir verdadeiro', async () => {
     const user = userEvent.setup()
     const { onSubmit } = setup()
 
     await user.clear(screen.getByLabelText('Profissão *'))
     await user.type(screen.getByLabelText('Profissão *'), 'Médica')
-    await user.click(screen.getByRole('button', { name: 'Salvar Rascunho' }))
+    await user.click(screen.getByRole('button', { name: 'Salvar Ficha' }))
 
     expect(onSubmit).toHaveBeenCalledTimes(1)
     const arg = onSubmit.mock.calls[0][0]
@@ -94,30 +100,13 @@ describe('ModalEditarFichaFnrh', () => {
     expect(arg.data).toMatchObject({
       nome_completo: 'Ana Souza',
       profissao: 'Médica',
-      concluir: false,
+      concluir: true,
     })
   })
 
-  it('conclui a ficha com concluir verdadeiro', async () => {
-    const user = userEvent.setup()
-    const { onSubmit } = setup({ hospede: makeHospede({ posicao: 2 }) })
-
-    await user.click(screen.getByRole('button', { name: 'Concluir Ficha' }))
-
-    expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({
-        posicao: 2,
-        data: expect.objectContaining({ concluir: true }),
-      })
-    )
-  })
-
-  it('desabilita botoes e mostra Salvando enquanto pendente', () => {
+  it('desabilita o botao e mostra Salvando enquanto pendente', () => {
     setup({ isPending: true })
 
-    expect(
-      screen.getByRole('button', { name: 'Salvar Rascunho' })
-    ).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Salvando...' })).toBeDisabled()
   })
 
@@ -125,7 +114,7 @@ describe('ModalEditarFichaFnrh', () => {
     const user = userEvent.setup()
     const { onSubmit } = setup({ hospede: null })
 
-    await user.click(screen.getByRole('button', { name: 'Concluir Ficha' }))
+    await user.click(screen.getByRole('button', { name: 'Salvar Ficha' }))
 
     expect(onSubmit).not.toHaveBeenCalled()
   })
@@ -167,7 +156,7 @@ describe('ModalEditarFichaFnrh', () => {
       'Endereço do hóspede principal copiado com sucesso!'
     )
 
-    await user.click(screen.getByRole('button', { name: 'Salvar Rascunho' }))
+    await user.click(screen.getByRole('button', { name: 'Salvar Ficha' }))
     expect(onSubmit.mock.calls[0][0].data).toMatchObject({ bairro: 'Centro' })
   })
 
