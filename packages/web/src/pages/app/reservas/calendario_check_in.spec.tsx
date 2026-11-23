@@ -274,6 +274,29 @@ describe('Calendario - check-in com fichas FNRH pendentes (US3)', () => {
     open_spy.mockRestore()
   })
 
+  it('opens the FNRH print page in a new tab keeping the dialog and without checking in', async () => {
+    const open_spy = vi.spyOn(window, 'open').mockReturnValue(null)
+    const user = make_user()
+    render_calendario()
+    await wait_for_grid()
+    const dialog = await open_check_in(user, QUARTO_102_ID, '2026-12-02')
+
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Imprimir fichas FNRH' })
+    )
+
+    expect(open_spy).toHaveBeenCalledWith(
+      '/reservas/reserva-102/fnrh/impressao',
+      '_blank',
+      'noopener,noreferrer'
+    )
+    expect(
+      screen.getByRole('dialog', { name: 'Confirmar check-in' })
+    ).toBeInTheDocument()
+    expect(ultimo_corpo_alterar_status()).toBeNull()
+    expect(probe_text()).toBe('/reservas/calendario')
+  })
+
   it('stays on the calendar when choosing to check in without filling', async () => {
     const user = make_user()
     render_calendario()

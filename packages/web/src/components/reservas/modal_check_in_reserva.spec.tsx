@@ -18,6 +18,7 @@ function render_modal(
     onOpenChange: vi.fn(),
     onConfirmar: vi.fn(),
     onPreencherFnrh: vi.fn(),
+    onImprimirFnrh: vi.fn(),
   }
   render(
     <ModalCheckInReserva
@@ -139,7 +140,7 @@ describe('ModalCheckInReserva - sem pendências', () => {
 })
 
 describe('ModalCheckInReserva - fichas FNRH pendentes', () => {
-  it('lists the pending forms and says filling is optional', () => {
+  it('lists the pending forms without the optional-filling notice', () => {
     const { dialog } = render_modal(make_calendario_reservation_0102())
 
     expect(
@@ -152,9 +153,13 @@ describe('ModalCheckInReserva - fichas FNRH pendentes', () => {
     expect(
       within(dialog).getByText('Carlos Lima - Rascunho')
     ).toBeInTheDocument()
-    expect(
-      within(dialog).getByText('O preenchimento é opcional.')
-    ).toBeInTheDocument()
+    expect(within(dialog).queryByText('O preenchimento é opcional.')).toBeNull()
+  })
+
+  it('does not show the optional-filling notice when all forms are filled', () => {
+    const { dialog } = render_modal()
+
+    expect(within(dialog).queryByText('O preenchimento é opcional.')).toBeNull()
   })
 
   it('uses the singular for a single pending form', () => {
@@ -227,5 +232,72 @@ describe('ModalCheckInReserva - fichas FNRH pendentes', () => {
     expect(
       within(dialog).getByRole('button', { name: 'Preencher FNRH' })
     ).toBeEnabled()
+  })
+})
+
+describe('ModalCheckInReserva - imprimir fichas FNRH', () => {
+  const NOME = 'Imprimir fichas FNRH'
+
+  it.each([
+    ['com pendências', () => make_calendario_reservation_0102()],
+    ['toda preenchida', () => make_calendario_reservation()],
+  ])('shows the print button as the first footer button (%s)', (_, make) => {
+    const { dialog } = render_modal(make())
+
+    const botao = within(dialog).getByRole('button', { name: NOME })
+    const botoes = within(dialog).getAllByRole('button')
+    const rodape = botoes.filter(
+      b => b !== within(dialog).queryByRole('button', { name: 'Close' })
+    )
+    expect(rodape[0]).toBe(botao)
+    expect(botao).toBeEnabled()
+  })
+
+  it('calls onImprimirFnrh with the reservation without confirming or closing', async () => {
+    const user = userEvent.setup()
+    const reserva = make_calendario_reservation_0102()
+    const { dialog, onImprimirFnrh, onConfirmar, onOpenChange } =
+      render_modal(reserva)
+
+    await user.click(within(dialog).getByRole('button', { name: NOME }))
+
+    expect(onImprimirFnrh).toHaveBeenCalledWith(reserva)
+    expect(onConfirmar).not.toHaveBeenCalled()
+    expect(onOpenChange).not.toHaveBeenCalled()
+  })
+
+  it('stays enabled while the check-in is pending', () => {
+    const { dialog } = render_modal(make_calendario_reservation_0102(), {
+      isPending: true,
+    })
+
+    expect(within(dialog).getByRole('button', { name: NOME })).toBeEnabled()
+  })
+
+  it('is disabled when the reservation has no guests', () => {
+    const { dialog } = render_modal(
+      make_calendario_reservation({
+        total_hospedes: 0,
+        hospedes: [],
+        fichas_preenchidas: 0,
+      })
+    )
+
+    expect(within(dialog).getByRole('button', { name: NOME })).toBeDisabled()
+  })
+
+  it('is disabled without a reservation', () => {
+    const { dialog } = render_modal(null)
+
+    expect(within(dialog).getByRole('button', { name: NOME })).toBeDisabled()
+  })
+
+  it('shows the tooltip on hover', async () => {
+    const user = userEvent.setup()
+    const { dialog } = render_modal(make_calendario_reservation_0102())
+
+    await user.hover(within(dialog).getByRole('button', { name: NOME }))
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(NOME)
   })
 })
