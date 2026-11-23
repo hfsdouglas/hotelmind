@@ -1,4 +1,5 @@
 import { HttpResponse, http } from 'msw'
+import { menu_rotas_fixture } from './auth_rotas_fixture'
 
 const BASE_URL = 'http://localhost:3000'
 
@@ -22,7 +23,7 @@ export const auth_handlers = [
           cnpj: '00.000.000/0001-00',
         },
         message: 'Login realizado com sucesso',
-        rotas: [],
+        rotas: menu_rotas_fixture,
       })
     }
 
@@ -51,7 +52,7 @@ export const auth_handlers = [
         nome_fantasia: 'Hotel Teste',
         cnpj: '00.000.000/0001-00',
       },
-      rotas: [],
+      rotas: menu_rotas_fixture,
     })
   }),
 ]

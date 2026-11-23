@@ -36,6 +36,14 @@ describe('SidebarUserCard', () => {
     expect(screen.getByText('MS')).toBeInTheDocument()
   })
 
+  it('renders the avatar with the on_primary ring tone', () => {
+    renderCard()
+
+    expect(
+      screen.getByText('MS').closest('[data-slot="avatar"]')
+    ).toHaveAttribute('data-tone', 'on_primary')
+  })
+
   it('opens the menu by click and runs onSelect', async () => {
     const user = userEvent.setup()
     const onSelect = renderCard()

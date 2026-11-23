@@ -65,7 +65,7 @@ packages/web/src/
 ├── pages/_layouts/
 │   └── app.tsx                              ← remove ml-offset, add overlay, state=false
 ├── components/layout/
-│   ├── Sidebar.tsx                          ← w-72, controls ao bottom, Power icon, useLogout
+│   ├── Sidebar.tsx                          ← w-80, controls ao bottom, Power icon, useLogout
 │   ├── TopNavbar.tsx                        ← remove logout button
 │   └── notifications-dropdown.tsx          ← bg-card (fundo opaco)
 ```
@@ -105,10 +105,10 @@ Passar `onClose={() => setSidebarOpen(false)}` para `<Sidebar>` não é necessá
 ### 2. `Sidebar.tsx` — Estrutura redesenhada
 
 Mudanças:
-- `w-60` → `w-72` (288px)
+- `w-60` → `w-72` (288px); depois ampliado para `w-80` (320px)
 - `z-20` → `z-40` (acima do overlay z-30, abaixo da navbar z-50)
 - `duration-200` → `duration-300` para animação mais suave
-- Avatar: adicionar `className="h-12 w-12"`
+- Avatar: originalmente `className="h-12 w-12"`; hoje tamanho quadrado explícito igual à altura do bloco de informações ao lado: `web` `className="size-[4.25rem] shrink-0"` (68px: nome, cargo, hotel e "Sair") e `admin` `className="size-[3.25rem] shrink-0"` (52px: nome, cargo e "Sair"); manter em sincronia com o número de linhas do bloco
 - Mover `<div className="flex gap-1">` (botões de tema + logout) para **após** o `<nav>`, antes de fechar o `<aside>`, com `border-t p-4`
 - Substituir `LogOut` → `Power` (ícone de desligar)
 - Substituir `handleLogout` local → `useLogout` hook

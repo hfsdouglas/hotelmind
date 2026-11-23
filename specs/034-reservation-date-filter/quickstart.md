@@ -28,7 +28,9 @@ pnpm biome check --write .
 2. Fields show 01/MM/YYYY and last day of the current month between the search input and "Pesquisar"; only reservations with check-in in this month are listed.
 3. Pick 01/12 → 31/12: list updates without clicking "Pesquisar"; URL has `check_in_de`/`check_in_ate`; page resets to 1.
 4. Set start after end: end jumps to the same day.
-5. Clear both fields: all reservations listed; reload keeps fields empty.
-6. Click "Reservas" in the sidebar: current month returns.
+5. With 01/12–10/12, set "Check-in até" to 15/01/2027: "Check-in de" moves to 16/12/2026 (30-day cap). Set "Check-in de" more than 30 days before the end: the end moves to start + 30.
+6. Clear a field and tab out: URL and list unchanged, the field shows the current value again. Clearing both never writes an empty param.
+7. Open `/reservas?check_in_de=2026-01-01&check_in_ate=2026-12-31`: current month is used. Open `/reservas?check_in_de=2026-12-01`: end resolves to 31/12/2026.
+8. Click "Reservas" in the sidebar: current month returns.
 
 Expected results and rules: [contracts/url_state.md](./contracts/url_state.md).

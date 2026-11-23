@@ -69,29 +69,73 @@ describe('resolver_periodo_check_in', () => {
     })
   })
 
-  it('trata vazio como limite aberto (fim)', () => {
+  it('usa o mês atual quando os dois parâmetros estão presentes e vazios', () => {
+    expect(resolver('', '')).toEqual(MES_ATUAL)
+  })
+
+  it('resolve o fim vazio como início + 30 dias', () => {
     expect(resolver('2026-11-01', '')).toEqual({
       check_in_de: '2026-11-01',
-      check_in_ate: undefined,
-    })
-  })
-
-  it('trata os dois vazios como sem limites', () => {
-    expect(resolver('', '')).toEqual({
-      check_in_de: undefined,
-      check_in_ate: undefined,
-    })
-  })
-
-  it('mantém aberto o limite ausente quando só um parâmetro existe', () => {
-    expect(resolver('2026-12-01', null)).toEqual({
-      check_in_de: '2026-12-01',
-      check_in_ate: undefined,
-    })
-    expect(resolver(null, '2026-12-01')).toEqual({
-      check_in_de: undefined,
       check_in_ate: '2026-12-01',
     })
+  })
+
+  it('resolve o início vazio como fim - 30 dias', () => {
+    expect(resolver('', '2026-12-31')).toEqual({
+      check_in_de: '2026-12-01',
+      check_in_ate: '2026-12-31',
+    })
+  })
+
+  it('resolve o limite ausente quando só um parâmetro existe', () => {
+    expect(resolver('2026-12-01', null)).toEqual({
+      check_in_de: '2026-12-01',
+      check_in_ate: '2026-12-31',
+    })
+    expect(resolver(null, '2026-12-31')).toEqual({
+      check_in_de: '2026-12-01',
+      check_in_ate: '2026-12-31',
+    })
+  })
+
+  it('resolve o limite aberto atravessando a virada de ano', () => {
+    expect(resolver('2026-12-15', '')).toEqual({
+      check_in_de: '2026-12-15',
+      check_in_ate: '2027-01-14',
+    })
+  })
+
+  it('aceita um intervalo de exatamente 30 dias (mês de 31 dias)', () => {
+    expect(resolver('2026-12-01', '2026-12-31')).toEqual({
+      check_in_de: '2026-12-01',
+      check_in_ate: '2026-12-31',
+    })
+  })
+
+  it('aceita 30 dias atravessando meses e ano bissexto', () => {
+    expect(resolver('2026-10-15', '2026-11-14')).toEqual({
+      check_in_de: '2026-10-15',
+      check_in_ate: '2026-11-14',
+    })
+    expect(resolver('2028-02-01', '2028-03-02')).toEqual({
+      check_in_de: '2028-02-01',
+      check_in_ate: '2028-03-02',
+    })
+  })
+
+  it('ignora intervalo de 31 dias e volta ao mês atual', () => {
+    expect(resolver('2026-12-01', '2027-01-01')).toEqual(MES_ATUAL)
+    expect(resolver('2026-10-15', '2026-11-15')).toEqual(MES_ATUAL)
+  })
+
+  it('ignora intervalo muito maior que 30 dias e volta ao mês atual', () => {
+    expect(resolver('2026-01-01', '2026-12-31')).toEqual(MES_ATUAL)
+  })
+
+  it('usa o mês atual de 31 dias (dezembro) como padrão válido', () => {
+    expect(
+      resolver_periodo_check_in({ de: null, ate: null }, new Date(2026, 11, 15))
+    ).toEqual({ check_in_de: '2026-12-01', check_in_ate: '2026-12-31' })
   })
 
   it('ignora data malformada e volta ao mês atual', () => {
@@ -133,27 +177,47 @@ describe('ajustar_periodo', () => {
     })
   })
 
-  it('torna o limite aberto (undefined) quando o valor é vazio', () => {
-    expect(ajustar_periodo(atual, 'check_in_ate', '')).toEqual({
+  it('aceita mover o fim até exatamente 30 dias após o início', () => {
+    expect(ajustar_periodo(atual, 'check_in_ate', '2026-12-31')).toEqual({
       check_in_de: '2026-12-01',
-      check_in_ate: undefined,
-    })
-    expect(ajustar_periodo(atual, 'check_in_de', '')).toEqual({
-      check_in_de: undefined,
-      check_in_ate: '2026-12-10',
+      check_in_ate: '2026-12-31',
     })
   })
 
-  it('nunca preenche um limite aberto', () => {
-    const aberto = { check_in_de: undefined, check_in_ate: '2026-12-10' }
-    expect(ajustar_periodo(aberto, 'check_in_ate', '2026-12-05')).toEqual({
-      check_in_de: undefined,
-      check_in_ate: '2026-12-05',
+  it('move o início para fim - 30 dias quando o fim passa de 30 dias', () => {
+    expect(ajustar_periodo(atual, 'check_in_ate', '2027-01-01')).toEqual({
+      check_in_de: '2026-12-02',
+      check_in_ate: '2027-01-01',
     })
-    const aberto_fim = { check_in_de: '2026-12-10', check_in_ate: undefined }
-    expect(ajustar_periodo(aberto_fim, 'check_in_de', '2026-12-20')).toEqual({
-      check_in_de: '2026-12-20',
-      check_in_ate: undefined,
+    expect(ajustar_periodo(atual, 'check_in_ate', '2027-03-15')).toEqual({
+      check_in_de: '2027-02-13',
+      check_in_ate: '2027-03-15',
     })
+  })
+
+  it('move o fim para início + 30 dias quando o início fica mais de 30 dias antes', () => {
+    expect(ajustar_periodo(atual, 'check_in_de', '2026-11-01')).toEqual({
+      check_in_de: '2026-11-01',
+      check_in_ate: '2026-12-01',
+    })
+    expect(ajustar_periodo(atual, 'check_in_de', '2025-12-31')).toEqual({
+      check_in_de: '2025-12-31',
+      check_in_ate: '2026-01-30',
+    })
+  })
+
+  it('mantém a regra de inversão para datas distantes (fim = início)', () => {
+    expect(ajustar_periodo(atual, 'check_in_de', '2027-06-01')).toEqual({
+      check_in_de: '2027-06-01',
+      check_in_ate: '2027-06-01',
+    })
+  })
+
+  it('apagar o fim (valor vazio) mantém o período atual inalterado', () => {
+    expect(ajustar_periodo(atual, 'check_in_ate', '')).toEqual(atual)
+  })
+
+  it('apagar o início (valor vazio) mantém o período atual inalterado', () => {
+    expect(ajustar_periodo(atual, 'check_in_de', '')).toEqual(atual)
   })
 })

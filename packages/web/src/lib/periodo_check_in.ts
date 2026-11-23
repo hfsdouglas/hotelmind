@@ -4,8 +4,25 @@ export const PARAM_CHECK_IN_ATE = 'check_in_ate'
 export type CampoPeriodo = typeof PARAM_CHECK_IN_DE | typeof PARAM_CHECK_IN_ATE
 
 export interface PeriodoCheckIn {
-  check_in_de: string | undefined
-  check_in_ate: string | undefined
+  check_in_de: string
+  check_in_ate: string
+}
+
+export const LIMITE_DIAS_PERIODO = 30
+const MS_DIA = 86_400_000
+
+function para_utc(iso: string): number {
+  const [ano, mes, dia] = iso.split('-').map(Number)
+  return Date.UTC(ano, mes - 1, dia)
+}
+
+function somar_dias(iso: string, dias: number): string {
+  const d = new Date(para_utc(iso) + dias * MS_DIA)
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`
+}
+
+function dias_entre(de: string, ate: string): number {
+  return Math.round((para_utc(ate) - para_utc(de)) / MS_DIA)
 }
 
 function pad(n: number) {
@@ -32,18 +49,34 @@ export function is_data_iso_valida(valor: string): boolean {
 }
 
 export function resolver_periodo_check_in(
-  raw: { de: string | null; ate: string | null },
+  raw: { de?: string | null; ate?: string | null },
   hoje: Date
 ): PeriodoCheckIn {
-  if (raw.de === null && raw.ate === null) return periodo_mes_atual(hoje)
   const de = raw.de || undefined
   const ate = raw.ate || undefined
-  const invalido =
+  if (de === undefined && ate === undefined) return periodo_mes_atual(hoje)
+  if (
     (de !== undefined && !is_data_iso_valida(de)) ||
-    (ate !== undefined && !is_data_iso_valida(ate)) ||
-    (de !== undefined && ate !== undefined && de > ate)
-  if (invalido) return periodo_mes_atual(hoje)
-  return { check_in_de: de, check_in_ate: ate }
+    (ate !== undefined && !is_data_iso_valida(ate))
+  ) {
+    return periodo_mes_atual(hoje)
+  }
+  if (de !== undefined && ate !== undefined) {
+    const span = dias_entre(de, ate)
+    if (span < 0 || span > LIMITE_DIAS_PERIODO) return periodo_mes_atual(hoje)
+    return { check_in_de: de, check_in_ate: ate }
+  }
+  if (de !== undefined) {
+    return {
+      check_in_de: de,
+      check_in_ate: somar_dias(de, LIMITE_DIAS_PERIODO),
+    }
+  }
+  const fim = ate as string
+  return {
+    check_in_de: somar_dias(fim, -LIMITE_DIAS_PERIODO),
+    check_in_ate: fim,
+  }
 }
 
 export function ajustar_periodo(
@@ -51,17 +84,21 @@ export function ajustar_periodo(
   campo: CampoPeriodo,
   valor: string
 ): PeriodoCheckIn {
-  const novo = valor || undefined
-  const proximo: PeriodoCheckIn = { ...atual, [campo]: novo }
+  const outro =
+    campo === PARAM_CHECK_IN_DE ? PARAM_CHECK_IN_ATE : PARAM_CHECK_IN_DE
+  const sinal = campo === PARAM_CHECK_IN_DE ? 1 : -1
+
+  if (!valor) return atual
+
+  const proximo: PeriodoCheckIn = { ...atual, [campo]: valor }
+  if (proximo.check_in_de > proximo.check_in_ate) {
+    proximo[outro] = valor
+    return proximo
+  }
   if (
-    novo !== undefined &&
-    proximo.check_in_de !== undefined &&
-    proximo.check_in_ate !== undefined &&
-    proximo.check_in_de > proximo.check_in_ate
+    dias_entre(proximo.check_in_de, proximo.check_in_ate) > LIMITE_DIAS_PERIODO
   ) {
-    const outro =
-      campo === PARAM_CHECK_IN_DE ? PARAM_CHECK_IN_ATE : PARAM_CHECK_IN_DE
-    proximo[outro] = novo
+    proximo[outro] = somar_dias(valor, sinal * LIMITE_DIAS_PERIODO)
   }
   return proximo
 }

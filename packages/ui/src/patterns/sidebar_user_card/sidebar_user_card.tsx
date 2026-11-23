@@ -55,8 +55,8 @@ export function SidebarUserCard({
             type="button"
             className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar"
           >
-            <Avatar className="size-9">
-              <AvatarFallback className="bg-sidebar-primary text-sm font-semibold text-sidebar-primary-foreground">
+            <Avatar tone="on_primary" className="size-9">
+              <AvatarFallback className="bg-sidebar-primary text-xs font-semibold text-sidebar-primary-foreground">
                 {initials(name)}
               </AvatarFallback>
             </Avatar>
