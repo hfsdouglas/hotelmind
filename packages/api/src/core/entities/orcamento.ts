@@ -1,4 +1,5 @@
 import type {
+  HotelTemaPublico,
   NoiteCalculadaOrcamento,
   OrcamentoStatus,
 } from '@hotelmind/contracts'
@@ -53,6 +54,7 @@ export interface OrcamentoProps {
       cidade: string
       estado: string
     } | null
+    tema?: HotelTemaPublico | null
   }
   regime_alimentacao?: {
     id: string

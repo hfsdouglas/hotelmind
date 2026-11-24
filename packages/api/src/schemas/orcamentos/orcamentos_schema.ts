@@ -154,6 +154,17 @@ export const list_orcamentos_response_schema = z.object({
   }),
 })
 
+export const hotel_tema_publico_schema = z.object({
+  logo_principal: z.string().nullable(),
+  cor_primaria: z.string(),
+  cor_secundaria: z.string(),
+  cor_fundo: z.string(),
+  cor_superficie: z.string(),
+  cor_texto_principal: z.string(),
+  cor_texto_secundario: z.string(),
+  cor_destaque: z.string(),
+})
+
 export const orcamento_publico_response_schema = z.object({
   token_publico: z.string(),
   hotel_nome: z.string(),
@@ -173,6 +184,7 @@ export const orcamento_publico_response_schema = z.object({
     })
     .nullable()
     .optional(),
+  tema: hotel_tema_publico_schema.nullable(),
   check_in: z.string(),
   check_out: z.string(),
   total_noites: z.number(),

@@ -31,6 +31,20 @@ export interface HotelTemaDTO {
   cor_destaque: string
 }
 
+// WHY: projecao publica e nao sensivel do tema (sem id, hotel_id, timestamps,
+// logo_escuro e favicon), exposta em paginas publicas sem autenticacao.
+export type HotelTemaPublico = Pick<
+  HotelTemaDTO,
+  | 'logo_principal'
+  | 'cor_primaria'
+  | 'cor_secundaria'
+  | 'cor_fundo'
+  | 'cor_superficie'
+  | 'cor_texto_principal'
+  | 'cor_texto_secundario'
+  | 'cor_destaque'
+>
+
 export type UpdateHotelTemaInput = Omit<
   HotelTemaDTO,
   'id' | 'hotel_id' | 'created_at' | 'updated_at'

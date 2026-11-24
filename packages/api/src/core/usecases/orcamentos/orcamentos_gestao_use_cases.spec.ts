@@ -1,3 +1,4 @@
+import type { HotelTemaPublico } from '@hotelmind/contracts'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { Orcamento } from '@/core/entities/orcamento'
 import { CategoriaQuartoNotFoundError } from '@/core/errors/categoria_quarto_errors'
@@ -502,7 +503,44 @@ describe('Orcamentos: busca, listagem, edição, exclusão e visão pública', (
   })
 
   describe('BuscarOrcamentoPublicoUseCase', () => {
-    function build_publico(token: string, hotel_id = HOTEL_A) {
+    // Registro completo como armazenado, com chaves que nunca podem ser públicas
+    type TemaArmazenado = HotelTemaPublico & {
+      id: string
+      hotel_id: string
+      logo_escuro: string | null
+      favicon: string | null
+      created_at: Date
+      updated_at: Date
+    }
+
+    function make_tema(
+      hotel_id: string,
+      overrides: Partial<TemaArmazenado> = {}
+    ): TemaArmazenado {
+      return {
+        id: `tema-${hotel_id}`,
+        hotel_id,
+        logo_principal: 'data:image/png;base64,AAAA',
+        logo_escuro: 'data:image/png;base64,ESCURO',
+        favicon: 'data:image/png;base64,FAVICON',
+        cor_primaria: '#7c3aed',
+        cor_secundaria: '#64748b',
+        cor_fundo: '#fff7ed',
+        cor_superficie: '#ffffff',
+        cor_texto_principal: '#0f172a',
+        cor_texto_secundario: '#475569',
+        cor_destaque: '#f59e0b',
+        created_at: new Date('2026-10-01T10:00:00.000Z'),
+        updated_at: new Date('2026-10-02T10:00:00.000Z'),
+        ...overrides,
+      }
+    }
+
+    function build_publico(
+      token: string,
+      hotel_id = HOTEL_A,
+      tema?: TemaArmazenado | null
+    ) {
       const orcamento = new Orcamento({
         id: 'orc-interno-1',
         hotel_id,
@@ -539,6 +577,7 @@ describe('Orcamentos: busca, listagem, edição, exclusão e visão pública', (
           celular: '11977776666',
           email_comercial: 'contato@aurora.com',
           endereco: null,
+          ...(tema === undefined ? {} : { tema }),
         },
         regime_alimentacao: {
           id: 'regime-1',
@@ -617,6 +656,62 @@ describe('Orcamentos: busca, listagem, edição, exclusão e visão pública', (
       const view = await buscar_publico.execute(outro.token_publico)
 
       expect(view.token_publico).toBe('token-b')
+    })
+
+    it('retorna tema com exatamente os 8 campos públicos do hotel do orçamento', async () => {
+      build_publico('token-tema', HOTEL_A, make_tema(HOTEL_A))
+
+      const view = await buscar_publico.execute('token-tema')
+
+      expect(view.tema).toEqual({
+        logo_principal: 'data:image/png;base64,AAAA',
+        cor_primaria: '#7c3aed',
+        cor_secundaria: '#64748b',
+        cor_fundo: '#fff7ed',
+        cor_superficie: '#ffffff',
+        cor_texto_principal: '#0f172a',
+        cor_texto_secundario: '#475569',
+        cor_destaque: '#f59e0b',
+      })
+      const serialized = JSON.stringify(view.tema)
+      expect(serialized).not.toContain('ESCURO')
+      expect(serialized).not.toContain('FAVICON')
+      expect(serialized).not.toContain('tema-hotel-a')
+    })
+
+    it('retorna tema null quando o hotel não possui tema (undefined)', async () => {
+      build_publico('token-sem-tema', HOTEL_A)
+
+      const view = await buscar_publico.execute('token-sem-tema')
+
+      expect(view.tema).toBeNull()
+    })
+
+    it('retorna tema null quando o tema do hotel é null', async () => {
+      build_publico('token-tema-null', HOTEL_A, null)
+
+      const view = await buscar_publico.execute('token-tema-null')
+
+      expect(view.tema).toBeNull()
+    })
+
+    it('isola o tema por hotel: cada token retorna apenas o tema do seu hotel', async () => {
+      build_publico(
+        'token-a',
+        HOTEL_A,
+        make_tema(HOTEL_A, { cor_primaria: '#7c3aed' })
+      )
+      build_publico(
+        'token-b',
+        HOTEL_B,
+        make_tema(HOTEL_B, { cor_primaria: '#059669' })
+      )
+
+      const view_a = await buscar_publico.execute('token-a')
+      const view_b = await buscar_publico.execute('token-b')
+
+      expect(view_a.tema?.cor_primaria).toBe('#7c3aed')
+      expect(view_b.tema?.cor_primaria).toBe('#059669')
     })
 
     it('usa valores padrão quando relacionamentos não estão carregados', async () => {
