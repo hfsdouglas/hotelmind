@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { Orcamento } from '@/core/entities/orcamento'
 import { CategoriaQuartoNotFoundError } from '@/core/errors/categoria_quarto_errors'
 import {
+  OrcamentoConvertidoError,
   OrcamentoNotFoundError,
   OrcamentoValidationError,
 } from '@/core/errors/orcamento_errors'
@@ -126,6 +127,19 @@ describe('Orcamentos: busca, listagem, edição, exclusão e visão pública', (
     return { orcamento, categoria, regime, lead }
   }
 
+  async function seed_orcamento_convertido(hotel_id: string, codigo: string) {
+    const { orcamento } = await seed_orcamento(hotel_id)
+    const convertido = new Orcamento({
+      ...orcamento,
+      status: 'convertido',
+      reserva: { id: 'reserva-1', codigo },
+      created_at: orcamento.created_at,
+      updated_at: orcamento.updated_at,
+    })
+    orcamentos_repo.items[orcamentos_repo.items.indexOf(orcamento)] = convertido
+    return convertido
+  }
+
   describe('BuscarOrcamentoUseCase', () => {
     it('retorna o orçamento do próprio hotel', async () => {
       const { orcamento } = await seed_orcamento(HOTEL_A)
@@ -241,6 +255,19 @@ describe('Orcamentos: busca, listagem, edição, exclusão e visão pública', (
       ).rejects.toThrow(OrcamentoNotFoundError)
     })
 
+    it('não exclui orçamento convertido e informa o código da reserva', async () => {
+      const orcamento = await seed_orcamento_convertido(HOTEL_A, 'RES-0001')
+
+      const promise = excluir.execute({ id: orcamento.id, hotel_id: HOTEL_A })
+
+      await expect(promise).rejects.toThrow(OrcamentoConvertidoError)
+      await expect(promise).rejects.toThrow(
+        'Este orçamento foi convertido na reserva RES-0001 e não pode ser excluído.'
+      )
+      expect(orcamentos_repo.items).toHaveLength(1)
+      expect(orcamentos_repo.items[0].status).toBe('convertido')
+    })
+
     it('isolamento: hotel B não consegue excluir orçamento do hotel A', async () => {
       const { orcamento } = await seed_orcamento(HOTEL_A)
 
@@ -260,6 +287,25 @@ describe('Orcamentos: busca, listagem, edição, exclusão e visão pública', (
           status: 'aprovado',
         })
       ).rejects.toThrow(OrcamentoNotFoundError)
+    })
+
+    it('não permite editar orçamento convertido e mantém o orçamento inalterado', async () => {
+      const orcamento = await seed_orcamento_convertido(HOTEL_A, 'RES-0001')
+
+      const promise = editar.execute({
+        id: orcamento.id,
+        hotel_id: HOTEL_A,
+        status: 'cancelado',
+        observacoes: 'tentativa',
+      })
+
+      await expect(promise).rejects.toThrow(OrcamentoConvertidoError)
+      await expect(promise).rejects.toThrow(
+        'Orçamentos convertidos em reserva não podem ser alterados.'
+      )
+      const stored = await orcamentos_repo.find_by_id(orcamento.id, HOTEL_A)
+      expect(stored?.status).toBe('convertido')
+      expect(stored?.observacoes).toBeUndefined()
     })
 
     it('atualiza campos sem recalcular quando datas, regime, categoria e parceiro não mudam', async () => {

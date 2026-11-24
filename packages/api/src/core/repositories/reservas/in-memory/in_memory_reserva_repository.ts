@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { ReservaListParams, ReservaStatus } from '@hotelmind/contracts'
 import { Reserva } from '@/core/entities/reserva'
 import { ReservaHospede } from '@/core/entities/reserva_hospede'
+import { OrcamentoNaoConversivelError } from '@/core/errors/orcamento_errors'
 import { ReservaValidationError } from '@/core/errors/reserva_errors'
 import type { PaginatedResult } from '@/core/repositories/pagination'
 import type {
@@ -208,6 +209,12 @@ export class InMemoryReservaRepository implements IReservaRepository {
   }
 
   async create(data: CreateReservaData): Promise<Reserva> {
+    if (
+      data.orcamento_id &&
+      this.items.some(r => r.orcamento_id === data.orcamento_id)
+    ) {
+      throw new OrcamentoNaoConversivelError()
+    }
     const now = new Date()
     const reserva = new Reserva({
       id: randomUUID(),
@@ -229,6 +236,7 @@ export class InMemoryReservaRepository implements IReservaRepository {
       token_fnrh: data.token_fnrh,
       token_fnrh_ativo: data.token_fnrh_ativo ?? true,
       observacoes: data.observacoes,
+      orcamento_id: data.orcamento_id ?? null,
       created_at: now,
       updated_at: now,
     })
@@ -288,6 +296,7 @@ export class InMemoryReservaRepository implements IReservaRepository {
           : current.fnrh_enviada_em,
       observacoes:
         data.observacoes !== undefined ? data.observacoes : current.observacoes,
+      orcamento_id: current.orcamento_id,
       quarto: current.quarto,
       regime_alimentacao: current.regime_alimentacao,
       parceiro_comercial: current.parceiro_comercial,

@@ -8,6 +8,7 @@ import type {
 import type { Prisma } from '@prisma/client'
 import { Reserva } from '@/core/entities/reserva'
 import { ReservaHospede } from '@/core/entities/reserva_hospede'
+import { OrcamentoNaoConversivelError } from '@/core/errors/orcamento_errors'
 import {
   ReservaConflitoError,
   ReservaValidationError,
@@ -92,6 +93,7 @@ function map_reserva_row(row: any): Reserva {
     token_fnrh_ativo: row.token_fnrh_ativo,
     fnrh_enviada_em: row.fnrh_enviada_em,
     observacoes: row.observacoes,
+    orcamento_id: row.orcamento_id ?? null,
     quarto: row.quarto
       ? {
           id: row.quarto.id,
@@ -155,7 +157,23 @@ export class PostgresReservaRepository implements IReservaRepository {
     if (msg.includes('reservas_sem_conflito_quarto') || msg.includes('23P01')) {
       throw new ReservaConflitoError()
     }
+    if (this.is_orcamento_unique_violation(error)) {
+      throw new OrcamentoNaoConversivelError()
+    }
     throw error
+  }
+
+  private is_orcamento_unique_violation(error: unknown): boolean {
+    if (typeof error !== 'object' || error === null) return false
+    const { code, meta } = error as {
+      code?: string
+      meta?: { target?: string | string[] }
+    }
+    if (code !== 'P2002') return false
+    const target = meta?.target
+    return Array.isArray(target)
+      ? target.includes('orcamento_id')
+      : String(target ?? '').includes('orcamento_id')
   }
 
   async create(data: CreateReservaData): Promise<Reserva> {
@@ -181,6 +199,7 @@ export class PostgresReservaRepository implements IReservaRepository {
           token_fnrh: data.token_fnrh,
           token_fnrh_ativo: data.token_fnrh_ativo ?? true,
           observacoes: data.observacoes,
+          orcamento_id: data.orcamento_id ?? null,
         },
         include: RESERVA_DEFAULT_INCLUDE,
       })

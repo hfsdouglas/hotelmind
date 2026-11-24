@@ -1,10 +1,11 @@
 import type {
   NoiteCalculadaOrcamento,
-  OrcamentoStatus,
+  OrcamentoStatusEditavel,
 } from '@hotelmind/contracts'
 import type { Orcamento } from '@/core/entities/orcamento'
 import { CategoriaQuartoNotFoundError } from '@/core/errors/categoria_quarto_errors'
 import {
+  OrcamentoConvertidoError,
   OrcamentoNotFoundError,
   OrcamentoValidationError,
 } from '@/core/errors/orcamento_errors'
@@ -31,7 +32,7 @@ export interface EditarOrcamentoInput {
   quantidade_pets?: number
   observacoes?: string | null
   cupom_desconto?: string | null
-  status?: OrcamentoStatus
+  status?: OrcamentoStatusEditavel
   lead?: {
     nome?: string
     telefone?: string
@@ -54,6 +55,11 @@ export class EditarOrcamentoUseCase {
     const existing = await this.orcamentos.find_by_id(input.id, input.hotel_id)
     if (!existing) {
       throw new OrcamentoNotFoundError()
+    }
+    if (existing.esta_convertido) {
+      throw new OrcamentoConvertidoError(
+        'Orçamentos convertidos em reserva não podem ser alterados.'
+      )
     }
 
     const check_in = input.check_in ?? existing.check_in

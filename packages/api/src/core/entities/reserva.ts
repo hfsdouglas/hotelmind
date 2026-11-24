@@ -28,6 +28,7 @@ export interface ReservaProps {
   token_fnrh_ativo?: boolean
   fnrh_enviada_em?: Date | string | null
   observacoes?: string | null
+  orcamento_id?: string | null
   quarto?: {
     id: string
     identificacao: string
@@ -73,6 +74,7 @@ export class Reserva {
   readonly token_fnrh_ativo: boolean
   readonly fnrh_enviada_em: Date | null
   readonly observacoes: string | null
+  readonly orcamento_id: string | null
   readonly quarto?: ReservaProps['quarto']
   readonly regime_alimentacao?: ReservaProps['regime_alimentacao']
   readonly parceiro?: ReservaProps['parceiro']
@@ -159,6 +161,7 @@ export class Reserva {
       ? new Date(props.fnrh_enviada_em)
       : null
     this.observacoes = props.observacoes?.trim() || null
+    this.orcamento_id = props.orcamento_id ?? null
     this.quarto = props.quarto
     this.regime_alimentacao = props.regime_alimentacao
     const pObj = props.parceiro ?? props.parceiro_comercial ?? null

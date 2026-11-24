@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { Orcamento } from '@/core/entities/orcamento'
+import { OrcamentoNotFoundError } from '@/core/errors/orcamento_errors'
 import type { PaginatedResult } from '@/core/repositories/pagination'
 import type {
   CreateOrcamentoData,
@@ -75,7 +76,9 @@ export class InMemoryOrcamentoRepository implements IOrcamentoRepository {
         data.cupom_desconto !== undefined
           ? data.cupom_desconto
           : current.cupom_desconto,
+      reserva: current.reserva,
       lead: current.lead,
+      parceiro: current.parceiro,
       regime_alimentacao: current.regime_alimentacao,
       categoria_quarto: current.categoria_quarto,
       created_at: current.created_at,
@@ -93,6 +96,28 @@ export class InMemoryOrcamentoRepository implements IOrcamentoRepository {
     if (index !== -1) {
       this.items.splice(index, 1)
     }
+  }
+
+  async marcar_como_convertido(
+    id: string,
+    hotel_id: string,
+    reserva?: { id: string; codigo: string }
+  ): Promise<Orcamento> {
+    const index = this.items.findIndex(
+      item => item.id === id && item.hotel_id === hotel_id
+    )
+    if (index === -1) {
+      throw new OrcamentoNotFoundError()
+    }
+    const current = this.items[index]
+    const converted = new Orcamento({
+      ...current,
+      status: 'convertido',
+      reserva: reserva ?? current.reserva,
+      updated_at: new Date(),
+    })
+    this.items[index] = converted
+    return converted
   }
 
   async find_by_id(id: string, hotel_id: string): Promise<Orcamento | null> {

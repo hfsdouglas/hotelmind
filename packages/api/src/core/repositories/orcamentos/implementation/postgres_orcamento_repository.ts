@@ -4,6 +4,7 @@ import type {
 } from '@hotelmind/contracts'
 import type { Prisma } from '@prisma/client'
 import { Orcamento } from '@/core/entities/orcamento'
+import { OrcamentoNotFoundError } from '@/core/errors/orcamento_errors'
 import type { PaginatedResult } from '@/core/repositories/pagination'
 import type { DB } from '@/lib/prisma'
 import type {
@@ -18,6 +19,7 @@ const DEFAULT_INCLUDE = {
   regime_alimentacao: true,
   categoria_quarto: true,
   parceiro: true,
+  reserva: { select: { id: true, codigo: true } },
 }
 
 // biome-ignore lint/suspicious/noExplicitAny: Prisma relations mapping
@@ -40,6 +42,9 @@ function map_row(row: any): Orcamento {
     status: row.status as OrcamentoStatus,
     observacoes: row.observacoes,
     cupom_desconto: row.cupom_desconto,
+    reserva: row.reserva
+      ? { id: row.reserva.id, codigo: row.reserva.codigo }
+      : null,
     lead: row.lead
       ? {
           id: row.lead.id,
@@ -198,6 +203,22 @@ export class PostgresOrcamentoRepository implements IOrcamentoRepository {
     })
   }
 
+  async marcar_como_convertido(
+    id: string,
+    hotel_id: string
+  ): Promise<Orcamento> {
+    await this.db.orcamento.updateMany({
+      where: { id, hotel_id },
+      data: { status: 'convertido' },
+    })
+    const row = await this.db.orcamento.findFirst({
+      where: { id, hotel_id },
+      include: DEFAULT_INCLUDE,
+    })
+    if (!row) throw new OrcamentoNotFoundError()
+    return map_row(row)
+  }
+
   async find_by_id(id: string, hotel_id: string): Promise<Orcamento | null> {
     const row = await this.db.orcamento.findFirst({
       where: {
@@ -220,6 +241,7 @@ export class PostgresOrcamentoRepository implements IOrcamentoRepository {
         lead: true,
         regime_alimentacao: true,
         categoria_quarto: true,
+        reserva: { select: { id: true, codigo: true } },
         hotel: {
           include: {
             enderecos: { take: 1, orderBy: { created_at: 'asc' } },

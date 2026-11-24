@@ -1,12 +1,18 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { categoriasQuartosService } from '@/api/categorias_quartos.service'
 import { orcamentosService } from '@/api/orcamentos.service'
 import { parceirosComerciaisService } from '@/api/parceiros_comerciais.service'
 import { regimesAlimentacaoService } from '@/api/regimes_alimentacao.service'
 import { tarifariosService } from '@/api/tarifarios.service'
+import {
+  orcamento_convertido_fixture,
+  orcamento_pendente_fixture,
+} from '@/mocks/orcamentos/orcamentos_handlers'
 import { EditarOrcamentoPage } from './[id]/editar'
 import { OrcamentosPage } from './index'
 import { NovoOrcamentoPage } from './novo'
@@ -296,6 +302,62 @@ describe('Orcamentos Admin Pages', () => {
       }
       expect(screen.queryByText(/Passo/i)).not.toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Salvar' })).toBeInTheDocument()
+    })
+  })
+  describe('orçamento convertido na edição', () => {
+    function renderizar_edicao(id: string) {
+      render(
+        <QueryClientProvider client={createQueryClient()}>
+          <MemoryRouter initialEntries={[`/reservas/orcamentos/${id}/editar`]}>
+            <Routes>
+              <Route
+                path="/reservas/orcamentos/:id/editar"
+                element={<EditarOrcamentoPage />}
+              />
+              <Route
+                path="/reservas/orcamentos"
+                element={<div>Página da lista de orçamentos</div>}
+              />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      )
+    }
+
+    it('avisa que orçamentos convertidos não podem ser editados e volta para a lista', async () => {
+      const toast_error = vi
+        .spyOn(toast, 'error')
+        .mockImplementation(() => 'id')
+      vi.mocked(orcamentosService.get).mockResolvedValue(
+        orcamento_convertido_fixture
+      )
+
+      renderizar_edicao(orcamento_convertido_fixture.id)
+
+      expect(
+        await screen.findByText('Página da lista de orçamentos')
+      ).toBeInTheDocument()
+      expect(toast_error).toHaveBeenCalledWith(
+        'Orçamentos convertidos não podem ser editados.'
+      )
+    })
+
+    it('não oferece "Convertido" no seletor de situação do orçamento', async () => {
+      vi.mocked(orcamentosService.get).mockResolvedValue(
+        orcamento_pendente_fixture
+      )
+      const user = userEvent.setup()
+
+      renderizar_edicao(orcamento_pendente_fixture.id)
+      const campo = (
+        await screen.findByText('Situação do Orçamento *')
+      ).closest('div') as HTMLElement
+      await user.click(within(campo).getByRole('combobox'))
+
+      const opcoes = (await screen.findAllByRole('option')).map(
+        o => o.textContent
+      )
+      expect(opcoes).toEqual(['Pendente', 'Aprovado', 'Cancelado', 'Expirado'])
     })
   })
 })

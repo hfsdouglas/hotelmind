@@ -85,6 +85,7 @@ export interface Reserva {
   quantidade_pets?: number
   cupom_desconto?: string | null
   observacoes: string | null
+  orcamento_id: string | null
   quarto?: { id: string; identificacao: string; categoria_nome: string }
   regime_alimentacao?: { id: string; titulo: string; cor_pulseira: string }
   parceiro?: { id: string; razao_social: string } | null

@@ -182,6 +182,61 @@ describe('Reservas Routes', () => {
     expect(body.status).toBe('a_confirmar')
   })
 
+  it('payloads de reserva incluem orcamento_id null para reserva criada via POST /reservas', async () => {
+    const token = make_token(app, HOTEL_ID)
+    const regime = await regimes_repo.create({
+      hotel_id: HOTEL_ID,
+      titulo: 'Café da Manhã',
+      cor_pulseira: '#22c55e',
+      ativo: true,
+    })
+    const quarto = await quartos_repo.create({
+      hotel_id: HOTEL_ID,
+      categoria_id: 'cat-master',
+      identificacao: '301',
+      limite_hospedes: 2,
+      camas: [{ tipo: 'casal', quantidade: 1 }],
+    })
+    await tarifarios_repo.create({
+      hotel_id: HOTEL_ID,
+      categoria_quarto_id: 'cat-master',
+      regime_alimentacao_id: regime.id,
+      nome: 'Tarifário Master',
+      valor_diaria: '300.00',
+      datas: ['2026-12-10', '2026-12-11'],
+      ativo: true,
+    })
+
+    const criada = await app.inject({
+      method: 'POST',
+      url: '/reservas',
+      cookies: { token },
+      payload: {
+        titular_nome: 'Mariana Costa',
+        quarto_id: quarto.id,
+        regime_alimentacao_id: regime.id,
+        check_in: '2026-12-10',
+        check_out: '2026-12-12',
+        quantidade_adultos: 2,
+      },
+    })
+    const detalhe = await app.inject({
+      method: 'GET',
+      url: `/reservas/${criada.json().id}`,
+      cookies: { token },
+    })
+    const lista = await app.inject({
+      method: 'GET',
+      url: '/reservas',
+      cookies: { token },
+    })
+
+    expect(criada.statusCode).toBe(201)
+    expect(criada.json().orcamento_id).toBeNull()
+    expect(detalhe.json().orcamento_id).toBeNull()
+    expect(lista.json().data[0].orcamento_id).toBeNull()
+  })
+
   it('GET /reservas/disponibilidade lista suítes livres com valor total para o período', async () => {
     const token = make_token(app, HOTEL_ID)
 
