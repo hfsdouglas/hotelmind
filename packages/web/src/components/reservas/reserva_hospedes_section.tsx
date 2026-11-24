@@ -8,9 +8,11 @@ import {
   CardHeader,
   CardTitle,
 } from '@hotelmind/ui'
-import { Edit2 } from 'lucide-react'
+import { Edit2, Printer } from 'lucide-react'
+import { rota_impressao_fnrh } from '@/lib/fnrh_impressao'
 
 interface ReservaHospedesSectionProps {
+  reservaId: string
   totalHospedes: number
   fichasPreenchidas: number
   hospedes?: ReservaHospede[]
@@ -18,14 +20,31 @@ interface ReservaHospedesSectionProps {
 }
 
 export function ReservaHospedesSection({
+  reservaId,
   totalHospedes,
   fichasPreenchidas,
   hospedes,
   onEditarFicha,
 }: ReservaHospedesSectionProps) {
   return (
-    <Card className="border-border bg-card">
-      <CardHeader className="pb-3.5">
+    <Card className="relative border-border bg-card">
+      <Button
+        asChild
+        variant="outline"
+        size="icon"
+        className="absolute top-4 right-4 size-8"
+      >
+        <a
+          href={rota_impressao_fnrh(reservaId)}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Imprimir fichas"
+          title="Imprimir fichas"
+        >
+          <Printer className="size-4" />
+        </a>
+      </Button>
+      <CardHeader className="pb-3.5 pr-14">
         <div className="flex items-center justify-between">
           <div>
             <CardTitle className="text-base font-semibold text-foreground">

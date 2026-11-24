@@ -149,6 +149,7 @@ export function DetalheReservaPage() {
         <div className="lg:col-span-2 space-y-6">
           <ReservaDetalhesHospedagem reserva={reserva} />
           <ReservaHospedesSection
+            reservaId={reserva.id}
             totalHospedes={reserva.total_hospedes}
             fichasPreenchidas={reserva.fichas_preenchidas}
             hospedes={reserva.hospedes}

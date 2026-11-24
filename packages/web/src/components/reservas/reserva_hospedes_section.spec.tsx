@@ -23,6 +23,7 @@ describe('ReservaHospedesSection', () => {
   it('exibe contadores e dados do hospede titular', () => {
     render(
       <ReservaHospedesSection
+        reservaId="res-1"
         totalHospedes={2}
         fichasPreenchidas={1}
         hospedes={[makeHospede()]}
@@ -46,6 +47,7 @@ describe('ReservaHospedesSection', () => {
   it('mostra hospede pendente sem dados e aguardando preenchimento', () => {
     render(
       <ReservaHospedesSection
+        reservaId="res-1"
         totalHospedes={2}
         fichasPreenchidas={0}
         hospedes={[
@@ -74,6 +76,7 @@ describe('ReservaHospedesSection', () => {
   it('mostra status rascunho', () => {
     render(
       <ReservaHospedesSection
+        reservaId="res-1"
         totalHospedes={1}
         fichasPreenchidas={0}
         hospedes={[makeHospede({ ficha_status: 'rascunho' })]}
@@ -87,6 +90,7 @@ describe('ReservaHospedesSection', () => {
   it('nao renderiza cartoes quando nao ha hospedes', () => {
     render(
       <ReservaHospedesSection
+        reservaId="res-1"
         totalHospedes={0}
         fichasPreenchidas={0}
         onEditarFicha={vi.fn()}
@@ -106,6 +110,7 @@ describe('ReservaHospedesSection', () => {
     const h2 = makeHospede({ id: 'h-2', posicao: 2, nome_completo: 'Beto' })
     render(
       <ReservaHospedesSection
+        reservaId="res-1"
         totalHospedes={2}
         fichasPreenchidas={2}
         hospedes={[h1, h2]}
@@ -122,5 +127,21 @@ describe('ReservaHospedesSection', () => {
 
     expect(onEditarFicha).toHaveBeenCalledTimes(1)
     expect(onEditarFicha).toHaveBeenCalledWith(h2)
+  })
+
+  it('exibe botão de imprimir fichas apontando para a impressão da reserva', () => {
+    render(
+      <ReservaHospedesSection
+        reservaId="res-1"
+        totalHospedes={1}
+        fichasPreenchidas={1}
+        hospedes={[makeHospede()]}
+        onEditarFicha={vi.fn()}
+      />
+    )
+
+    const link = screen.getByRole('link', { name: 'Imprimir fichas' })
+    expect(link).toHaveAttribute('href', '/reservas/res-1/fnrh/impressao')
+    expect(link).toHaveAttribute('target', '_blank')
   })
 })
