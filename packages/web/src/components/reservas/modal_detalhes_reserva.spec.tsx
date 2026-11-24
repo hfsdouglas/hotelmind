@@ -77,4 +77,11 @@ describe('ModalDetalhesReserva', () => {
       within(dialog).getByRole('link', { name: 'Abrir reserva' })
     ).toHaveAttribute('target', '_blank')
   })
+
+  it('does not render the FNRH print button', () => {
+    const dialog = render_modal(make_calendario_reservation_0102())
+    expect(
+      within(dialog).queryByRole('link', { name: /imprimir fichas/i })
+    ).not.toBeInTheDocument()
+  })
 })
