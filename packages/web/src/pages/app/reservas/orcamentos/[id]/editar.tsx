@@ -437,12 +437,12 @@ export function EditarOrcamentoPage() {
           </div>
         </div>
 
-        {/* PASSO 1: PERÍODO E OCUPAÇÃO */}
+        {/* PERÍODO E OCUPAÇÃO */}
         <section className="space-y-4">
           <div className="flex items-center gap-2 pb-2 border-b">
             <Calendar className="h-5 w-5 text-primary" />
             <h2 className="text-lg font-semibold text-foreground">
-              Passo 1: Período e Hóspedes
+              Período e Hóspedes
             </h2>
           </div>
 
@@ -553,12 +553,12 @@ export function EditarOrcamentoPage() {
           )}
         </section>
 
-        {/* PASSO 2: PARCEIRO COMERCIAL */}
+        {/* PARCEIRO COMERCIAL */}
         <section className="space-y-4">
           <div className="flex items-center gap-2 pb-2 border-b">
             <Handshake className="h-5 w-5 text-primary" />
             <h2 className="text-lg font-semibold text-foreground">
-              Passo 2: Parceiro Comercial
+              Parceiro Comercial
             </h2>
           </div>
           <div className="max-w-md space-y-1.5">
@@ -597,12 +597,12 @@ export function EditarOrcamentoPage() {
           </div>
         </section>
 
-        {/* PASSO 3: REGIME DE ALIMENTAÇÃO */}
+        {/* REGIME DE ALIMENTAÇÃO */}
         <section className="space-y-4">
           <div className="flex items-center gap-2 pb-2 border-b">
             <Utensils className="h-5 w-5 text-primary" />
             <h2 className="text-lg font-semibold text-foreground">
-              Passo 3: Regime de Alimentação
+              Regime de Alimentação
             </h2>
           </div>
           {nights.length === 0 ? (
@@ -610,8 +610,8 @@ export function EditarOrcamentoPage() {
               <Info className="h-5 w-5 shrink-0 text-muted-foreground" />
               <p>
                 Preencha as datas de check-in e check-out no{' '}
-                <strong>Passo 1</strong> para visualizar e selecionar os regimes
-                de alimentação com tarifas ativas.
+                <strong>Período e Hóspedes</strong> para visualizar e selecionar
+                os regimes de alimentação com tarifas ativas.
               </p>
             </div>
           ) : (
@@ -721,21 +721,21 @@ export function EditarOrcamentoPage() {
           </div>
         </section>
 
-        {/* PASSO 4: CARREGAMENTO DE SUÍTES DE ACORDO COM O TARIFÁRIO */}
+        {/* CARREGAMENTO DE SUÍTES DE ACORDO COM O TARIFÁRIO */}
         <section className="space-y-4">
           <div className="flex items-center gap-2 pb-2 border-b">
             <BedDouble className="h-5 w-5 text-primary" />
             <h2 className="text-lg font-semibold text-foreground">
-              Passo 4: Acomodação (Suítes Disponíveis pelo Tarifário)
+              Acomodação (Suítes Disponíveis pelo Tarifário)
             </h2>
           </div>
           {nights.length === 0 || !watch_regime_id ? (
             <div className="flex items-center gap-2.5 rounded-lg border border-dashed border-muted-foreground/30 bg-muted/30 p-4 text-sm text-muted-foreground">
               <Info className="h-5 w-5 shrink-0 text-muted-foreground" />
               <p>
-                Preencha o período (<strong>Passo 1</strong>) e selecione o
-                regime de alimentação (<strong>Passo 3</strong>) para carregar
-                as suítes disponíveis com base nos tarifários cadastrados.
+                Preencha o período e selecione o regime de alimentação para
+                carregar as suítes disponíveis com base nos tarifários
+                cadastrados.
               </p>
             </div>
           ) : suitesCalculadas.length === 0 ? (
@@ -875,12 +875,12 @@ export function EditarOrcamentoPage() {
           </div>
         )}
 
-        {/* PASSO 5: PRIMEIRO CONTATO (LEAD) */}
+        {/* PRIMEIRO CONTATO (LEAD) */}
         <section className="space-y-4">
           <div className="flex items-center gap-2 pb-2 border-b">
             <User className="h-5 w-5 text-primary" />
             <h2 className="text-lg font-semibold text-foreground">
-              Passo 5: Dados do Primeiro Contato (Lead)
+              Dados do Primeiro Contato (Lead)
             </h2>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">

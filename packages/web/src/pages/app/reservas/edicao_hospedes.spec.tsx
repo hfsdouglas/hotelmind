@@ -174,15 +174,14 @@ describe('EdicaoHospedes & Transição de Status', () => {
       expect(
         screen.getByText(/Situação \/ Status da Reserva/i)
       ).toBeInTheDocument()
-      expect(
-        screen.getByText(/Passo 1: Período e Hóspedes/i)
-      ).toBeInTheDocument()
-      expect(
-        screen.getByText(/Passo 2: Parceiro Comercial/i)
-      ).toBeInTheDocument()
-      expect(
-        screen.getByText(/Passo 3: Regime de Alimentação/i)
-      ).toBeInTheDocument()
+      for (const title of [
+        'Período e Hóspedes',
+        'Parceiro Comercial',
+        'Regime de Alimentação',
+      ]) {
+        expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
+      }
+      expect(screen.queryByText(/Passo/i)).not.toBeInTheDocument()
     })
   })
 })

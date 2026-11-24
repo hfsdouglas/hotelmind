@@ -613,7 +613,7 @@ describe('Calendario - nova reserva em modal (US3)', () => {
 
     await user.click(within(dialog).getByLabelText('Nome Completo *'))
     await user.type(within(dialog).getByLabelText('Nome Completo *'), 'Ma')
-    await user.click(within(dialog).getByText('Passo 1: Período e Hóspedes'))
+    await user.click(within(dialog).getByText('Período e Hóspedes'))
 
     expect(selected_cells()).toHaveLength(4)
   })

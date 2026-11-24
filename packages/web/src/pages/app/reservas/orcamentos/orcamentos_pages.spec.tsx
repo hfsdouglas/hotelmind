@@ -192,23 +192,16 @@ describe('Orcamentos Admin Pages', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Novo Orçamento')).toBeInTheDocument()
-      expect(
-        screen.getByText('Passo 1: Período e Hóspedes')
-      ).toBeInTheDocument()
-      expect(
-        screen.getByText('Passo 2: Parceiro Comercial')
-      ).toBeInTheDocument()
-      expect(
-        screen.getByText('Passo 3: Regime de Alimentação')
-      ).toBeInTheDocument()
-      expect(
-        screen.getByText(
-          'Passo 4: Acomodação (Suítes Disponíveis pelo Tarifário)'
-        )
-      ).toBeInTheDocument()
-      expect(
-        screen.getByText('Passo 5: Dados do Primeiro Contato (Lead)')
-      ).toBeInTheDocument()
+      for (const title of [
+        'Período e Hóspedes',
+        'Parceiro Comercial',
+        'Regime de Alimentação',
+        'Acomodação (Suítes Disponíveis pelo Tarifário)',
+        'Dados do Primeiro Contato (Lead)',
+      ]) {
+        expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
+      }
+      expect(screen.queryByText(/Passo/i)).not.toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Salvar' })).toBeInTheDocument()
       expect(
         screen.getByRole('combobox', { name: 'Parceiro Comercial' })
@@ -292,6 +285,16 @@ describe('Orcamentos Admin Pages', () => {
       expect(screen.getByText('Copiar Link')).toBeInTheDocument()
       expect(screen.getByText('Enviar E-mail')).toBeInTheDocument()
       expect(screen.getByText('Enviar WhatsApp')).toBeInTheDocument()
+      for (const title of [
+        'Período e Hóspedes',
+        'Parceiro Comercial',
+        'Regime de Alimentação',
+        'Acomodação (Suítes Disponíveis pelo Tarifário)',
+        'Dados do Primeiro Contato (Lead)',
+      ]) {
+        expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
+      }
+      expect(screen.queryByText(/Passo/i)).not.toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Salvar' })).toBeInTheDocument()
     })
   })

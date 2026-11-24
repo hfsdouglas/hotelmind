@@ -287,12 +287,12 @@ export function TarifarioForm({
           </div>
         )}
 
-        {/* PASSO 1: DADOS DO TARIFÁRIO */}
+        {/* DADOS DO TARIFÁRIO */}
         <section className="space-y-4">
           <div className="flex items-center gap-2 pb-2 border-b">
             <Tag className="h-5 w-5 text-primary" />
             <h2 className="text-lg font-semibold text-foreground">
-              Passo 1: Dados do Tarifário
+              Dados do Tarifário
             </h2>
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -346,12 +346,12 @@ export function TarifarioForm({
           </div>
         </section>
 
-        {/* PASSO 2: CATEGORIAS DE QUARTO */}
+        {/* CATEGORIAS DE QUARTO */}
         <section className="space-y-4">
           <div className="flex items-center gap-2 pb-2 border-b">
             <BedDouble className="h-5 w-5 text-primary" />
             <h2 className="text-lg font-semibold text-foreground">
-              Passo 2: Categorias de Quarto
+              Categorias de Quarto
             </h2>
           </div>
           <TarifarioCategoryCards
@@ -361,12 +361,12 @@ export function TarifarioForm({
           />
         </section>
 
-        {/* PASSO 3: PARCEIRO COMERCIAL */}
+        {/* PARCEIRO COMERCIAL */}
         <section className="space-y-4">
           <div className="flex items-center gap-2 pb-2 border-b">
             <Handshake className="h-5 w-5 text-primary" />
             <h2 className="text-lg font-semibold text-foreground">
-              Passo 3: Parceiro Comercial
+              Parceiro Comercial
             </h2>
           </div>
           <div className="max-w-md flex flex-col gap-1.5">
@@ -395,13 +395,13 @@ export function TarifarioForm({
           </div>
         </section>
 
-        {/* PASSO 4: CALENDÁRIO DE DATAS */}
+        {/* CALENDÁRIO DE DATAS */}
         <section className="space-y-4">
           <div className="flex items-center justify-between pb-2 border-b">
             <div className="flex items-center gap-2">
               <CalendarCheck2 className="h-5 w-5 text-primary" />
               <h2 className="text-lg font-semibold text-foreground">
-                Passo 4: Calendário de Datas
+                Calendário de Datas
               </h2>
             </div>
             {isLoadingPeriods && (
@@ -428,12 +428,12 @@ export function TarifarioForm({
           />
         </section>
 
-        {/* PASSO 5: VALOR DA DIÁRIA, ESTADIA MÍNIMA E SITUAÇÃO */}
+        {/* VALOR DA DIÁRIA, ESTADIA MÍNIMA E SITUAÇÃO */}
         <section className="space-y-4">
           <div className="flex items-center gap-2 pb-2 border-b">
             <DollarSign className="h-5 w-5 text-primary" />
             <h2 className="text-lg font-semibold text-foreground">
-              Passo 5: Valor da Diária, Estadia Mínima e Situação
+              Valor da Diária, Estadia Mínima e Situação
             </h2>
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

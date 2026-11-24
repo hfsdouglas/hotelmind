@@ -99,14 +99,17 @@ describe('NovaReservaPage', () => {
     )
 
     expect(screen.getByText('Nova Reserva')).toBeInTheDocument()
-    expect(screen.getByText(/Passo 1: Período e Hóspedes/i)).toBeInTheDocument()
-    expect(screen.getByText(/Passo 2: Parceiro Comercial/i)).toBeInTheDocument()
-    expect(
-      screen.getByText(/Passo 3: Regime de Alimentação/i)
-    ).toBeInTheDocument()
-    expect(screen.getByText(/Cupom de Desconto/i)).toBeInTheDocument()
-    expect(screen.getByText(/Passo 4: Acomodação/i)).toBeInTheDocument()
-    expect(screen.getByText(/Passo 5: Dados do Titular/i)).toBeInTheDocument()
+    for (const title of [
+      'Período e Hóspedes',
+      'Parceiro Comercial',
+      'Regime de Alimentação',
+      'Cupom de Desconto',
+      /^Acomodação/,
+      /^Dados do Titular/,
+    ]) {
+      expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
+    }
+    expect(screen.queryByText(/Passo/i)).not.toBeInTheDocument()
   })
 
   it('displays available rooms after selecting valid dates and regime', async () => {
