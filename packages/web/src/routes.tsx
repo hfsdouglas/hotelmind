@@ -13,6 +13,7 @@ import { DashboardPage } from '@/pages/app/dashboard'
 import { EditarGrupoPage } from '@/pages/app/grupos/[id]/editar'
 import { GruposPage } from '@/pages/app/grupos/index'
 import { NovoGrupoPage } from '@/pages/app/grupos/novo'
+import { PerfilPage } from '@/pages/app/perfil'
 import { QuartosPage } from '@/pages/app/quartos'
 import { EditarQuartoPage } from '@/pages/app/quartos/[id]/editar'
 import { NovoQuartoPage } from '@/pages/app/quartos/novo'
@@ -65,6 +66,7 @@ export const router = createBrowserRouter([
     element: <AppLayout />,
     children: [
       { path: '/', element: <DashboardPage /> },
+      { path: '/perfil', element: <PerfilPage /> },
       { path: '/grupos', element: <GruposPage /> },
       { path: '/grupos/novo', element: <NovoGrupoPage /> },
       { path: '/grupos/:id/editar', element: <EditarGrupoPage /> },

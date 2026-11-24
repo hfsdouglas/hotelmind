@@ -97,6 +97,7 @@ export class InMemoryUserRepository implements IUserRepository {
       rg: data.rg !== undefined ? data.rg : old.rg,
       grupos_ids:
         data.grupos_ids !== undefined ? data.grupos_ids : old.grupos_ids,
+      avatar: 'avatar' in data ? (data.avatar ?? null) : old.avatar,
       updated_at: new Date(),
     })
     this.store[idx] = updated
