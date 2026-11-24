@@ -52,8 +52,9 @@ describe('TarifarioForm', () => {
 
     expect(screen.getByDisplayValue('Alta Temporada')).toBeInTheDocument()
     expect(
-      screen.getByText('Passo 2: Categorias de Quarto')
+      screen.getByRole('heading', { name: 'Categorias de Quarto' })
     ).toBeInTheDocument()
+    expect(screen.queryByText(/Passo/i)).not.toBeInTheDocument()
     expect(screen.getByDisplayValue('2')).toBeInTheDocument() // minimo_diarias
 
     const submitBtn = screen.getByRole('button', { name: /salvar/i })

@@ -82,15 +82,16 @@ describe('NovaReservaFormFields - structure', () => {
     render_fields()
 
     for (const title of [
-      'Passo 1: Período e Hóspedes',
-      'Passo 2: Parceiro Comercial',
-      'Passo 3: Regime de Alimentação',
+      'Período e Hóspedes',
+      'Parceiro Comercial',
+      'Regime de Alimentação',
       'Cupom de Desconto',
-      'Passo 4: Acomodação (Suítes Disponíveis pelo Tarifário)',
-      'Passo 5: Dados do Titular da Reserva',
+      'Acomodação (Suítes Disponíveis pelo Tarifário)',
+      'Dados do Titular da Reserva',
     ]) {
       expect(screen.getByText(title)).toBeInTheDocument()
     }
+    expect(screen.queryByText(/Passo/i)).not.toBeInTheDocument()
   })
 
   it('renders the field labels', () => {

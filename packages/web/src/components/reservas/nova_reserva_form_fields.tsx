@@ -225,12 +225,12 @@ export function NovaReservaFormFields({
       <input type="hidden" {...register('quarto_id')} />
 
       <div className="space-y-8">
-        {/* PASSO 1: PERÍODO E OCUPAÇÃO (ESPELHO DE ORÇAMENTOS) */}
+        {/* PERÍODO E OCUPAÇÃO (ESPELHO DE ORÇAMENTOS) */}
         <section className="space-y-4">
           <div className="flex items-center gap-2 pb-2 border-b border-border">
             <Calendar className="h-5 w-5 text-primary" />
             <h2 className="text-lg font-semibold text-foreground">
-              Passo 1: Período e Hóspedes
+              Período e Hóspedes
             </h2>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -339,12 +339,12 @@ export function NovaReservaFormFields({
           )}
         </section>
 
-        {/* PASSO 2: PARCEIRO COMERCIAL */}
+        {/* PARCEIRO COMERCIAL */}
         <section className="space-y-4">
           <div className="flex items-center gap-2 pb-2 border-b border-border">
             <Handshake className="h-5 w-5 text-primary" />
             <h2 className="text-lg font-semibold text-foreground">
-              Passo 2: Parceiro Comercial
+              Parceiro Comercial
             </h2>
           </div>
           <div className="max-w-md space-y-1.5">
@@ -385,12 +385,12 @@ export function NovaReservaFormFields({
           </div>
         </section>
 
-        {/* PASSO 3: REGIME DE ALIMENTAÇÃO (ESPELHO DE ORÇAMENTOS) */}
+        {/* REGIME DE ALIMENTAÇÃO (ESPELHO DE ORÇAMENTOS) */}
         <section className="space-y-4">
           <div className="flex items-center gap-2 pb-2 border-b border-border">
             <Utensils className="h-5 w-5 text-primary" />
             <h2 className="text-lg font-semibold text-foreground">
-              Passo 3: Regime de Alimentação
+              Regime de Alimentação
             </h2>
           </div>
 
@@ -503,13 +503,13 @@ export function NovaReservaFormFields({
           </div>
         </section>
 
-        {/* PASSO 4: ACOMODAÇÃO HIERÁRQUICA (CATEGORIAS E NÚMERO DA SUÍTE) */}
+        {/* ACOMODAÇÃO HIERÁRQUICA (CATEGORIAS E NÚMERO DA SUÍTE) */}
         <section className="space-y-4">
           <div className="flex items-center justify-between pb-2 border-b border-border">
             <div className="flex items-center gap-2">
               <BedDouble className="h-5 w-5 text-primary" />
               <h2 className="text-lg font-semibold text-foreground">
-                Passo 4: Acomodação (Suítes Disponíveis pelo Tarifário)
+                Acomodação (Suítes Disponíveis pelo Tarifário)
               </h2>
             </div>
             {carregandoDisponibilidade && (
@@ -523,9 +523,9 @@ export function NovaReservaFormFields({
             <div className="flex items-center gap-2.5 rounded-lg border border-dashed border-muted-foreground/30 bg-muted/30 p-4 text-sm text-muted-foreground">
               <Info className="h-5 w-5 shrink-0 text-muted-foreground" />
               <p>
-                Preencha o período (<strong>Passo 1</strong>) e selecione o
-                regime de alimentação (<strong>Passo 3</strong>) para carregar
-                as categorias e suítes disponíveis com tarifas vigentes.
+                Preencha o período e selecione o regime de alimentação para
+                carregar as categorias e suítes disponíveis com tarifas
+                vigentes.
               </p>
             </div>
           ) : categoriasComSuites.length === 0 ? (
@@ -710,12 +710,12 @@ export function NovaReservaFormFields({
           </div>
         )}
 
-        {/* PASSO 5: DADOS DO TITULAR (ESPELHO DE PASSO 4: PRIMEIRO CONTATO) */}
+        {/* DADOS DO TITULAR */}
         <section className="space-y-4">
           <div className="flex items-center gap-2 pb-2 border-b border-border">
             <User className="h-5 w-5 text-primary" />
             <h2 className="text-lg font-semibold text-foreground">
-              Passo 5: Dados do Titular da Reserva
+              Dados do Titular da Reserva
             </h2>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
