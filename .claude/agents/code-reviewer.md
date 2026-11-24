@@ -1,7 +1,7 @@
 ---
 name: code-reviewer
 description: Reviews HotelMind changes against the project rules - Clean Architecture, strict hotel_id multi-tenancy, TDD, component location, Biome and commit conventions. Read-only; reports findings, never edits.
-model: opus
+model: sonnet
 tools: Read, Grep, Glob, Bash
 ---
 
