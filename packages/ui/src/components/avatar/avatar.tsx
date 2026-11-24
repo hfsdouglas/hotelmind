@@ -1,26 +1,27 @@
-import * as AvatarPrimitive from '@radix-ui/react-avatar'
-import { cva } from 'class-variance-authority'
-import * as React from 'react'
-import { cn } from '../../lib/cn'
+import * as AvatarPrimitive from "@radix-ui/react-avatar";
+import { cva } from "class-variance-authority";
+import * as React from "react";
+import { cn } from "../../lib/cn";
 
 const avatarVariants = cva(
-  'relative flex size-10 shrink-0 rounded-2xl border-[3px] p-1',
+  "relative flex size-10 shrink-0 rounded-2xl border-[2px] p-1",
   {
     variants: {
       tone: {
-        default: 'border-primary',
-        on_primary: 'border-brand-mark-on-primary',
+        default: "border-primary",
+        on_primary: "border-brand-mark-on-primary",
       },
     },
-    defaultVariants: { tone: 'default' },
-  }
-)
+    defaultVariants: { tone: "default" },
+  },
+);
 
-type AvatarTone = 'default' | 'on_primary'
+type AvatarTone = "default" | "on_primary";
 
-interface AvatarProps
-  extends React.ComponentPropsWithoutRef<typeof AvatarPrimitive.Root> {
-  tone?: AvatarTone
+interface AvatarProps extends React.ComponentPropsWithoutRef<
+  typeof AvatarPrimitive.Root
+> {
+  tone?: AvatarTone;
 }
 
 const Avatar = React.forwardRef<
@@ -30,12 +31,12 @@ const Avatar = React.forwardRef<
   <AvatarPrimitive.Root
     ref={ref}
     data-slot="avatar"
-    data-tone={tone ?? 'default'}
+    data-tone={tone ?? "default"}
     className={cn(avatarVariants({ tone }), className)}
     {...props}
   />
-))
-Avatar.displayName = AvatarPrimitive.Root.displayName
+));
+Avatar.displayName = AvatarPrimitive.Root.displayName;
 
 const AvatarImage = React.forwardRef<
   React.ElementRef<typeof AvatarPrimitive.Image>,
@@ -44,13 +45,13 @@ const AvatarImage = React.forwardRef<
   <AvatarPrimitive.Image
     ref={ref}
     className={cn(
-      'aspect-square h-full w-full overflow-hidden rounded-[9px] object-cover',
-      className
+      "aspect-square h-full w-full overflow-hidden rounded-[9px] object-cover",
+      className,
     )}
     {...props}
   />
-))
-AvatarImage.displayName = AvatarPrimitive.Image.displayName
+));
+AvatarImage.displayName = AvatarPrimitive.Image.displayName;
 
 const AvatarFallback = React.forwardRef<
   React.ElementRef<typeof AvatarPrimitive.Fallback>,
@@ -59,13 +60,13 @@ const AvatarFallback = React.forwardRef<
   <AvatarPrimitive.Fallback
     ref={ref}
     className={cn(
-      'flex h-full w-full items-center justify-center rounded-[9px] bg-muted text-sm font-medium',
-      className
+      "flex h-full w-full items-center justify-center rounded-[9px] bg-muted text-sm font-medium",
+      className,
     )}
     {...props}
   />
-))
-AvatarFallback.displayName = AvatarPrimitive.Fallback.displayName
+));
+AvatarFallback.displayName = AvatarPrimitive.Fallback.displayName;
 
-export type { AvatarProps, AvatarTone }
-export { Avatar, AvatarFallback, AvatarImage, avatarVariants }
+export type { AvatarProps, AvatarTone };
+export { Avatar, AvatarFallback, AvatarImage, avatarVariants };
