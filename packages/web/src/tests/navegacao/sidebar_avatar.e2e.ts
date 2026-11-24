@@ -16,7 +16,7 @@ test.describe('Avatar do menu lateral', () => {
 
     await expect(avatar).toBeVisible()
     await expect(avatar).toHaveAttribute('data-tone', 'on_primary')
-    await expect(avatar).toHaveCSS('border-top-width', '3px')
+    await expect(avatar).toHaveCSS('border-top-width', '2px')
     await expect(avatar).toHaveCSS('border-top-left-radius', '16px')
     await expect(avatar).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)')
   })
@@ -45,7 +45,7 @@ test.describe('Avatar do menu lateral', () => {
     ).toBeLessThanOrEqual(1)
   })
 
-  test('mantem folga de 4px entre o conteudo e o anel de 3px', async ({
+  test('mantem folga de 4px entre o conteudo e o anel de 2px', async ({
     page,
   }) => {
     const avatar = page
@@ -56,13 +56,13 @@ test.describe('Avatar do menu lateral', () => {
     await expect(avatar).toBeVisible()
     await expect(avatar).toHaveCSS('padding-top', '4px')
     await expect(avatar).toHaveCSS('padding-left', '4px')
-    await expect(avatar).toHaveCSS('border-top-width', '3px')
+    await expect(avatar).toHaveCSS('border-top-width', '2px')
 
     const avatar_box = await avatar.boundingBox()
     const content_box = await content.boundingBox()
 
     expect(
-      Math.abs((content_box?.width ?? 0) - ((avatar_box?.width ?? 0) - 14))
+      Math.abs((content_box?.width ?? 0) - ((avatar_box?.width ?? 0) - 12))
     ).toBeLessThanOrEqual(1)
     expect(
       Math.abs((content_box?.width ?? 0) - (content_box?.height ?? -1))

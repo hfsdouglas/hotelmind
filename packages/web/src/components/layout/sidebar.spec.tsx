@@ -170,11 +170,11 @@ describe('Sidebar', () => {
     expect(avatar).toHaveAttribute('data-tone', 'on_primary')
   })
 
-  it('keeps the 4px gap and 3px ring of the avatar primitive despite the size override', () => {
+  it('keeps the 4px gap and 2px ring of the avatar primitive despite the size override', () => {
     renderSidebar()
 
     const avatar = screen.getByText('OT').closest('[data-slot="avatar"]')
-    expect(avatar).toHaveClass('border-[3px]', 'p-1')
+    expect(avatar).toHaveClass('border-[2px]', 'p-1')
     expect(screen.getByText('OT')).toHaveClass('rounded-[9px]')
   })
 
