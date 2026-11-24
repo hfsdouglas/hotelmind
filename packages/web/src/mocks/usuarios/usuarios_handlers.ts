@@ -1,4 +1,4 @@
-import type { Grupo, Usuario } from '@hotelmind/contracts'
+import type { Usuario } from '@hotelmind/contracts'
 import { HttpResponse, http } from 'msw'
 
 const BASE_URL = 'http://localhost:3000'
@@ -31,8 +31,6 @@ const usuarios: Usuario[] = [
     celular: '11988887777',
   }),
 ]
-
-const grupos: Grupo[] = []
 
 function meta(total: number) {
   return { pagina: 1, limite: 50, total, ultima_pagina: 1 }
@@ -79,8 +77,4 @@ export const usuarios_handlers = [
     usuarios[index] = { ...usuarios[index], ...body }
     return HttpResponse.json(usuarios[index])
   }),
-
-  http.get(`${BASE_URL}/grupos`, () =>
-    HttpResponse.json({ data: grupos, meta: meta(grupos.length) })
-  ),
 ]

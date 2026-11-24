@@ -28,7 +28,8 @@ test.describe('Avatar do menu lateral', () => {
     const avatar = page
       .locator('[data-slot="avatar"]')
       .filter({ hasText: 'TU' })
-    const info = avatar.locator('xpath=following-sibling::div[1]')
+    const link = page.getByRole('link', { name: 'Editar meu perfil' })
+    const info = link.locator('xpath=following-sibling::div[1]')
     await expect(info.getByText('Sair')).toBeVisible()
 
     const aside_box = await aside.boundingBox()
@@ -66,5 +67,46 @@ test.describe('Avatar do menu lateral', () => {
     expect(
       Math.abs((content_box?.width ?? 0) - (content_box?.height ?? -1))
     ).toBeLessThanOrEqual(1)
+  })
+
+  test('hover mostra cursor pointer, overlay de edicao e preserva o anel', async ({
+    page,
+  }) => {
+    const link = page.getByRole('link', { name: 'Editar meu perfil' })
+    const avatar = link.locator('[data-slot="avatar"]')
+    const overlay = link.locator('[data-slot="avatar-edit-overlay"]')
+    const border_before = await avatar.evaluate(
+      el => getComputedStyle(el).borderTopColor
+    )
+    await expect(overlay).toHaveCSS('opacity', '0')
+
+    await link.hover()
+
+    await expect(link).toHaveCSS('cursor', 'pointer')
+    await expect(overlay).toHaveCSS('opacity', '1')
+    await expect(avatar).toHaveCSS('border-top-color', border_before)
+  })
+
+  test('foco por teclado mostra o mesmo overlay de edicao', async ({
+    page,
+  }) => {
+    const link = page.getByRole('link', { name: 'Editar meu perfil' })
+    const overlay = link.locator('[data-slot="avatar-edit-overlay"]')
+
+    await link.focus()
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+
+    await expect(link).toBeFocused()
+    await expect(overlay).toHaveCSS('opacity', '1')
+  })
+
+  test('clicar no avatar abre a tela Meu perfil', async ({ page }) => {
+    await page.getByRole('link', { name: 'Editar meu perfil' }).click()
+
+    await expect(page).toHaveURL(/\/perfil$/)
+    await expect(
+      page.getByRole('heading', { name: 'Meu perfil' })
+    ).toBeVisible()
   })
 })

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { User } from '@/core/entities/user'
 
-function make_user(nome_completo: string): User {
+function make_user(nome_completo: string, avatar?: string | null): User {
   return new User({
+    avatar,
     id: 'u-1',
     hotel_id: 'h-1',
     nome_completo,
@@ -30,5 +31,16 @@ describe('User.first_name', () => {
 
   it('returns empty string when nome_completo is blank', () => {
     expect(make_user('').first_name).toBe('')
+  })
+})
+
+describe('User.avatar', () => {
+  it('defaults to null when no avatar is given', () => {
+    expect(make_user('Maria').avatar).toBeNull()
+  })
+
+  it('exposes the avatar data URL when given', () => {
+    const avatar = 'data:image/png;base64,AAAA'
+    expect(make_user('Maria', avatar).avatar).toBe(avatar)
   })
 })

@@ -27,6 +27,7 @@ export interface UpdateUserData {
   cpf?: string
   rg?: string | null
   grupos_ids?: string | null
+  avatar?: string | null
 }
 
 export interface IUserRepository {

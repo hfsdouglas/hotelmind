@@ -8,6 +8,7 @@ import { admin_hotels_routes } from '@/routes/hotels/admin/hotels_routes'
 import { hotel_configuracao_routes } from '@/routes/hotels/web/hotel_configuracao_routes'
 import { leads_routes } from '@/routes/leads/leads_routes'
 import { orcamentos_routes } from '@/routes/orcamentos/orcamentos_routes'
+import { perfil_routes } from '@/routes/perfil/perfil_routes'
 import { quartos_routes } from '@/routes/quartos/quartos_routes'
 import { regimes_alimentacao_routes } from '@/routes/regimes_alimentacao/regimes_alimentacao_routes'
 import { reservas_publicas_routes } from '@/routes/reservas/reservas_publicas_routes'
@@ -24,6 +25,7 @@ export function setRoutes(app: FastifyTypedInstance) {
   app.register(admin_auth_routes)
   app.register(groups_routes)
   app.register(users_routes)
+  app.register(perfil_routes)
   app.register(routes_routes)
   app.register(admin_hotels_routes)
   app.register(hotel_configuracao_routes)

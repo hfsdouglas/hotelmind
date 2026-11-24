@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth_context'
 import { ThemeProvider } from '@/contexts/theme_context'
@@ -84,6 +84,11 @@ function is_collapsed(element: HTMLElement) {
   return element.closest('.max-h-0') !== null
 }
 
+function LocationProbe() {
+  const { pathname } = useLocation()
+  return <span data-testid="pathname">{pathname}</span>
+}
+
 function renderSidebar(
   isOpen = true,
   onClose = vi.fn(),
@@ -106,6 +111,7 @@ function renderSidebar(
         >
           <MemoryRouter initialEntries={['/']}>
             <Sidebar isOpen={isOpen} onClose={onClose} />
+            <LocationProbe />
           </MemoryRouter>
         </AuthContext.Provider>
       </ThemeProvider>
@@ -113,9 +119,23 @@ function renderSidebar(
   )
 }
 
+// The avatar is also a link (to /perfil); menu assertions look inside the nav.
+const nav_menu = () => screen.getByRole('navigation')
 const searchbox = () => screen.getByRole('searchbox', { name: 'Filtrar menu' })
 
 describe('Sidebar', () => {
+  it('avatar links to Meu perfil and closes the menu', async () => {
+    const onClose = vi.fn()
+    renderSidebar(true, onClose)
+
+    const link = screen.getByRole('link', { name: 'Editar meu perfil' })
+    expect(link).toHaveAttribute('href', '/perfil')
+    await userEvent.click(link)
+
+    expect(onClose).toHaveBeenCalled()
+    expect(screen.getByTestId('pathname')).toHaveTextContent('/perfil')
+  })
+
   it('renders user and hotel information', () => {
     renderSidebar()
 
@@ -244,7 +264,7 @@ describe('Sidebar', () => {
       await user.type(searchbox(), 'dash')
 
       expect(screen.getByRole('link', { name: 'Geral' })).toBeInTheDocument()
-      expect(screen.getAllByRole('link')).toHaveLength(1)
+      expect(within(nav_menu()).getAllByRole('link')).toHaveLength(1)
     })
 
     it('shows matching links of two modules at once', async () => {
@@ -287,12 +307,15 @@ describe('Sidebar', () => {
     it('issues no HTTP request while typing', async () => {
       const user = userEvent.setup()
       const on_request = vi.fn()
-      server.events.on('request:start', on_request)
+      server.events.on('request:start', ({ request }) => {
+        // GET /perfil (avatar photo) is unrelated to the menu search.
+        if (!request.url.endsWith('/perfil')) on_request()
+      })
       renderSidebar()
 
       await user.type(searchbox(), 'calend')
 
-      server.events.removeListener('request:start', on_request)
+      server.events.removeAllListeners('request:start')
       expect(on_request).not.toHaveBeenCalled()
     })
 
@@ -305,7 +328,7 @@ describe('Sidebar', () => {
       expect(screen.getByRole('status')).toHaveTextContent(
         'Nenhum item encontrado'
       )
-      expect(screen.queryAllByRole('link')).toHaveLength(0)
+      expect(within(nav_menu()).queryAllByRole('link')).toHaveLength(0)
     })
 
     it('shows the full menu for a whitespace-only term', async () => {
@@ -391,12 +414,11 @@ describe('Sidebar', () => {
       await user.type(searchbox(), term)
 
       const allowed = rotas_hotel_b.map(r => r.rota)
-      for (const link of screen.queryAllByRole('link')) {
+      const links = within(nav_menu()).queryAllByRole('link')
+      for (const link of links) {
         expect(allowed).toContain(link.getAttribute('href'))
       }
-      expect(
-        screen.queryAllByRole('link').map(l => l.getAttribute('href'))
-      ).not.toContain('/usuarios')
+      expect(links.map(l => l.getAttribute('href'))).not.toContain('/usuarios')
     })
   })
 })

@@ -1,10 +1,11 @@
-import { Avatar, AvatarFallback, Button, cn, Separator } from '@hotelmind/ui'
+import { Button, cn, Separator } from '@hotelmind/ui'
 import { ChevronRight, Moon, Sun } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '@/hooks/use_auth'
 import { useLogout } from '@/hooks/use_logout'
 import { useTheme } from '@/hooks/use_theme'
+import { SidebarAvatarLink } from './sidebar_avatar_link'
 import {
   buildNavigation,
   filterNavigation,
@@ -15,15 +16,6 @@ import { SidebarSearch } from './sidebar_search'
 interface SidebarProps {
   isOpen: boolean
   onClose: () => void
-}
-
-function initials(name: string) {
-  return name
-    .split(' ')
-    .slice(0, 2)
-    .map(n => n[0])
-    .join('')
-    .toUpperCase()
 }
 
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
@@ -81,12 +73,10 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
     >
       <div className="flex items-center justify-between border-b border-primary bg-primary-deeper p-4">
         <div className="flex min-w-0 items-center gap-3">
-          {/* Avatar side = info block height (4 lines: name, role, hotel, Sair; 20 + 3 x 16 = 68px). Keep in sync if lines are added or removed. */}
-          <Avatar tone="on_primary" className="size-[4.25rem] shrink-0">
-            <AvatarFallback className="bg-primary-foreground/20 text-primary-foreground font-semibold">
-              {initials(session.user.nome_completo)}
-            </AvatarFallback>
-          </Avatar>
+          <SidebarAvatarLink
+            nomeCompleto={session.user.nome_completo}
+            onNavigate={handleLinkClick}
+          />
           <div className="min-w-0">
             <p className="truncate text-sm font-medium text-primary-foreground">
               {session.user.nome_completo}

@@ -7,6 +7,7 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { User } from '@/core/entities/user'
 import { InMemoryUserRepository } from '@/core/repositories/users/in-memory/in_memory_user_repository'
 import authPlugin from '@/plugins/auth_plugin'
 import { users_routes } from '@/routes/users/users_routes'
@@ -166,6 +167,48 @@ describe('users_routes', () => {
       })
       expect(res.statusCode).toBe(200)
       expect(res.json().nome_completo).toBe('Nome Atualizado')
+    })
+  })
+
+  describe('avatar is never exposed by user endpoints (FR-018)', () => {
+    function seed_user_with_avatar(): User {
+      const user = new User({
+        id: 'user-avatar',
+        hotel_id: HOTEL_ID,
+        nome_completo: 'Com Avatar',
+        email: 'avatar@test.com',
+        senha: 'hashed',
+        nascimento: new Date('1990-01-01'),
+        genero: 'Masculino',
+        celular: '11988887777',
+        cpf: '98765432100',
+        avatar: 'data:image/png;base64,AAAA',
+      })
+      userRepo.seed(user)
+      return user
+    }
+
+    it('GET /usuarios items do not carry avatar', async () => {
+      seed_user_with_avatar()
+      const res = await app.inject({
+        method: 'GET',
+        url: '/usuarios',
+        cookies: { token },
+      })
+      expect(res.statusCode).toBe(200)
+      expect(res.json().data).toHaveLength(1)
+      expect(res.json().data[0]).not.toHaveProperty('avatar')
+    })
+
+    it('GET /usuarios/:id does not carry avatar', async () => {
+      const user = seed_user_with_avatar()
+      const res = await app.inject({
+        method: 'GET',
+        url: `/usuarios/${user.id}`,
+        cookies: { token },
+      })
+      expect(res.statusCode).toBe(200)
+      expect(res.json()).not.toHaveProperty('avatar')
     })
   })
 })

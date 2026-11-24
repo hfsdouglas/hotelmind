@@ -10,6 +10,7 @@ export interface UserProps {
   cpf: string
   rg?: string | null
   grupos_ids?: string | null
+  avatar?: string | null
   created_at?: Date
   updated_at?: Date
 }
@@ -26,6 +27,7 @@ export class User {
   readonly cpf: string
   readonly rg: string | null
   readonly grupos_ids: string | null
+  readonly avatar: string | null
   readonly created_at: Date
   readonly updated_at: Date
 
@@ -41,6 +43,7 @@ export class User {
     this.cpf = props.cpf
     this.rg = props.rg ?? null
     this.grupos_ids = props.grupos_ids ?? null
+    this.avatar = props.avatar ?? null
     this.created_at = props.created_at ?? new Date()
     this.updated_at = props.updated_at ?? new Date()
   }

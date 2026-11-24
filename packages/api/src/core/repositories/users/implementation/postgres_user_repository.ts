@@ -23,6 +23,7 @@ function toUser(row: {
   cpf: string
   rg: string | null
   grupos_ids: string | null
+  avatar?: string | null
   created_at: Date
   updated_at: Date
 }): User {
@@ -68,6 +69,7 @@ export class PostgresUserRepository implements IUserRepository {
         orderBy: { [ordenar_por]: direcao },
         skip: (pagina - 1) * limite,
         take: limite,
+        omit: { avatar: true },
       }),
       this.db.user.count({ where }),
     ])
@@ -131,6 +133,7 @@ export class PostgresUserRepository implements IUserRepository {
     if (data.cpf !== undefined) updateData.cpf = data.cpf
     if (data.rg !== undefined) updateData.rg = data.rg
     if (data.grupos_ids !== undefined) updateData.grupos_ids = data.grupos_ids
+    if (data.avatar !== undefined) updateData.avatar = data.avatar
 
     const row = await this.db.user.update({ where: { id }, data: updateData })
     return toUser(row)
