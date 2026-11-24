@@ -15,6 +15,8 @@ export function stub_image_loaded() {
     referrerPolicy = ''
     complete = false
     naturalWidth = 0
+    onload: (() => void) | null = null
+    onerror: (() => void) | null = null
     #src = ''
 
     get src() {
@@ -27,6 +29,7 @@ export function stub_image_loaded() {
         this.complete = true
         this.naturalWidth = 1
         this.dispatchEvent(new Event('load'))
+        this.onload?.()
       })
     }
   }

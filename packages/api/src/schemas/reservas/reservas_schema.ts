@@ -309,6 +309,17 @@ export const conflito_error_response_schema = z.object({
   alternativas: z.array(quarto_disponivel_schema),
 })
 
+export const fnrh_tema_publico_schema = z.object({
+  logo_principal: z.string().nullable(),
+  cor_primaria: z.string(),
+  cor_secundaria: z.string(),
+  cor_fundo: z.string(),
+  cor_superficie: z.string(),
+  cor_texto_principal: z.string(),
+  cor_texto_secundario: z.string(),
+  cor_destaque: z.string(),
+})
+
 export const fnrh_publica_view_schema = z.object({
   hotel_nome: z.string(),
   titular_nome: z.string(),
@@ -318,6 +329,7 @@ export const fnrh_publica_view_schema = z.object({
   total_hospedes: z.number(),
   fnrh_enviada_em: z.string().nullable(),
   hospedes: z.array(hospede_response_schema),
+  tema: fnrh_tema_publico_schema.nullable(),
 })
 
 export const error_response_schema = z.object({

@@ -25,7 +25,6 @@ import {
   ChevronUp,
   Copy,
   FileCheck2,
-  Hotel,
   Info,
   Loader2,
   Lock,
@@ -38,7 +37,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { reservasService } from '@/api/reservas.service'
+import { MarcaHotelFnrhPublica } from '@/components/reservas/marca_hotel_fnrh_publica'
 import { usePageTitle } from '@/hooks/use_document_title'
+import { useTemaPublico } from '@/hooks/use_tema_publico'
 
 function formatarDataBR(dataIso: string | null | undefined) {
   if (!dataIso) return '-'
@@ -101,6 +102,8 @@ export function FnrhPublicaPage() {
     enabled: Boolean(publicToken),
     staleTime: 1000 * 60 * 2,
   })
+
+  useTemaPublico(fnrhView?.tema ?? null)
 
   // Sincroniza formulários locais com dados dos hóspedes
   useEffect(() => {
@@ -296,9 +299,10 @@ export function FnrhPublicaPage() {
       <header className="sticky top-0 z-20 border-b border-border bg-background/95 px-4 py-3 shadow-xs backdrop-blur-md">
         <div className="mx-auto flex max-w-xl items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <Hotel className="h-5 w-5" />
-            </div>
+            <MarcaHotelFnrhPublica
+              hotel_nome={fnrhView.hotel_nome}
+              logo_src={fnrhView.tema?.logo_principal ?? null}
+            />
             <div>
               <h1 className="text-sm font-bold text-foreground leading-tight">
                 {fnrhView.hotel_nome}

@@ -5,6 +5,7 @@ import {
 } from '@/core/errors/reserva_errors'
 import {
   HotelRepository,
+  HotelTemaRepository,
   ReservaHospedeRepository,
   ReservaRepository,
 } from '@/core/repositories'
@@ -26,10 +27,12 @@ export async function reservas_publicas_routes(app: FastifyTypedInstance) {
   const reservas_repo = new ReservaRepository(db)
   const hospedes_repo = new ReservaHospedeRepository(db)
   const hotels_repo = new HotelRepository(db)
+  const temas_repo = new HotelTemaRepository(db)
 
   const buscar_fnrh_use_case = new BuscarFnrhPublicaUseCase(
     reservas_repo,
-    hotels_repo
+    hotels_repo,
+    temas_repo
   )
   const salvar_ficha_publica_use_case = new SalvarFichaPublicaUseCase(
     reservas_repo,
