@@ -56,6 +56,7 @@ export class InMemoryGroupRepository implements IGroupRepository {
       grupo: data.grupo,
       descricao: data.descricao ?? null,
       status: data.status ?? 'S',
+      master: data.master ?? 'N',
       created_at: new Date(),
       updated_at: new Date(),
     })
@@ -82,6 +83,7 @@ export class InMemoryGroupRepository implements IGroupRepository {
       grupo: data.grupo ?? old.grupo,
       descricao: data.descricao !== undefined ? data.descricao : old.descricao,
       status: data.status ?? old.status,
+      master: data.master ?? old.master,
       updated_at: new Date(),
     })
     this.groups[idx] = updated

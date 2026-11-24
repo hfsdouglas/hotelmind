@@ -1,4 +1,8 @@
-import type { Grupo, PaginatedResponse } from '@hotelmind/contracts'
+import type {
+  Grupo,
+  GrupoMaster,
+  PaginatedResponse,
+} from '@hotelmind/contracts'
 import { api } from '@/lib/axios'
 
 export interface GrupoListParams {
@@ -14,12 +18,14 @@ export interface CreateGrupoPayload {
   grupo: string
   descricao?: string | null
   status?: 'S' | 'N'
+  master?: GrupoMaster
 }
 
 export interface UpdateGrupoPayload {
   grupo?: string
   descricao?: string | null
   status?: 'S' | 'N'
+  master?: GrupoMaster
 }
 
 export const gruposService = {

@@ -14,12 +14,14 @@ export interface CreateGroupData {
   grupo: string
   descricao?: string | null
   status?: string
+  master?: string
 }
 
 export interface UpdateGroupData {
   grupo?: string
   descricao?: string | null
   status?: string
+  master?: string
 }
 
 export interface IGroupRepository {

@@ -4,6 +4,7 @@ export const update_group_body_schema = z.object({
   grupo: z.string().min(1).max(100).optional(),
   descricao: z.string().nullable().optional(),
   status: z.enum(['S', 'N']).optional(),
+  master: z.enum(['S', 'N']).optional(),
 })
 
 export const sync_routes_body_schema = z.object({

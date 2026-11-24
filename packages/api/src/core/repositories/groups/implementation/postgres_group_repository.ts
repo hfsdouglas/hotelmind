@@ -61,6 +61,7 @@ export class PostgresGroupRepository implements IGroupRepository {
         grupo: data.grupo,
         descricao: data.descricao ?? null,
         status: data.status ?? 'S',
+        master: data.master ?? 'N',
       },
     })
     return new Grupo(row)
@@ -84,6 +85,7 @@ export class PostgresGroupRepository implements IGroupRepository {
         ...(data.grupo !== undefined && { grupo: data.grupo }),
         ...(data.descricao !== undefined && { descricao: data.descricao }),
         ...(data.status !== undefined && { status: data.status }),
+        ...(data.master !== undefined && { master: data.master }),
       },
     })
     return new Grupo({ ...row, hotel_id: hotelId })

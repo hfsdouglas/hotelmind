@@ -46,4 +46,14 @@ describe('ListGroupsUseCase', () => {
     expect(result.data).toHaveLength(0)
     expect(result.meta.total).toBe(0)
   })
+
+  it('lists only own hotel groups, each carrying its master', async () => {
+    await repo.create({ hotel_id: HOTEL_A, grupo: 'Admin', master: 'S' })
+    await repo.create({ hotel_id: HOTEL_B, grupo: 'Admin B', master: 'S' })
+    const result = await sut.execute(HOTEL_A, { pagina: 1, limite: 50 })
+    expect(result.data).toHaveLength(3)
+    expect(result.data.every(g => g.hotel_id === HOTEL_A)).toBe(true)
+    expect(result.data.find(g => g.grupo === 'Admin')?.master).toBe('S')
+    expect(result.data.find(g => g.grupo === 'Gerente')?.master).toBe('N')
+  })
 })

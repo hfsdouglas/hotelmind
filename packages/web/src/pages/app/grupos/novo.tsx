@@ -13,12 +13,13 @@ import {
 } from '@hotelmind/ui'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import type { RotaItem } from '@/api/grupos.service'
 import { gruposService } from '@/api/grupos.service'
 import { CrudFormLayout, SaveButton } from '@/components/forms/crud_form_layout'
+import { GrupoMasterField } from '@/components/grupos/grupo_master_field'
 import { usePageTitle } from '@/hooks/use_document_title'
 import { type GrupoFormData, grupoSchema } from '@/schemas/grupos/grupo_schema'
 
@@ -43,10 +44,11 @@ export function NovoGrupoPage() {
     register,
     handleSubmit,
     setValue,
+    control,
     formState: { errors },
   } = useForm<FormData>({
     resolver: zodResolver(grupoSchema as never),
-    defaultValues: { status: 'S' },
+    defaultValues: { status: 'S', master: 'N' },
   })
 
   const { data: allRotas = [] } = useQuery({
@@ -141,6 +143,18 @@ export function NovoGrupoPage() {
             </SelectContent>
           </Select>
         </div>
+
+        <Controller
+          name="master"
+          control={control}
+          render={({ field }) => (
+            <GrupoMasterField
+              value={field.value}
+              onChange={field.onChange}
+              disabled={isPending}
+            />
+          )}
+        />
       </div>
 
       <div className="mt-8 border-t pt-6">

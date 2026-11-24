@@ -45,4 +45,36 @@ describe('UpdateGroupUseCase', () => {
       sut.execute(group.id, 'other-hotel', { grupo: 'X' })
     ).rejects.toThrow(GrupoNotFoundError)
   })
+
+  it('updates master from N to S', async () => {
+    const group = await repo.create({
+      hotel_id: HOTEL_ID,
+      grupo: 'G1',
+      master: 'N',
+    })
+    const updated = await sut.execute(group.id, HOTEL_ID, { master: 'S' })
+    expect(updated.master).toBe('S')
+  })
+
+  it('keeps the stored master when the update omits it', async () => {
+    const group = await repo.create({
+      hotel_id: HOTEL_ID,
+      grupo: 'G1',
+      master: 'S',
+    })
+    const updated = await sut.execute(group.id, HOTEL_ID, { grupo: 'G2' })
+    expect(updated.master).toBe('S')
+  })
+
+  it('does not change master of a group from another hotel', async () => {
+    const group = await repo.create({
+      hotel_id: HOTEL_ID,
+      grupo: 'G1',
+      master: 'S',
+    })
+    await expect(
+      sut.execute(group.id, 'other-hotel', { master: 'N' })
+    ).rejects.toThrow(GrupoNotFoundError)
+    expect((await repo.findById(group.id, HOTEL_ID))?.master).toBe('S')
+  })
 })

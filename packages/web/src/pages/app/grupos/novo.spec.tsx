@@ -131,4 +131,60 @@ describe('NovoGrupoPage', () => {
       expect(syncCalled).toBe(true)
     })
   })
+
+  it('preselects Não for Master on a new group', async () => {
+    mockRotas()
+    renderPage()
+    await screen.findByText('Rotas de acesso')
+
+    expect(screen.getByRole('radio', { name: 'Não' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Sim' })).not.toBeChecked()
+  })
+
+  it('sends master S when Sim is selected before saving', async () => {
+    mockRotas()
+    let body: { master?: string } | undefined
+    server.use(
+      http.post(`${BASE_URL}/grupos`, async ({ request }) => {
+        body = (await request.json()) as { master?: string }
+        return HttpResponse.json({ id: 'grupo-3', grupo: 'Recepção' })
+      }),
+      http.put(`${BASE_URL}/grupos/grupo-3/rotas`, () => HttpResponse.json([]))
+    )
+
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Rotas de acesso')
+
+    await fillRequiredFields(user)
+    await user.click(screen.getByRole('radio', { name: 'Sim' }))
+    await user.click(screen.getByRole('button', { name: /salvar/i }))
+
+    await waitFor(() => {
+      expect(body?.master).toBe('S')
+    })
+  })
+
+  it('sends master N when Master is left untouched', async () => {
+    mockRotas()
+    let body: { master?: string } | undefined
+    server.use(
+      http.post(`${BASE_URL}/grupos`, async ({ request }) => {
+        body = (await request.json()) as { master?: string }
+        return HttpResponse.json({ id: 'grupo-4', grupo: 'Recepção' })
+      }),
+      http.put(`${BASE_URL}/grupos/grupo-4/rotas`, () => HttpResponse.json([]))
+    )
+
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Rotas de acesso')
+
+    await fillRequiredFields(user)
+    await user.click(screen.getByRole('button', { name: /salvar/i }))
+
+    await waitFor(() => {
+      expect(body?.master).toBe('N')
+    })
+  })
 })
