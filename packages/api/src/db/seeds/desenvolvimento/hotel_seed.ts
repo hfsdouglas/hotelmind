@@ -38,6 +38,7 @@ export async function seedHotel(client: DB = db): Promise<SeedHotelResult> {
       grupo: 'Administrador',
       descricao: 'Acesso total ao sistema',
       status: 'S',
+      master: 'S',
     },
   })
 

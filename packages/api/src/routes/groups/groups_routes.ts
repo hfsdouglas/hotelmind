@@ -34,6 +34,7 @@ const group_schema = z.object({
   grupo: z.string(),
   descricao: z.string().nullable(),
   status: z.string(),
+  master: z.string(),
   created_at: z.date(),
   updated_at: z.date(),
 })

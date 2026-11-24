@@ -1,0 +1,1 @@
+ALTER TABLE "grupos" ADD COLUMN "master" CHAR(1) NOT NULL DEFAULT 'N';

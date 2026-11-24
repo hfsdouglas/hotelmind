@@ -28,4 +28,19 @@ describe('CreateGroupUseCase', () => {
     expect(g.descricao).toBe('desc')
     expect(g.status).toBe('N')
   })
+
+  it('defaults master to N when omitted', async () => {
+    const g = await sut.execute({ hotel_id: 'h1', grupo: 'G3' })
+    expect(g.master).toBe('N')
+  })
+
+  it('creates a grupo with master S', async () => {
+    const g = await sut.execute({ hotel_id: 'h1', grupo: 'G4', master: 'S' })
+    expect(g.master).toBe('S')
+  })
+
+  it('creates the grupo under the given hotel', async () => {
+    const g = await sut.execute({ hotel_id: 'h2', grupo: 'G5', master: 'S' })
+    expect(g.hotel_id).toBe('h2')
+  })
 })

@@ -36,4 +36,14 @@ describe('GetGroupUseCase', () => {
       GrupoNotFoundError
     )
   })
+
+  it('returns the stored master', async () => {
+    const group = await repo.create({
+      hotel_id: HOTEL_ID,
+      grupo: 'G1',
+      master: 'S',
+    })
+    const result = await sut.execute(group.id, HOTEL_ID)
+    expect(result.master).toBe('S')
+  })
 })
