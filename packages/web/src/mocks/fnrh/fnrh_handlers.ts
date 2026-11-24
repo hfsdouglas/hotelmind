@@ -1,9 +1,35 @@
-import type { FnrhPublicaView, Hospede } from '@hotelmind/contracts'
+import type {
+  FnrhPublicaView,
+  FnrhTemaPublico,
+  Hospede,
+} from '@hotelmind/contracts'
 import { HttpResponse, http } from 'msw'
 
 const BASE_URL = 'http://localhost:3000'
 
 export const TOKEN_FNRH_VALIDO = 'fnrh-valido'
+export const TOKEN_FNRH_TEMA = 'fnrh-tema'
+export const TOKEN_FNRH_TEMA_SEM_LOGO = 'fnrh-tema-sem-logo'
+export const TOKEN_FNRH_LOGO_INVALIDO = 'fnrh-logo-invalido'
+
+// Hotel A: themed (violet palette + logo). Hotel B: green primary, no logo.
+export const tema_hotel_a_fixture: FnrhTemaPublico = {
+  logo_principal:
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  cor_primaria: '#7c3aed',
+  cor_secundaria: '#64748b',
+  cor_fundo: '#fdf4ff',
+  cor_superficie: '#faf5ff',
+  cor_texto_principal: '#1e1b4b',
+  cor_texto_secundario: '#475569',
+  cor_destaque: '#f59e0b',
+}
+
+export const tema_hotel_b_fixture: FnrhTemaPublico = {
+  ...tema_hotel_a_fixture,
+  cor_primaria: '#16a34a',
+  logo_principal: null,
+}
 
 function make_hospede(overrides: Partial<Hospede> = {}): Hospede {
   return {
@@ -51,13 +77,37 @@ const fnrh_view: FnrhPublicaView = {
     }),
     make_hospede({ id: 'hospede-2', posicao: 2 }),
   ],
+  tema: null,
+}
+
+export const fnrh_view_com_tema: FnrhPublicaView = {
+  ...fnrh_view,
+  hotel_nome: 'Hotel Ametista',
+  tema: tema_hotel_a_fixture,
+}
+
+const views_por_token: Record<string, FnrhPublicaView> = {
+  [TOKEN_FNRH_VALIDO]: fnrh_view,
+  [TOKEN_FNRH_TEMA]: fnrh_view_com_tema,
+  [TOKEN_FNRH_TEMA_SEM_LOGO]: {
+    ...fnrh_view_com_tema,
+    tema: { ...tema_hotel_a_fixture, logo_principal: null },
+  },
+  [TOKEN_FNRH_LOGO_INVALIDO]: {
+    ...fnrh_view_com_tema,
+    tema: {
+      ...tema_hotel_a_fixture,
+      logo_principal: 'https://invalid.local/logo-quebrado.png',
+    },
+  },
 }
 
 export const fnrh_handlers = [
   http.get(`${BASE_URL}/reservas/publico/:token`, ({ params }) => {
-    if (params.token !== TOKEN_FNRH_VALIDO) {
+    const view = views_por_token[String(params.token)]
+    if (!view) {
       return HttpResponse.json({ message: 'Não encontrado' }, { status: 404 })
     }
-    return HttpResponse.json(fnrh_view)
+    return HttpResponse.json(view)
   }),
 ]

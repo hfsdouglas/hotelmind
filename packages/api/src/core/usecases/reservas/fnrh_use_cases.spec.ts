@@ -1,12 +1,14 @@
 import type { ReservaStatus, SaveFichaPayload } from '@hotelmind/contracts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Hotel } from '@/core/entities/hotel'
+import { HotelTema } from '@/core/entities/hotel_tema'
 import {
   FnrhLinkInvalidoError,
   ReservaNotFoundError,
   ReservaValidationError,
 } from '@/core/errors/reserva_errors'
 import { InMemoryHotelRepository } from '@/core/repositories/hotels/in-memory/in_memory_hotel_repository'
+import { InMemoryHotelTemaRepository } from '@/core/repositories/hotels/in-memory/in_memory_hotel_tema_repository'
 import {
   InMemoryReservaHospedeRepository,
   InMemoryReservaRepository,
@@ -235,6 +237,166 @@ describe('FNRH: link público e fichas', () => {
       expect(view_a.titular_nome).toBe('Marcos Titular')
       expect(view_b.hotel_nome).toBe('Hotel B')
       expect(view_b.titular_nome).toBe('Titular B')
+    })
+  })
+
+  describe('BuscarFnrhPublicaUseCase: tema do hotel', () => {
+    const LOGO = 'data:image/png;base64,iVBORw0KGgo='
+    const CAMPOS_TEMA_PUBLICO = [
+      'cor_destaque',
+      'cor_fundo',
+      'cor_primaria',
+      'cor_secundaria',
+      'cor_superficie',
+      'cor_texto_principal',
+      'cor_texto_secundario',
+      'logo_principal',
+    ]
+    let temas_repo: InMemoryHotelTemaRepository
+    let buscar_com_tema: BuscarFnrhPublicaUseCase
+
+    function make_tema(
+      hotel_id: string,
+      overrides: Partial<ConstructorParameters<typeof HotelTema>[0]> = {}
+    ) {
+      return new HotelTema({
+        id: `tema-${hotel_id}`,
+        hotel_id,
+        logo_principal: LOGO,
+        logo_escuro: 'data:image/png;base64,ESCURO',
+        favicon: 'data:image/png;base64,FAVICON',
+        cor_primaria: '#7c3aed',
+        cor_secundaria: '#64748b',
+        cor_fundo: '#fdf4ff',
+        cor_superficie: '#faf5ff',
+        cor_texto_principal: '#1e1b4b',
+        cor_texto_secundario: '#475569',
+        cor_destaque: '#f59e0b',
+        ...overrides,
+      })
+    }
+
+    beforeEach(() => {
+      temas_repo = new InMemoryHotelTemaRepository()
+      buscar_com_tema = new BuscarFnrhPublicaUseCase(
+        reservas_repo,
+        hotels_repo,
+        temas_repo
+      )
+    })
+
+    it('expõe somente os 8 campos públicos do tema do hotel', async () => {
+      await temas_repo.save(make_tema(HOTEL_A))
+      await seed_reserva({ token: 'tk-1' })
+
+      const view = await buscar_com_tema.execute('tk-1')
+
+      expect(view.tema).toEqual({
+        logo_principal: LOGO,
+        cor_primaria: '#7c3aed',
+        cor_secundaria: '#64748b',
+        cor_fundo: '#fdf4ff',
+        cor_superficie: '#faf5ff',
+        cor_texto_principal: '#1e1b4b',
+        cor_texto_secundario: '#475569',
+        cor_destaque: '#f59e0b',
+      })
+      expect(Object.keys(view.tema ?? {}).sort()).toEqual(CAMPOS_TEMA_PUBLICO)
+      for (const chave of [
+        'id',
+        'hotel_id',
+        'created_at',
+        'updated_at',
+        'logo_escuro',
+        'favicon',
+      ]) {
+        expect(view.tema).not.toHaveProperty(chave)
+      }
+    })
+
+    it('retorna tema null quando o hotel não tem tema, mantendo os demais campos', async () => {
+      await seed_reserva({ token: 'tk-1' })
+
+      const view = await buscar_com_tema.execute('tk-1')
+
+      expect(view.tema).toBeNull()
+      expect(view).toMatchObject({
+        hotel_nome: 'Hotel',
+        titular_nome: 'Marcos Titular',
+        check_in: '2026-11-20',
+        check_out: '2026-12-05',
+        total_hospedes: 2,
+        fnrh_enviada_em: null,
+      })
+    })
+
+    it('converte logo em branco para null', async () => {
+      await temas_repo.save(make_tema(HOTEL_A, { logo_principal: '   ' }))
+      await seed_reserva({ token: 'tk-1' })
+
+      const view = await buscar_com_tema.execute('tk-1')
+
+      expect(view.tema?.logo_principal).toBeNull()
+    })
+
+    it('apara espaços do logo', async () => {
+      await temas_repo.save(
+        make_tema(HOTEL_A, { logo_principal: `  ${LOGO}  ` })
+      )
+      await seed_reserva({ token: 'tk-1' })
+
+      const view = await buscar_com_tema.execute('tk-1')
+
+      expect(view.tema?.logo_principal).toBe(LOGO)
+    })
+
+    it('retorna tema null quando o caso de uso não recebe o repositório de temas', async () => {
+      await seed_reserva({ token: 'tk-1' })
+
+      const view = await buscar.execute('tk-1')
+
+      expect(view.tema).toBeNull()
+    })
+
+    it('isola o tema por hotel: cada token recebe somente o tema do seu hotel', async () => {
+      await temas_repo.save(make_tema(HOTEL_A))
+      await temas_repo.save(
+        make_tema(HOTEL_B, { cor_primaria: '#16a34a', logo_principal: null })
+      )
+      await seed_reserva({ hotel_id: HOTEL_A, token: 'tk-a' })
+      await seed_reserva({ hotel_id: HOTEL_B, token: 'tk-b' })
+
+      const view_a = await buscar_com_tema.execute('tk-a')
+      const view_b = await buscar_com_tema.execute('tk-b')
+
+      expect(view_a.tema?.cor_primaria).toBe('#7c3aed')
+      expect(view_a.tema?.logo_principal).toBe(LOGO)
+      expect(view_b.tema?.cor_primaria).toBe('#16a34a')
+      expect(view_b.tema?.logo_principal).toBeNull()
+    })
+
+    it('não expõe tema de outro hotel quando só outro hotel tem tema', async () => {
+      await temas_repo.save(make_tema(HOTEL_B))
+      await seed_reserva({ hotel_id: HOTEL_A, token: 'tk-a' })
+
+      const view = await buscar_com_tema.execute('tk-a')
+
+      expect(view.tema).toBeNull()
+    })
+
+    it.each([
+      ['inexistente', {}, 'tk-inexistente'],
+      ['inativo', { ativo: false }, 'tk-x'],
+      ['expirado', { check_out: '2026-12-01' }, 'tk-x'],
+    ])('rejeita token %s sem consultar o tema', async (_nome, overrides, token) => {
+      await temas_repo.save(make_tema(HOTEL_A))
+      await seed_reserva({ token: 'tk-x', ...overrides })
+      const spy = vi.spyOn(temas_repo, 'find_by_hotel_id')
+
+      await expect(buscar_com_tema.execute(token)).rejects.toBeInstanceOf(
+        FnrhLinkInvalidoError
+      )
+      expect(spy).not.toHaveBeenCalled()
     })
   })
 

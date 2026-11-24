@@ -1,8 +1,10 @@
+import type { FnrhPublicaView, FnrhTemaPublico } from '@hotelmind/contracts'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reservasService } from '@/api/reservas.service'
+import { stub_image_loaded } from '@/tests/utils/stub_image_loaded'
 import { FnrhPublicaPage } from './index'
 
 vi.mock('@/api/reservas.service', () => ({
@@ -139,5 +141,122 @@ describe('FnrhPublicaPage', () => {
         screen.getByText(/Este link de ficha pode ter expirado/i)
       ).toBeInTheDocument()
     })
+  })
+})
+
+describe('FnrhPublicaPage: tema do hotel', () => {
+  const TEMA_A: FnrhTemaPublico = {
+    logo_principal: 'data:image/png;base64,iVBORw0KGgo=',
+    cor_primaria: '#7c3aed',
+    cor_secundaria: '#64748b',
+    cor_fundo: '#fdf4ff',
+    cor_superficie: '#faf5ff',
+    cor_texto_principal: '#1e1b4b',
+    cor_texto_secundario: '#475569',
+    cor_destaque: '#f59e0b',
+  }
+
+  function make_view(tema: FnrhTemaPublico | null): FnrhPublicaView {
+    return {
+      hotel_nome: 'Hotel Ametista',
+      titular_nome: 'Mariana Ximenes',
+      check_in: '2026-12-10',
+      check_out: '2026-12-15',
+      quarto_identificacao: '201',
+      total_hospedes: 1,
+      fnrh_enviada_em: null,
+      hospedes: [],
+      tema,
+    }
+  }
+
+  function render_page() {
+    return render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/fnrh/token-tema']}>
+          <Routes>
+            <Route path="/fnrh/:token" element={<FnrhPublicaPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    )
+  }
+
+  function primary() {
+    return document.documentElement.style.getPropertyValue('--primary')
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    stub_image_loaded()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    document.documentElement.removeAttribute('style')
+  })
+
+  it('aplica a paleta e o logo do hotel e remove a paleta ao sair da página', async () => {
+    vi.mocked(reservasService.getFnrhPublica).mockResolvedValue(
+      make_view(TEMA_A)
+    )
+
+    const { unmount } = render_page()
+
+    expect(
+      await screen.findByRole('heading', { name: 'Hotel Ametista' })
+    ).toBeVisible()
+    expect(
+      await screen.findByRole('img', { name: 'Hotel Ametista' })
+    ).toBeVisible()
+    expect(primary()).toBe('#7c3aed')
+
+    unmount()
+
+    expect(primary()).toBe('')
+  })
+
+  it('mantém o visual padrão quando o hotel não tem tema', async () => {
+    vi.mocked(reservasService.getFnrhPublica).mockResolvedValue(make_view(null))
+
+    render_page()
+
+    expect(
+      await screen.findByRole('heading', { name: 'Hotel Ametista' })
+    ).toBeVisible()
+    expect(screen.getByTestId('fnrh-icone-hotel')).toBeVisible()
+    expect(primary()).toBe('')
+  })
+
+  it('aplica as cores e mostra o ícone padrão quando o tema não tem logo', async () => {
+    vi.mocked(reservasService.getFnrhPublica).mockResolvedValue(
+      make_view({ ...TEMA_A, logo_principal: null })
+    )
+
+    render_page()
+
+    expect(await screen.findByTestId('fnrh-icone-hotel')).toBeVisible()
+    expect(primary()).toBe('#7c3aed')
+  })
+
+  it('não aplica paleta enquanto a consulta está pendente', () => {
+    vi.mocked(reservasService.getFnrhPublica).mockReturnValue(
+      new Promise(() => {})
+    )
+
+    render_page()
+
+    expect(primary()).toBe('')
+  })
+
+  it('não aplica paleta quando o link é inválido', async () => {
+    vi.mocked(reservasService.getFnrhPublica).mockRejectedValue(
+      new Error('Token não encontrado')
+    )
+
+    render_page()
+
+    expect(await screen.findByText('Ficha não disponível')).toBeVisible()
+    expect(primary()).toBe('')
   })
 })

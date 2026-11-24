@@ -1,6 +1,8 @@
-import type { FnrhPublicaView } from '@hotelmind/contracts'
+import type { FnrhPublicaView, FnrhTemaPublico } from '@hotelmind/contracts'
+import type { HotelTema } from '@/core/entities/hotel_tema'
 import { FnrhLinkInvalidoError } from '@/core/errors/reserva_errors'
 import type { IHotelRepository } from '@/core/repositories/hotels/hotel.repository'
+import type { IHotelTemaRepository } from '@/core/repositories/hotels/hotel_tema_repository'
 import type { IReservaRepository } from '@/core/repositories/reservas/reserva_repository'
 import { ReservaStatusService } from '@/core/services/reserva_status_service'
 
@@ -8,6 +10,7 @@ export class BuscarFnrhPublicaUseCase {
   constructor(
     private readonly reservas_repo: IReservaRepository,
     private readonly hotels_repo?: IHotelRepository,
+    private readonly temas_repo?: IHotelTemaRepository,
     private readonly status_service: ReservaStatusService = new ReservaStatusService()
   ) {}
 
@@ -34,8 +37,14 @@ export class BuscarFnrhPublicaUseCase {
       }
     }
 
+    // Tenant vem apenas da reserva resolvida pelo token; sem tema o front usa o padrão do sistema.
+    const tema = this.temas_repo
+      ? await this.temas_repo.find_by_hotel_id(reserva.hotel_id)
+      : null
+
     return {
       hotel_nome,
+      tema: this.projetar_tema_publico(tema),
       titular_nome: reserva.titular_nome,
       check_in: reserva.check_in,
       check_out: reserva.check_out,
@@ -71,6 +80,22 @@ export class BuscarFnrhPublicaUseCase {
         meio_transporte: h.meio_transporte,
         responsavel_posicao: h.responsavel_posicao,
       })),
+    }
+  }
+
+  private projetar_tema_publico(
+    tema: HotelTema | null
+  ): FnrhTemaPublico | null {
+    if (!tema) return null
+    return {
+      logo_principal: tema.logo_principal?.trim() || null,
+      cor_primaria: tema.cor_primaria,
+      cor_secundaria: tema.cor_secundaria,
+      cor_fundo: tema.cor_fundo,
+      cor_superficie: tema.cor_superficie,
+      cor_texto_principal: tema.cor_texto_principal,
+      cor_texto_secundario: tema.cor_texto_secundario,
+      cor_destaque: tema.cor_destaque,
     }
   }
 }

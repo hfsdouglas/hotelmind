@@ -173,6 +173,17 @@ export interface FnrhLinkInfo {
   ativo: boolean
 }
 
+export interface FnrhTemaPublico {
+  logo_principal: string | null
+  cor_primaria: string
+  cor_secundaria: string
+  cor_fundo: string
+  cor_superficie: string
+  cor_texto_principal: string
+  cor_texto_secundario: string
+  cor_destaque: string
+}
+
 export interface FnrhPublicaView {
   hotel_nome: string
   titular_nome: string
@@ -182,6 +193,7 @@ export interface FnrhPublicaView {
   total_hospedes: number
   fnrh_enviada_em: string | null
   hospedes: Hospede[]
+  tema: FnrhTemaPublico | null
 }
 
 export type SaveFichaPayload = Partial<FichaFnrh> & { concluir?: boolean }

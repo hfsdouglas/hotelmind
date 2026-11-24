@@ -2,6 +2,7 @@ export { PostgresAdministratorRepository as AdministratorRepository } from './ad
 export { PostgresCategoriaQuartoRepository as CategoriaQuartoRepository } from './categorias_quartos/implementation/postgres_categoria_quarto_repository'
 export { PostgresGroupRepository as GroupRepository } from './groups/implementation/postgres_group_repository'
 export { PostgresHotelRepository as HotelRepository } from './hotels/implementation/postgres_hotel_repository'
+export { PostgresHotelTemaRepository as HotelTemaRepository } from './hotels/implementation/postgres_hotel_tema_repository'
 export { PostgresLeadRepository as LeadRepository } from './leads/implementation/postgres_lead_repository'
 export { PostgresOrcamentoRepository as OrcamentoRepository } from './orcamentos/implementation/postgres_orcamento_repository'
 export { PostgresParceiroComercialRepository as ParceiroComercialRepository } from './parceiros_comerciais/implementation/postgres_parceiro_comercial_repository'
