@@ -13,7 +13,6 @@ import {
   BedDouble,
   Calendar,
   CheckCircle2,
-  Hotel,
   Loader2,
   Mail,
   MapPin,
@@ -26,9 +25,11 @@ import {
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { orcamentosService } from '@/api/orcamentos.service'
+import { MarcaHotelOrcamento } from '@/components/orcamentos/marca_hotel_orcamento'
 import { ModalReservarInfo } from '@/components/orcamentos/modal_reservar_info'
 import { usePageTitle } from '@/hooks/use_document_title'
 import { mask_phone } from '@/hooks/use_phone_mask'
+import { resolver_estilo_tema_publico } from '@/lib/tema_publico'
 
 function formatarDataBR(dataIso: string) {
   if (!dataIso) return ''
@@ -89,6 +90,7 @@ export function VisualizarOrcamentoPublicoPage() {
     )
   }
 
+  const nome_exibicao = orcamento.hotel_nome_fantasia || orcamento.hotel_nome
   const end = orcamento.hotel_endereco
   const endereco = end
     ? [
@@ -100,14 +102,20 @@ export function VisualizarOrcamentoPublicoPage() {
     : ''
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-24 text-slate-900 antialiased">
+    <div
+      data-testid="orcamento-publico"
+      style={resolver_estilo_tema_publico(orcamento.tema)}
+      className="min-h-screen bg-[color:var(--orcamento-fundo,theme(colors.slate.50))] pb-24 text-[color:var(--orcamento-texto,theme(colors.slate.900))] antialiased"
+    >
       {/* Top Banner do Hotel */}
-      <header className="sticky top-0 z-10 border-b bg-white/95 px-4 py-3 shadow-xs backdrop-blur-md">
+      <header className="sticky top-0 z-10 border-b bg-[color-mix(in_srgb,var(--orcamento-superficie,theme(colors.white))_95%,transparent)] px-4 py-3 shadow-xs backdrop-blur-md">
         <div className="mx-auto flex max-w-md items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Hotel className="h-5 w-5" />
-            </div>
+            <MarcaHotelOrcamento
+              logoSrc={orcamento.tema?.logo_principal ?? null}
+              nomeHotel={nome_exibicao}
+              variante="cabecalho"
+            />
             <div>
               <h2 className="text-sm font-bold leading-tight">
                 {orcamento.hotel_nome}
@@ -129,7 +137,7 @@ export function VisualizarOrcamentoPublicoPage() {
       <main className="mx-auto max-w-md px-4 pt-5">
         {/* Saudação e Status */}
         <div className="mb-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[color:var(--orcamento-destaque,var(--primary))]">
             Proposta Especial
           </p>
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight">
@@ -142,26 +150,26 @@ export function VisualizarOrcamentoPublicoPage() {
 
         {/* Card do Período */}
         <Card className="mb-4 overflow-hidden border-border/60 shadow-xs">
-          <CardHeader className="bg-slate-100/60 pb-3 pt-3">
+          <CardHeader className="bg-[color-mix(in_srgb,var(--orcamento-superficie,theme(colors.slate.100))_60%,transparent)] pb-3 pt-3">
             <CardTitle className="flex items-center gap-2 text-sm font-bold">
               <Calendar className="h-4 w-4 text-primary" />
               Período da Hospedagem
             </CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-4 p-4 text-center">
-            <div className="rounded-xl border bg-white p-3">
+            <div className="rounded-xl border bg-[color:var(--orcamento-superficie,theme(colors.white))] p-3">
               <span className="text-[10px] font-semibold uppercase text-muted-foreground">
                 Check-in
               </span>
-              <p className="mt-0.5 text-base font-bold text-slate-800">
+              <p className="mt-0.5 text-base font-bold text-[color:var(--orcamento-texto,theme(colors.slate.800))]">
                 {formatarDataBR(orcamento.check_in)}
               </p>
             </div>
-            <div className="rounded-xl border bg-white p-3">
+            <div className="rounded-xl border bg-[color:var(--orcamento-superficie,theme(colors.white))] p-3">
               <span className="text-[10px] font-semibold uppercase text-muted-foreground">
                 Check-out
               </span>
-              <p className="mt-0.5 text-base font-bold text-slate-800">
+              <p className="mt-0.5 text-base font-bold text-[color:var(--orcamento-texto,theme(colors.slate.800))]">
                 {formatarDataBR(orcamento.check_out)}
               </p>
             </div>
@@ -176,7 +184,7 @@ export function VisualizarOrcamentoPublicoPage() {
 
         {/* Card da Acomodação e Ocupantes */}
         <Card className="mb-4 overflow-hidden border-border/60 shadow-xs">
-          <CardHeader className="bg-slate-100/60 pb-3 pt-3">
+          <CardHeader className="bg-[color-mix(in_srgb,var(--orcamento-superficie,theme(colors.slate.100))_60%,transparent)] pb-3 pt-3">
             <CardTitle className="flex items-center gap-2 text-sm font-bold">
               <BedDouble className="h-4 w-4 text-primary" />
               Acomodação & Hóspedes
@@ -187,14 +195,14 @@ export function VisualizarOrcamentoPublicoPage() {
               <span className="text-xs text-muted-foreground">
                 Suíte Cotada
               </span>
-              <h3 className="text-lg font-bold text-slate-800">
+              <h3 className="text-lg font-bold text-[color:var(--orcamento-texto,theme(colors.slate.800))]">
                 {orcamento.categoria_quarto.nome}
               </h3>
             </div>
 
             <Separator className="my-3" />
 
-            <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-700">
+            <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[color:var(--orcamento-texto,theme(colors.slate.700))]">
               <div className="flex items-center gap-1.5">
                 <Users className="h-4 w-4 text-muted-foreground" />
                 <span>
@@ -230,7 +238,7 @@ export function VisualizarOrcamentoPublicoPage() {
 
         {/* Card do Regime de Alimentação */}
         <Card className="mb-4 overflow-hidden border-border/60 shadow-xs">
-          <CardHeader className="bg-slate-100/60 pb-3 pt-3">
+          <CardHeader className="bg-[color-mix(in_srgb,var(--orcamento-superficie,theme(colors.slate.100))_60%,transparent)] pb-3 pt-3">
             <CardTitle className="flex items-center gap-2 text-sm font-bold">
               <Utensils className="h-4 w-4 text-primary" />
               Regime de Alimentação Incluso
@@ -245,7 +253,7 @@ export function VisualizarOrcamentoPublicoPage() {
                     backgroundColor: orcamento.regime_alimentacao.cor,
                   }}
                 />
-                <span className="text-base font-bold text-slate-800">
+                <span className="text-base font-bold text-[color:var(--orcamento-texto,theme(colors.slate.800))]">
                   {orcamento.regime_alimentacao.nome}
                 </span>
               </div>
@@ -277,7 +285,7 @@ export function VisualizarOrcamentoPublicoPage() {
                 Investimento Total
               </span>
               {orcamento.cupom_desconto && (
-                <span className="inline-flex items-center gap-1 rounded bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+                <span className="inline-flex items-center gap-1 rounded bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-[color:var(--orcamento-destaque,var(--primary))]">
                   <Tag className="h-3 w-3" />
                   Cupom: {orcamento.cupom_desconto}
                 </span>
@@ -301,7 +309,7 @@ export function VisualizarOrcamentoPublicoPage() {
               {orcamento.detalhamento_noites.map(noite => (
                 <div
                   key={noite.data}
-                  className="flex items-center justify-between text-xs text-slate-700"
+                  className="flex items-center justify-between text-xs text-[color:var(--orcamento-texto,theme(colors.slate.700))]"
                 >
                   <span>{formatarDataBR(noite.data)}</span>
                   <span className="font-semibold">
@@ -314,13 +322,15 @@ export function VisualizarOrcamentoPublicoPage() {
         </Card>
 
         {/* Rodapé com Dados do Hotel */}
-        <footer className="mt-8 mb-6 rounded-xl border border-border/60 bg-white p-5 shadow-xs">
+        <footer className="mt-8 mb-6 rounded-xl border border-border/60 bg-[color:var(--orcamento-superficie,theme(colors.white))] p-5 shadow-xs">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Hotel className="h-5 w-5" />
-            </div>
+            <MarcaHotelOrcamento
+              logoSrc={orcamento.tema?.logo_principal ?? null}
+              nomeHotel={nome_exibicao}
+              variante="rodape"
+            />
             <div>
-              <h3 className="text-base font-bold leading-tight text-slate-800">
+              <h3 className="text-base font-bold leading-tight text-[color:var(--orcamento-texto,theme(colors.slate.800))]">
                 {orcamento.hotel_nome_fantasia || orcamento.hotel_nome}
               </h3>
             </div>
@@ -333,7 +343,7 @@ export function VisualizarOrcamentoPublicoPage() {
               <li className="flex items-center gap-2">
                 <Mail className="h-3.5 w-3.5 shrink-0 text-primary/70" />
                 <span>
-                  <strong className="font-medium text-slate-700">
+                  <strong className="font-medium text-[color:var(--orcamento-texto,theme(colors.slate.700))]">
                     E-mail comercial:
                   </strong>{' '}
                   <a
@@ -349,7 +359,7 @@ export function VisualizarOrcamentoPublicoPage() {
               <li className="flex items-center gap-2">
                 <Phone className="h-3.5 w-3.5 shrink-0 text-primary/70" />
                 <span>
-                  <strong className="font-medium text-slate-700">
+                  <strong className="font-medium text-[color:var(--orcamento-texto,theme(colors.slate.700))]">
                     Telefone comercial:
                   </strong>{' '}
                   <a
@@ -365,7 +375,7 @@ export function VisualizarOrcamentoPublicoPage() {
               <li className="flex items-center gap-2">
                 <Phone className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
                 <span>
-                  <strong className="font-medium text-slate-700">
+                  <strong className="font-medium text-[color:var(--orcamento-texto,theme(colors.slate.700))]">
                     Celular:
                   </strong>{' '}
                   <a
@@ -381,7 +391,7 @@ export function VisualizarOrcamentoPublicoPage() {
               <li className="flex items-start gap-2">
                 <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary/70" />
                 <span>
-                  <strong className="font-medium text-slate-700">
+                  <strong className="font-medium text-[color:var(--orcamento-texto,theme(colors.slate.700))]">
                     Endereço:
                   </strong>{' '}
                   {endereco}
@@ -393,7 +403,7 @@ export function VisualizarOrcamentoPublicoPage() {
       </main>
 
       {/* Barra Fixa no Rodapé com Ação Fictícia de Reservar */}
-      <div className="fixed bottom-0 left-0 right-0 border-t bg-white/95 p-3 shadow-lg backdrop-blur-md">
+      <div className="fixed bottom-0 left-0 right-0 border-t bg-[color-mix(in_srgb,var(--orcamento-superficie,theme(colors.white))_95%,transparent)] p-3 shadow-lg backdrop-blur-md">
         <div className="mx-auto flex max-w-md items-center justify-between gap-3">
           <div>
             <span className="text-[10px] uppercase text-muted-foreground">
@@ -405,7 +415,7 @@ export function VisualizarOrcamentoPublicoPage() {
           </div>
           <Button
             size="lg"
-            className="flex-1 font-bold text-white shadow-md"
+            className="flex-1 font-bold shadow-md"
             onClick={() => setModalReservarOpen(true)}
           >
             <CheckCircle2 className="mr-2 h-5 w-5" />

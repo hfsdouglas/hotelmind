@@ -1,5 +1,6 @@
 import fastifyCookie from '@fastify/cookie'
 import { fastifyJwt } from '@fastify/jwt'
+import type { HotelTemaPublico } from '@hotelmind/contracts'
 import { type FastifyInstance, fastify } from 'fastify'
 import {
   serializerCompiler,
@@ -7,6 +8,7 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { Orcamento } from '@/core/entities/orcamento'
 import { InMemoryCategoriaQuartoRepository } from '@/core/repositories/categorias_quartos/in-memory/in_memory_categoria_quarto_repository'
 import { InMemoryLeadRepository } from '@/core/repositories/leads/in-memory/in_memory_lead_repository'
 import { InMemoryOrcamentoRepository } from '@/core/repositories/orcamentos/in-memory/in_memory_orcamento_repository'
@@ -207,6 +209,144 @@ describe('Orcamentos Routes', () => {
     expect(body.detalhamento_noites).toHaveLength(3)
   })
 
+
+  describe('GET /orcamentos/publico/:token tema do hotel', () => {
+    type TemaArmazenado = HotelTemaPublico & {
+      id: string
+      hotel_id: string
+      logo_escuro: string | null
+      favicon: string | null
+    }
+
+    const CHAVES_TEMA_PUBLICO = [
+      'cor_destaque',
+      'cor_fundo',
+      'cor_primaria',
+      'cor_secundaria',
+      'cor_superficie',
+      'cor_texto_principal',
+      'cor_texto_secundario',
+      'logo_principal',
+    ]
+
+    function make_tema(
+      hotel_id: string,
+      overrides: Partial<TemaArmazenado> = {}
+    ): TemaArmazenado {
+      return {
+        id: `tema-${hotel_id}`,
+        hotel_id,
+        logo_principal: 'data:image/png;base64,AAAA',
+        logo_escuro: 'data:image/png;base64,ESCURO',
+        favicon: 'data:image/png;base64,FAVICON',
+        cor_primaria: '#7c3aed',
+        cor_secundaria: '#64748b',
+        cor_fundo: '#fff7ed',
+        cor_superficie: '#ffffff',
+        cor_texto_principal: '#0f172a',
+        cor_texto_secundario: '#475569',
+        cor_destaque: '#f59e0b',
+        ...overrides,
+      }
+    }
+
+    function push_orcamento_publico(
+      token: string,
+      hotel_id: string,
+      tema?: TemaArmazenado | null
+    ) {
+      orcamentos_repo.items.push(
+        new Orcamento({
+          id: `orc-${token}`,
+          hotel_id,
+          lead_id: 'lead-1',
+          regime_alimentacao_id: 'regime-1',
+          categoria_quarto_id: 'cat-1',
+          check_in: '2026-12-10',
+          check_out: '2026-12-13',
+          quantidade_adultos: 2,
+          quantidade_criancas: 0,
+          quantidade_pets: 0,
+          valor_total: '900.00',
+          detalhamento_noites: [],
+          token_publico: token,
+          status: 'pendente',
+          hotel: {
+            id: hotel_id,
+            nome_fantasia: `Hotel ${hotel_id}`,
+            ...(tema === undefined ? {} : { tema }),
+          },
+          created_at: new Date('2026-11-01T10:00:00.000Z'),
+          updated_at: new Date('2026-11-01T10:00:00.000Z'),
+        })
+      )
+    }
+
+    it('returns the hotel theme with exactly the 8 public keys', async () => {
+      push_orcamento_publico('token-tema', HOTEL_ID, make_tema(HOTEL_ID))
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/orcamentos/publico/token-tema',
+      })
+
+      expect(response.statusCode).toBe(200)
+      const body = response.json()
+      expect(body.tema).toEqual({
+        logo_principal: 'data:image/png;base64,AAAA',
+        cor_primaria: '#7c3aed',
+        cor_secundaria: '#64748b',
+        cor_fundo: '#fff7ed',
+        cor_superficie: '#ffffff',
+        cor_texto_principal: '#0f172a',
+        cor_texto_secundario: '#475569',
+        cor_destaque: '#f59e0b',
+      })
+      expect(Object.keys(body.tema).sort()).toEqual(CHAVES_TEMA_PUBLICO)
+    })
+
+    it('returns tema null when the hotel has no theme', async () => {
+      push_orcamento_publico('token-sem-tema', HOTEL_ID)
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/orcamentos/publico/token-sem-tema',
+      })
+
+      expect(response.statusCode).toBe(200)
+      expect(response.json().tema).toBeNull()
+    })
+
+    it('never returns another hotel theme (cross-hotel isolation)', async () => {
+      push_orcamento_publico(
+        'token-a',
+        'hotel-a',
+        make_tema('hotel-a', { cor_primaria: '#7c3aed' })
+      )
+      push_orcamento_publico(
+        'token-b',
+        'hotel-b',
+        make_tema('hotel-b', {
+          cor_primaria: '#059669',
+          logo_principal: 'data:image/png;base64,HOTELB',
+        })
+      )
+
+      const response_a = await app.inject({
+        method: 'GET',
+        url: '/orcamentos/publico/token-a',
+      })
+      const response_b = await app.inject({
+        method: 'GET',
+        url: '/orcamentos/publico/token-b',
+      })
+
+      expect(response_a.json().tema.cor_primaria).toBe('#7c3aed')
+      expect(response_a.body).not.toContain('#059669')
+      expect(response_a.body).not.toContain('HOTELB')
+      expect(response_b.json().tema.cor_primaria).toBe('#059669')
+    })
+  })
   it('GET /orcamentos/publico/:token returns 404 for unknown token', async () => {
     const response = await app.inject({
       method: 'GET',

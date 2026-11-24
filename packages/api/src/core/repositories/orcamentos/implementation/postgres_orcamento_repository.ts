@@ -74,6 +74,20 @@ function map_row(row: any): Orcamento {
                 estado: row.hotel.enderecos[0].estado,
               }
             : null,
+          tema: row.hotel.tema
+            ? {
+                logo_principal: row.hotel.tema.logo_principal,
+                cor_primaria: row.hotel.tema.cor_primaria,
+                cor_secundaria: row.hotel.tema.cor_secundaria,
+                cor_fundo: row.hotel.tema.cor_fundo,
+                cor_superficie: row.hotel.tema.cor_superficie,
+                cor_texto_principal: row.hotel.tema.cor_texto_principal,
+                cor_texto_secundario: row.hotel.tema.cor_texto_secundario,
+                cor_destaque: row.hotel.tema.cor_destaque,
+              }
+            : row.hotel.tema === null
+              ? null
+              : undefined,
         }
       : undefined,
     regime_alimentacao: row.regime_alimentacao
@@ -207,7 +221,21 @@ export class PostgresOrcamentoRepository implements IOrcamentoRepository {
         regime_alimentacao: true,
         categoria_quarto: true,
         hotel: {
-          include: { enderecos: { take: 1, orderBy: { created_at: 'asc' } } },
+          include: {
+            enderecos: { take: 1, orderBy: { created_at: 'asc' } },
+            tema: {
+              select: {
+                logo_principal: true,
+                cor_primaria: true,
+                cor_secundaria: true,
+                cor_fundo: true,
+                cor_superficie: true,
+                cor_texto_principal: true,
+                cor_texto_secundario: true,
+                cor_destaque: true,
+              },
+            },
+          },
         },
       },
     })

@@ -1,4 +1,5 @@
 import type { PaginacaoMeta } from './grupos.js'
+import type { HotelTemaPublico } from './hotel_configuracao.js'
 import type { CreateLeadPayload } from './leads.js'
 import type { ParceiroResumo } from './parceiros_comerciais.js'
 
@@ -65,6 +66,7 @@ export interface OrcamentoPublicoVisualizacao {
     cidade: string
     estado: string
   } | null
+  tema: HotelTemaPublico | null
   check_in: string
   check_out: string
   total_noites: number
