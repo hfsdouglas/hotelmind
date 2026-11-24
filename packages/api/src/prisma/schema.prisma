@@ -349,6 +349,7 @@ model Orcamento {
   regime_alimentacao    RegimeAlimentacao @relation(fields: [regime_alimentacao_id], references: [id], onDelete: Restrict)
   categoria_quarto      CategoriaQuarto   @relation(fields: [categoria_quarto_id], references: [id], onDelete: Restrict)
   parceiro              Parceiro?         @relation(fields: [parceiro_id], references: [id], onDelete: SetNull)
+  reserva               Reserva?
 
   @@index([hotel_id])
   @@index([hotel_id, status])
@@ -466,10 +467,12 @@ model Reserva {
   token_fnrh_ativo      Boolean            @default(true)
   fnrh_enviada_em       DateTime?
   observacoes           String?            @db.Text
+  orcamento_id          String?            @unique
   created_at            DateTime           @default(now())
   updated_at            DateTime           @updatedAt
 
   hotel                 Hotel              @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
+  orcamento             Orcamento?         @relation(fields: [orcamento_id], references: [id], onDelete: Restrict)
   quarto                Quarto             @relation(fields: [quarto_id], references: [id], onDelete: Restrict)
   regime_alimentacao    RegimeAlimentacao  @relation(fields: [regime_alimentacao_id], references: [id], onDelete: Restrict)
   parceiro              Parceiro?          @relation(fields: [parceiro_id], references: [id], onDelete: SetNull)

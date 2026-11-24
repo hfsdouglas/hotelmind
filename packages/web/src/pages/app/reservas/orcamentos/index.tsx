@@ -9,7 +9,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  Badge,
   Button,
   ListPageLayout,
   SearchBar,
@@ -22,6 +21,7 @@ import { toast } from 'sonner'
 import { orcamentosService } from '@/api/orcamentos.service'
 import { PagedDataTable } from '@/components/data-table/paged_data_table'
 import { OrcamentoAcoesCompartilhamento } from '@/components/orcamentos/orcamento_acoes_compartilhamento'
+import { OrcamentoStatusBadge } from '@/components/orcamentos/orcamento_status_badge'
 import { usePageTitle } from '@/hooks/use_document_title'
 import { usePaginacao } from '@/hooks/use_paginacao'
 import { mask_phone } from '@/hooks/use_phone_mask'
@@ -146,25 +146,9 @@ export function OrcamentosPage() {
     {
       key: 'status',
       header: 'Status',
-      render: row => {
-        const variants: Record<
-          string,
-          'default' | 'secondary' | 'destructive' | 'outline'
-        > = {
-          pendente: 'secondary',
-          aprovado: 'default',
-          cancelado: 'destructive',
-          expirado: 'outline',
-        }
-        return (
-          <Badge
-            variant={variants[row.status] ?? 'secondary'}
-            className="capitalize text-xs"
-          >
-            {row.status}
-          </Badge>
-        )
-      },
+      render: row => (
+        <OrcamentoStatusBadge status={row.status} reserva={row.reserva} />
+      ),
     },
     {
       key: 'acoes',
@@ -180,27 +164,31 @@ export function OrcamentosPage() {
             compact
           />
 
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 text-muted-foreground hover:text-primary"
-            asChild
-            title="Editar orçamento"
-          >
-            <Link to={`/reservas/orcamentos/${row.id}/editar`}>
-              <Pencil className="h-4 w-4" />
-            </Link>
-          </Button>
+          {row.status !== 'convertido' && (
+            <>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-muted-foreground hover:text-primary"
+                asChild
+                title="Editar orçamento"
+              >
+                <Link to={`/reservas/orcamentos/${row.id}/editar`}>
+                  <Pencil className="h-4 w-4" />
+                </Link>
+              </Button>
 
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 text-muted-foreground hover:text-destructive"
-            title="Excluir orçamento"
-            onClick={() => setOrcamentoToDelete(row)}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                title="Excluir orçamento"
+                onClick={() => setOrcamentoToDelete(row)}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </>
+          )}
         </div>
       ),
     },

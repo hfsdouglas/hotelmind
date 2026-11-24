@@ -1,6 +1,7 @@
 import type {
   NoiteCalculadaOrcamento,
   OrcamentoStatus,
+  OrcamentoStatusEditavel,
 } from '@hotelmind/contracts'
 import type { Orcamento } from '@/core/entities/orcamento'
 import type { PaginatedResult } from '@/core/repositories/pagination'
@@ -37,7 +38,7 @@ export interface UpdateOrcamentoData {
   quantidade_pets?: number
   valor_total?: string
   detalhamento_noites?: NoiteCalculadaOrcamento[]
-  status?: OrcamentoStatus
+  status?: OrcamentoStatusEditavel
   observacoes?: string | null
   cupom_desconto?: string | null
 }
@@ -58,6 +59,15 @@ export interface IOrcamentoRepository {
   create(data: CreateOrcamentoData): Promise<Orcamento>
   update(data: UpdateOrcamentoData): Promise<Orcamento>
   delete(id: string, hotel_id: string): Promise<void>
+  /**
+   * `reserva` is the summary of the reservation created by the conversion.
+   * In-memory fakes store it; Postgres derives it from the relation.
+   */
+  marcar_como_convertido(
+    id: string,
+    hotel_id: string,
+    reserva?: { id: string; codigo: string }
+  ): Promise<Orcamento>
   find_by_id(id: string, hotel_id: string): Promise<Orcamento | null>
   find_by_token_publico(token: string): Promise<Orcamento | null>
   list(

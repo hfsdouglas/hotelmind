@@ -30,6 +30,8 @@ export interface CreateReservaData {
   token_fnrh: string
   token_fnrh_ativo?: boolean
   observacoes?: string | null
+  /** create throws OrcamentoNaoConversivelError if a reservation already references this orcamento_id */
+  orcamento_id?: string | null
 }
 
 export interface UpdateReservaData {

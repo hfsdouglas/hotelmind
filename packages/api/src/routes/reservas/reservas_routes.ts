@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import type { Reserva } from '@/core/entities/reserva'
 import {
   ReservaConflitoError,
   ReservaNotFoundError,
@@ -24,6 +23,7 @@ import { GerenciarLinkFnrhUseCase } from '@/core/usecases/reservas/gerenciar_lin
 import { ListarReservasUseCase } from '@/core/usecases/reservas/listar_reservas_use_case'
 import { SalvarFichaHospedeUseCase } from '@/core/usecases/reservas/salvar_ficha_hospede_use_case'
 import { db } from '@/lib/prisma'
+import { reserva_to_response } from '@/routes/reservas/reserva_response'
 import {
   change_reserva_status_body_schema,
   conflito_error_response_schema,
@@ -41,67 +41,6 @@ import {
   update_reserva_body_schema,
 } from '@/schemas/reservas/reservas_schema'
 import type { FastifyTypedInstance } from '@/types/fastify'
-
-function reserva_to_response(r: Reserva) {
-  return {
-    id: r.id,
-    hotel_id: r.hotel_id,
-    codigo: r.codigo,
-    titular_nome: r.titular_nome,
-    titular_telefone: r.titular_telefone,
-    titular_email: r.titular_email,
-    quarto_id: r.quarto_id,
-    regime_alimentacao_id: r.regime_alimentacao_id,
-    parceiro_id: r.parceiro_id ?? r.parceiro_comercial_id,
-    parceiro_comercial_id: r.parceiro_comercial_id,
-    check_in: r.check_in,
-    check_out: r.check_out,
-    quantidade_adultos: r.quantidade_adultos,
-    quantidade_criancas: r.quantidade_criancas,
-    valor_total: r.valor_total,
-    detalhamento_diarias: r.detalhamento_diarias,
-    status: r.status,
-    token_fnrh: r.token_fnrh,
-    token_fnrh_ativo: r.token_fnrh_ativo,
-    fnrh_enviada_em: r.fnrh_enviada_em ? r.fnrh_enviada_em.toISOString() : null,
-    fichas_preenchidas: r.fichas_preenchidas,
-    total_hospedes: r.total_hospedes,
-    observacoes: r.observacoes,
-    quarto: r.quarto,
-    regime_alimentacao: r.regime_alimentacao,
-    parceiro: r.parceiro ?? r.parceiro_comercial,
-    parceiro_comercial: r.parceiro ?? r.parceiro_comercial,
-    hospedes: r.hospedes?.map(h => ({
-      id: h.id,
-      posicao: h.posicao,
-      ficha_status: h.ficha_status,
-      preenchido_por: h.preenchido_por,
-      preenchido_em: h.preenchido_em ? h.preenchido_em.toISOString() : null,
-      nome_completo: h.nome_completo,
-      nacionalidade: h.nacionalidade,
-      data_nascimento: h.data_nascimento,
-      sexo: h.sexo,
-      profissao: h.profissao,
-      tipo_documento: h.tipo_documento,
-      numero_documento: h.numero_documento,
-      logradouro: h.logradouro,
-      numero_endereco: h.numero_endereco,
-      complemento: h.complemento,
-      bairro: h.bairro,
-      cidade: h.cidade,
-      estado: h.estado,
-      cep: h.cep,
-      pais_residencia: h.pais_residencia,
-      telefone: h.telefone,
-      email: h.email,
-      motivo_viagem: h.motivo_viagem,
-      meio_transporte: h.meio_transporte,
-      responsavel_posicao: h.responsavel_posicao,
-    })),
-    criado_em: r.created_at.toISOString(),
-    atualizado_em: r.updated_at.toISOString(),
-  }
-}
 
 export async function reservas_routes(app: FastifyTypedInstance) {
   const reservas_repo = new ReservaRepository(db)

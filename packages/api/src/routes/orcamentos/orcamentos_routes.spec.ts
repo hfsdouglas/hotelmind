@@ -209,7 +209,6 @@ describe('Orcamentos Routes', () => {
     expect(body.detalhamento_noites).toHaveLength(3)
   })
 
-
   describe('GET /orcamentos/publico/:token tema do hotel', () => {
     type TemaArmazenado = HotelTemaPublico & {
       id: string
@@ -347,6 +346,7 @@ describe('Orcamentos Routes', () => {
       expect(response_b.json().tema.cor_primaria).toBe('#059669')
     })
   })
+
   it('GET /orcamentos/publico/:token returns 404 for unknown token', async () => {
     const response = await app.inject({
       method: 'GET',

@@ -9,6 +9,8 @@ import {
 } from '@/core/entities/tarifario'
 import { OrcamentoValidationError } from '@/core/errors/orcamento_errors'
 
+const STATUS_CONVERSIVEIS: OrcamentoStatus[] = ['pendente', 'aprovado']
+
 export interface OrcamentoProps {
   id: string
   hotel_id: string
@@ -27,6 +29,7 @@ export interface OrcamentoProps {
   status: OrcamentoStatus
   observacoes?: string | null
   cupom_desconto?: string | null
+  reserva?: { id: string; codigo: string } | null
   lead?: {
     id: string
     nome: string
@@ -88,6 +91,7 @@ export class Orcamento {
   readonly status: OrcamentoStatus
   readonly observacoes?: string | null
   readonly cupom_desconto?: string | null
+  readonly reserva: { id: string; codigo: string } | null
   readonly lead?: OrcamentoProps['lead']
   readonly parceiro?: OrcamentoProps['parceiro']
   readonly hotel?: OrcamentoProps['hotel']
@@ -157,6 +161,7 @@ export class Orcamento {
     this.status = props.status
     this.observacoes = props.observacoes
     this.cupom_desconto = props.cupom_desconto
+    this.reserva = props.reserva ?? null
     this.lead = props.lead
     this.parceiro = props.parceiro ?? null
     this.hotel = props.hotel
@@ -164,5 +169,13 @@ export class Orcamento {
     this.categoria_quarto = props.categoria_quarto
     this.created_at = props.created_at
     this.updated_at = props.updated_at
+  }
+
+  get pode_ser_convertido(): boolean {
+    return STATUS_CONVERSIVEIS.includes(this.status)
+  }
+
+  get esta_convertido(): boolean {
+    return this.status === 'convertido'
   }
 }

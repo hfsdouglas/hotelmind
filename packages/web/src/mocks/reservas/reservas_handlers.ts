@@ -66,6 +66,7 @@ function criar_fixtures_reservas(): Reserva[] {
     detalhamento_diarias: [],
     token_fnrh_ativo: true,
     fnrh_enviada_em: null,
+    orcamento_id: null,
     regime_alimentacao: REGIME_PENSAO,
     criado_em: '2026-11-01T12:00:00.000Z',
     atualizado_em: '2026-11-01T12:00:00.000Z',
@@ -216,18 +217,26 @@ const disponibilidade: QuartoDisponivel[] = [
   {
     quarto_id: QUARTO_101_ID,
     identificacao: '101',
-    categoria_id: 'categoria-1',
+    categoria_id: 'cat-luxo',
     categoria_nome: 'Suíte Luxo',
-    limite_hospedes: 2,
+    limite_hospedes: 3,
     valor_total: '900.00',
   },
   {
     quarto_id: QUARTO_102_ID,
     identificacao: '102',
-    categoria_id: 'categoria-1',
+    categoria_id: 'cat-luxo',
     categoria_nome: 'Suíte Luxo',
-    limite_hospedes: 3,
+    limite_hospedes: 4,
     valor_total: '900.00',
+  },
+  {
+    quarto_id: '00000000-0000-4000-8000-000000000201',
+    identificacao: '201',
+    categoria_id: 'cat-standard',
+    categoria_nome: 'Suíte Standard',
+    limite_hospedes: 2,
+    valor_total: '600.00',
   },
 ]
 

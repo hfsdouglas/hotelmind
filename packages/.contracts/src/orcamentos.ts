@@ -10,7 +10,20 @@ export interface NoiteCalculadaOrcamento {
   valor_diaria: string
 }
 
-export type OrcamentoStatus = 'pendente' | 'aprovado' | 'cancelado' | 'expirado'
+export type OrcamentoStatus =
+  | 'pendente'
+  | 'aprovado'
+  | 'cancelado'
+  | 'expirado'
+  | 'convertido'
+
+/** Status values a user may set manually (create/edit). */
+export type OrcamentoStatusEditavel = Exclude<OrcamentoStatus, 'convertido'>
+
+export interface OrcamentoReservaResumo {
+  id: string
+  codigo: string
+}
 
 export interface Orcamento {
   id: string
@@ -30,6 +43,7 @@ export interface Orcamento {
   status: OrcamentoStatus
   observacoes?: string | null
   cupom_desconto?: string | null
+  reserva?: OrcamentoReservaResumo | null
   lead?: {
     id: string
     nome: string
@@ -115,12 +129,16 @@ export interface UpdateOrcamentoPayload {
   quantidade_pets?: number
   observacoes?: string
   cupom_desconto?: string | null
-  status?: OrcamentoStatus
+  status?: OrcamentoStatusEditavel
   lead?: {
     nome?: string
     telefone?: string
     email?: string
   }
+}
+
+export interface ConverterOrcamentoPayload {
+  quarto_id: string
 }
 
 export interface OrcamentoListParams {

@@ -149,6 +149,44 @@ describe('VisualizarOrcamentoPublicoPage', () => {
       expect(screen.getByText('Falar no WhatsApp')).toBeInTheDocument()
     })
   })
+  it('shows "Convertido em reserva" and hides Reservar Agora for a converted quote', async () => {
+    vi.mocked(orcamentosService.getPublico).mockResolvedValue({
+      token_publico: 'tok-convertido',
+      hotel_nome: 'Hotel Fazenda Paraíso',
+      hotel_telefone: '11999998888',
+      check_in: '2026-12-20',
+      check_out: '2026-12-22',
+      total_noites: 2,
+      quantidade_adultos: 2,
+      quantidade_criancas: 0,
+      quantidade_pets: 0,
+      regime_alimentacao: { nome: 'Café da Manhã', cor: '#3B82F6' },
+      categoria_quarto: { nome: 'Standard' },
+      lead_nome: 'Lucas',
+      detalhamento_noites: [],
+      valor_total: '500.00',
+      status: 'convertido',
+      criado_em: '2026-11-04T12:00:00Z',
+      tema: null,
+    })
+
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/orcamento/tok-convertido']}>
+          <Routes>
+            <Route
+              path="/orcamento/:token"
+              element={<VisualizarOrcamentoPublicoPage />}
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    )
+
+    expect(await screen.findByText('Convertido em reserva')).toBeInTheDocument()
+    expect(screen.queryByText('Reservar Agora')).not.toBeInTheDocument()
+  })
+
   describe('tema do hotel', () => {
     const TEMA: HotelTemaPublico = {
       logo_principal: 'data:image/png;base64,AAAA',

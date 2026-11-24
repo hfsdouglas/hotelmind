@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { create_lead_body_schema } from '@/schemas/leads/leads_schema'
+import { quarto_disponivel_schema } from '@/schemas/reservas/reservas_schema'
 
 export const orcamento_params_schema = z.object({
   id: z.string().uuid(),
@@ -16,7 +17,9 @@ export const list_orcamentos_query_schema = z.object({
   parceiro_id: z.string().optional(),
   regime_alimentacao_id: z.string().uuid().optional(),
   categoria_quarto_id: z.string().uuid().optional(),
-  status: z.enum(['pendente', 'aprovado', 'cancelado', 'expirado']).optional(),
+  status: z
+    .enum(['pendente', 'aprovado', 'cancelado', 'expirado', 'convertido'])
+    .optional(),
   data_inicio: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -76,7 +79,8 @@ export const update_orcamento_body_schema = z.object({
   quantidade_pets: z.coerce.number().int().min(0).optional(),
   observacoes: z.string().trim().max(2000).nullable().optional(),
   cupom_desconto: z.string().trim().max(50).nullable().optional(),
-  status: z.enum(['pendente', 'aprovado', 'cancelado', 'expirado']).optional(),
+  // 'aprovado' só é alcançado pela conversão em reserva.
+  status: z.enum(['pendente', 'cancelado', 'expirado']).optional(),
   lead: z
     .object({
       nome: z.string().trim().min(1).optional(),
@@ -111,6 +115,7 @@ export const orcamento_response_schema = z.object({
   status: z.string(),
   observacoes: z.string().nullable().optional(),
   cupom_desconto: z.string().nullable().optional(),
+  reserva: z.object({ id: z.string(), codigo: z.string() }).nullable(),
   lead: z
     .object({
       id: z.string(),
@@ -210,3 +215,19 @@ export const orcamento_publico_response_schema = z.object({
 export const error_response_schema = z.object({
   message: z.string(),
 })
+
+export const converter_orcamento_body_schema = z.object({
+  quarto_id: z.string().uuid(),
+})
+
+export const orcamento_conversao_conflito_response_schema = z.object({
+  message: z.string(),
+  alternativas: z.array(quarto_disponivel_schema).optional(),
+})
+
+export type ConverterOrcamentoBody = z.infer<
+  typeof converter_orcamento_body_schema
+>
+export type OrcamentoConversaoConflitoResponse = z.infer<
+  typeof orcamento_conversao_conflito_response_schema
+>

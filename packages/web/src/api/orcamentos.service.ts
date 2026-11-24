@@ -1,9 +1,11 @@
 import type {
+  ConverterOrcamentoPayload,
   CreateOrcamentoPayload,
   Orcamento,
   OrcamentoListParams,
   OrcamentoListResponse,
   OrcamentoPublicoVisualizacao,
+  Reserva,
   UpdateOrcamentoPayload,
 } from '@hotelmind/contracts'
 import { api } from '@/lib/axios'
@@ -25,6 +27,9 @@ export const orcamentosService = {
 
   update: (id: string, data: UpdateOrcamentoPayload) =>
     api.put<Orcamento>(`/orcamentos/${id}`, data).then(r => r.data),
+
+  converter: (id: string, data: ConverterOrcamentoPayload) =>
+    api.post<Reserva>(`/orcamentos/${id}/converter`, data).then(r => r.data),
 
   delete: (id: string) => api.delete(`/orcamentos/${id}`).then(r => r.data),
 }

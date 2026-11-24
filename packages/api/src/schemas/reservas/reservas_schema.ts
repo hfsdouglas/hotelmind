@@ -251,6 +251,7 @@ export const reserva_response_schema = z.object({
   fichas_preenchidas: z.number(),
   total_hospedes: z.number(),
   observacoes: z.string().nullable(),
+  orcamento_id: z.string().nullable(),
   quarto: z
     .object({
       id: z.string(),
