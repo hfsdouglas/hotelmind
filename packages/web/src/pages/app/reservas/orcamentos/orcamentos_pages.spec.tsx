@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { categoriasQuartosService } from '@/api/categorias_quartos.service'
@@ -237,6 +237,98 @@ describe('Orcamentos Admin Pages', () => {
           expect.objectContaining({
             check_in_de: '2026-12-05',
             check_in_ate: '2026-12-31',
+          })
+        )
+      })
+    })
+  })
+
+  describe('Mais filtros (status e regime de alimentação)', () => {
+    function LocationProbe() {
+      const location = useLocation()
+      return <output data-testid="location-search">{location.search}</output>
+    }
+
+    function renderizar_lista(entry: string) {
+      vi.mocked(orcamentosService.list).mockResolvedValue({
+        data: [],
+        meta: { total: 0, pagina: 1, limite: 50, ultima_pagina: 1 },
+      })
+      render(
+        <QueryClientProvider client={createQueryClient()}>
+          <MemoryRouter initialEntries={[entry]}>
+            <OrcamentosPage />
+            <LocationProbe />
+          </MemoryRouter>
+        </QueryClientProvider>
+      )
+    }
+
+    function search_atual() {
+      return new URLSearchParams(
+        screen.getByTestId('location-search').textContent ?? ''
+      )
+    }
+
+    it('envia status e regime da URL na consulta e mostra o contador', async () => {
+      renderizar_lista(
+        '/reservas/orcamentos?status=aprovado&regime_alimentacao_id=reg-1&check_in_de=2026-12-01&check_in_ate=2026-12-31'
+      )
+      await screen.findByText('Nenhum orçamento encontrado.')
+
+      expect(orcamentosService.list).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          status: 'aprovado',
+          regime_alimentacao_id: 'reg-1',
+        })
+      )
+      expect(
+        within(screen.getByTestId('more-filters-trigger')).getByText('2')
+      ).toBeInTheDocument()
+    })
+
+    it('mostra os campos de status e regime ao abrir o painel', async () => {
+      const user = userEvent.setup()
+      renderizar_lista(
+        '/reservas/orcamentos?check_in_de=2026-12-01&check_in_ate=2026-12-31'
+      )
+      await screen.findByText('Nenhum orçamento encontrado.')
+
+      await user.click(screen.getByTestId('more-filters-trigger'))
+
+      const painel = await screen.findByTestId('more-filters-content')
+      expect(
+        within(painel).getByRole('combobox', { name: 'Status do Orçamento' })
+      ).toBeInTheDocument()
+      expect(
+        within(painel).getByRole('combobox', { name: 'Regime de Alimentação' })
+      ).toBeInTheDocument()
+      expect(
+        within(painel).queryByTestId('clear-more-filters')
+      ).not.toBeInTheDocument()
+    })
+
+    it('"Limpar filtros" remove status e regime e mantém o período', async () => {
+      const user = userEvent.setup()
+      renderizar_lista(
+        '/reservas/orcamentos?status=pendente&regime_alimentacao_id=reg-1&check_in_de=2026-12-01&check_in_ate=2026-12-31'
+      )
+      await screen.findByText('Nenhum orçamento encontrado.')
+
+      await user.click(screen.getByTestId('more-filters-trigger'))
+      await user.click(await screen.findByTestId('clear-more-filters'))
+
+      await waitFor(() => {
+        expect(search_atual().has('status')).toBe(false)
+      })
+      expect(search_atual().has('regime_alimentacao_id')).toBe(false)
+      expect(search_atual().get('check_in_de')).toBe('2026-12-01')
+      expect(search_atual().get('check_in_ate')).toBe('2026-12-31')
+      await waitFor(() => {
+        expect(orcamentosService.list).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            status: undefined,
+            regime_alimentacao_id: undefined,
           })
         )
       })
