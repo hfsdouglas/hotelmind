@@ -17,9 +17,7 @@ export const list_orcamentos_query_schema = z.object({
   parceiro_id: z.string().optional(),
   regime_alimentacao_id: z.string().uuid().optional(),
   categoria_quarto_id: z.string().uuid().optional(),
-  status: z
-    .enum(['pendente', 'aprovado', 'cancelado', 'expirado', 'convertido'])
-    .optional(),
+  status: z.enum(['pendente', 'aprovado', 'cancelado', 'expirado']).optional(),
   data_inicio: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)

@@ -275,7 +275,7 @@ describe('Orcamentos Routes: conversão em reserva', () => {
       expect(body.hotel_id).toBe(HOTEL_ID)
     })
 
-    it('GET /orcamentos/:id passa a retornar convertido com a reserva vinculada', async () => {
+    it('GET /orcamentos/:id passa a retornar aprovado com a reserva vinculada', async () => {
       const orcamento = seed_orcamento()
       const criada = await converter(orcamento.id, { quarto_id: quarto.id })
       const reserva = criada.json()
@@ -287,7 +287,7 @@ describe('Orcamentos Routes: conversão em reserva', () => {
       })
 
       expect(response.statusCode).toBe(200)
-      expect(response.json().status).toBe('convertido')
+      expect(response.json().status).toBe('aprovado')
       expect(response.json().reserva).toEqual({
         id: reserva.id,
         codigo: reserva.codigo,
@@ -482,13 +482,23 @@ describe('Orcamentos Routes: conversão em reserva', () => {
       expect(response.statusCode).toBe(400)
     })
 
-    it('GET /orcamentos?status=convertido lista somente convertidos', async () => {
+    it('GET /orcamentos?status=convertido retorna 400 (status inexistente)', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/orcamentos?status=convertido',
+        cookies: { token: make_token(app, HOTEL_ID) },
+      })
+
+      expect(response.statusCode).toBe(400)
+    })
+
+    it('GET /orcamentos?status=aprovado lista o orçamento convertido', async () => {
       const convertido = await seed_convertido()
       seed_orcamento()
 
       const response = await app.inject({
         method: 'GET',
-        url: '/orcamentos?status=convertido',
+        url: '/orcamentos?status=aprovado',
         cookies: { token: make_token(app, HOTEL_ID) },
       })
 
@@ -499,10 +509,10 @@ describe('Orcamentos Routes: conversão em reserva', () => {
       }>
       expect(itens).toHaveLength(1)
       expect(itens[0].id).toBe(convertido.id)
-      expect(itens[0].status).toBe('convertido')
+      expect(itens[0].status).toBe('aprovado')
     })
 
-    it('GET /orcamentos/publico/:token de orçamento convertido retorna 200 com status convertido', async () => {
+    it('GET /orcamentos/publico/:token de orçamento convertido retorna 200 com status aprovado', async () => {
       const convertido = await seed_convertido()
       const stored = orcamentos_repo.items.find(o => o.id === convertido.id)
 
@@ -512,7 +522,7 @@ describe('Orcamentos Routes: conversão em reserva', () => {
       })
 
       expect(response.statusCode).toBe(200)
-      expect(response.json().status).toBe('convertido')
+      expect(response.json().status).toBe('aprovado')
     })
   })
 
@@ -574,7 +584,7 @@ describe('Orcamentos Routes: conversão em reserva', () => {
 
       expect(response.statusCode).toBe(201)
       const stored = await orcamentos_repo.find_by_id(orcamento.id, HOTEL_ID)
-      expect(stored?.status).toBe('convertido')
+      expect(stored?.status).toBe('aprovado')
     })
 
     it('depois de convertido, PUT com status aprovado não altera o orçamento', async () => {
@@ -585,7 +595,7 @@ describe('Orcamentos Routes: conversão em reserva', () => {
 
       expect([400, 409]).toContain(response.statusCode)
       const stored = await orcamentos_repo.find_by_id(orcamento.id, HOTEL_ID)
-      expect(stored?.status).toBe('convertido')
+      expect(stored?.status).toBe('aprovado')
     })
 
     it('isolamento: JWT do hotel B recebe 404 ao editar orçamento do hotel A e nada muda', async () => {

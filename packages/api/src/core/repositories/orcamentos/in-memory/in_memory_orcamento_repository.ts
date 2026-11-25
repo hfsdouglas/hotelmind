@@ -112,7 +112,7 @@ export class InMemoryOrcamentoRepository implements IOrcamentoRepository {
     const current = this.items[index]
     const converted = new Orcamento({
       ...current,
-      status: 'convertido',
+      status: 'aprovado',
       reserva: reserva ?? current.reserva,
       updated_at: new Date(),
     })

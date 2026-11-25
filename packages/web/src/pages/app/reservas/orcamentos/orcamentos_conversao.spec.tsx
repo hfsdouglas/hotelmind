@@ -19,7 +19,7 @@ describe('Lista de orçamentos: conversão em reserva', () => {
     ['pendente', 'Renata Vasconcellos'],
     ['aprovado', 'Bruno Albuquerque'],
     ['cancelado', 'Carla Menezes'],
-    ['convertido', 'Diego Tavares'],
+    ['aprovado com reserva', 'Diego Tavares'],
   ])('não oferece "Converter em reserva" no orçamento %s', async (_status, lead) => {
     renderizar_lista()
 
@@ -43,12 +43,25 @@ describe('Lista de orçamentos: conversão em reserva', () => {
     ).toBeInTheDocument()
   })
 
+  it('orçamento aprovado sem reserva vinculada mantém editar e excluir', async () => {
+    renderizar_lista()
+
+    const aprovado = await linha_de('Bruno Albuquerque')
+
+    expect(
+      aprovado.getByRole('link', { name: 'Editar orçamento' })
+    ).toBeInTheDocument()
+    expect(
+      aprovado.getByRole('button', { name: 'Excluir orçamento' })
+    ).toBeInTheDocument()
+  })
+
   it('orçamento convertido mostra status, reserva vinculada e não oferece converter, editar nem excluir', async () => {
     renderizar_lista()
 
     const convertido = await linha_de('Diego Tavares')
 
-    expect(convertido.getByText('Convertido')).toBeInTheDocument()
+    expect(convertido.getByText('Aprovado')).toBeInTheDocument()
     expect(convertido.getByText('Reserva RES-0001')).toBeInTheDocument()
     expect(
       convertido.queryByRole('button', { name: 'Converter em reserva' })

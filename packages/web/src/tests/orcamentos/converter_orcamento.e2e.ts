@@ -75,7 +75,7 @@ test.describe('Converter orçamento em reserva (web)', () => {
     }) => {
       const linha = page.getByRole('row', { name: /Diego Tavares/ })
 
-      await expect(linha.getByText('Convertido')).toBeVisible()
+      await expect(linha.getByText('Aprovado')).toBeVisible()
       await expect(linha.getByText('Reserva RES-0001')).toBeVisible()
       await expect(
         linha.getByRole('button', { name: 'Converter em reserva' })

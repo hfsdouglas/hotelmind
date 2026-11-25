@@ -1,6 +1,6 @@
 import type {
   NoiteCalculadaOrcamento,
-  OrcamentoStatusEditavel,
+  OrcamentoStatus,
 } from '@hotelmind/contracts'
 import type { Orcamento } from '@/core/entities/orcamento'
 import { CategoriaQuartoNotFoundError } from '@/core/errors/categoria_quarto_errors'
@@ -32,7 +32,7 @@ export interface EditarOrcamentoInput {
   quantidade_pets?: number
   observacoes?: string | null
   cupom_desconto?: string | null
-  status?: OrcamentoStatusEditavel
+  status?: OrcamentoStatus
   lead?: {
     nome?: string
     telefone?: string

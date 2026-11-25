@@ -131,7 +131,7 @@ describe('Orcamentos: busca, listagem, edição, exclusão e visão pública', (
     const { orcamento } = await seed_orcamento(hotel_id)
     const convertido = new Orcamento({
       ...orcamento,
-      status: 'convertido',
+      status: 'aprovado',
       reserva: { id: 'reserva-1', codigo },
       created_at: orcamento.created_at,
       updated_at: orcamento.updated_at,
@@ -296,7 +296,7 @@ describe('Orcamentos: busca, listagem, edição, exclusão e visão pública', (
         'Este orçamento foi convertido na reserva RES-0001 e não pode ser excluído.'
       )
       expect(orcamentos_repo.items).toHaveLength(1)
-      expect(orcamentos_repo.items[0].status).toBe('convertido')
+      expect(orcamentos_repo.items[0].status).toBe('aprovado')
     })
 
     it('isolamento: hotel B não consegue excluir orçamento do hotel A', async () => {
@@ -335,7 +335,7 @@ describe('Orcamentos: busca, listagem, edição, exclusão e visão pública', (
         'Orçamentos convertidos em reserva não podem ser alterados.'
       )
       const stored = await orcamentos_repo.find_by_id(orcamento.id, HOTEL_A)
-      expect(stored?.status).toBe('convertido')
+      expect(stored?.status).toBe('aprovado')
       expect(stored?.observacoes).toBeUndefined()
     })
 

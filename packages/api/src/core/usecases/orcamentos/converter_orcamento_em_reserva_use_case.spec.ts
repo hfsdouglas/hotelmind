@@ -260,13 +260,17 @@ describe('ConverterOrcamentoEmReservaUseCase', () => {
       })
     })
 
-    it('marca o orçamento como convertido', async () => {
+    it('marca o orçamento como aprovado e vincula a reserva', async () => {
       const orcamento = seed_orcamento()
 
-      await converter(orcamento)
+      const reserva = await converter(orcamento)
 
       const stored = await orcamentos_repo.find_by_id(orcamento.id, HOTEL_A)
-      expect(stored?.status).toBe('convertido')
+      expect(stored?.status).toBe('aprovado')
+      expect(stored?.reserva).toEqual({
+        id: reserva.id,
+        codigo: reserva.codigo,
+      })
     })
 
     it('acrescenta pets e cupom às observações da reserva', async () => {
@@ -329,9 +333,20 @@ describe('ConverterOrcamentoEmReservaUseCase', () => {
     it.each([
       'cancelado',
       'expirado',
-      'convertido',
     ] as const)('rejeita orçamento %s com OrcamentoNaoConversivelError', async status => {
       const orcamento = seed_orcamento({ status })
+
+      await expect(converter(orcamento)).rejects.toThrow(
+        OrcamentoNaoConversivelError
+      )
+      await expect_sem_efeitos(orcamento)
+    })
+
+    it('rejeita orçamento já convertido (com reserva vinculada)', async () => {
+      const orcamento = seed_orcamento({
+        status: 'aprovado',
+        reserva: { id: 'reserva-1', codigo: 'RES-0001' },
+      })
 
       await expect(converter(orcamento)).rejects.toThrow(
         OrcamentoNaoConversivelError
