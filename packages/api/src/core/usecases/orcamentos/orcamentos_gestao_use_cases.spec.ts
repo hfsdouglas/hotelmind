@@ -238,6 +238,37 @@ describe('Orcamentos: busca, listagem, edição, exclusão e visão pública', (
 
       expect(result.data.map(o => o.id)).toEqual([orcamento.id])
     })
+
+    it('filtra pelo período de check-in (inclusivo nas duas pontas)', async () => {
+      await seed_orcamento(HOTEL_A, {
+        check_in: '2026-11-30',
+        check_out: '2026-12-02',
+      })
+      const { orcamento: inicio } = await seed_orcamento(HOTEL_A, {
+        check_in: '2026-12-01',
+        check_out: '2026-12-03',
+      })
+      const { orcamento: fim } = await seed_orcamento(HOTEL_A, {
+        check_in: '2026-12-31',
+        check_out: '2027-01-02',
+      })
+      await seed_orcamento(HOTEL_A, {
+        check_in: '2027-01-01',
+        check_out: '2027-01-03',
+      })
+
+      const result = await listar.execute({
+        hotel_id: HOTEL_A,
+        pagina: 1,
+        limite: 50,
+        check_in_de: '2026-12-01',
+        check_in_ate: '2026-12-31',
+      })
+
+      expect(result.data.map(o => o.id).sort()).toEqual(
+        [inicio.id, fim.id].sort()
+      )
+    })
   })
 
   describe('ExcluirOrcamentoUseCase', () => {

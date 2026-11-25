@@ -357,6 +357,56 @@ describe('Orcamentos Routes', () => {
     expect(response.json()).toHaveProperty('message')
   })
 
+  describe('GET /orcamentos filtro por período de check-in', () => {
+    async function seed(hotel_id: string, check_in: string, check_out: string) {
+      const lead = await leads_repo.create({
+        hotel_id,
+        nome: `Lead ${check_in}`,
+        telefone: '11999990000',
+        email: 'lead@exemplo.com',
+      })
+      return orcamentos_repo.create({
+        hotel_id,
+        lead_id: lead.id,
+        regime_alimentacao_id: 'regime-1',
+        categoria_quarto_id: 'categoria-1',
+        check_in,
+        check_out,
+        quantidade_adultos: 2,
+        valor_total: '600.00',
+        detalhamento_noites: [],
+        token_publico: `token-${hotel_id}-${check_in}`,
+      })
+    }
+
+    it('returns only quotes of the hotel whose check-in is inside the period', async () => {
+      await seed(HOTEL_ID, '2026-11-30', '2026-12-02')
+      const dentro = await seed(HOTEL_ID, '2026-12-10', '2026-12-12')
+      await seed('outro-hotel', '2026-12-10', '2026-12-12')
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/orcamentos?check_in_de=2026-12-01&check_in_ate=2026-12-31',
+        cookies: { token: make_token(app, HOTEL_ID) },
+      })
+
+      expect(response.statusCode).toBe(200)
+      expect(response.json().data.map((o: { id: string }) => o.id)).toEqual([
+        dentro.id,
+      ])
+    })
+
+    it('returns 400 for an invalid check_in_de', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/orcamentos?check_in_de=01/12/2026',
+        cookies: { token: make_token(app, HOTEL_ID) },
+      })
+
+      expect(response.statusCode).toBe(400)
+    })
+  })
+
   it('POST /orcamentos creates budget and persists lead with authentication', async () => {
     const token = make_token(app, HOTEL_ID)
 

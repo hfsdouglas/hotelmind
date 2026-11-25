@@ -22,7 +22,9 @@ import { orcamentosService } from '@/api/orcamentos.service'
 import { PagedDataTable } from '@/components/data-table/paged_data_table'
 import { OrcamentoAcoesCompartilhamento } from '@/components/orcamentos/orcamento_acoes_compartilhamento'
 import { OrcamentoStatusBadge } from '@/components/orcamentos/orcamento_status_badge'
+import { FiltroPeriodoCheckIn } from '@/components/reservas/filtro_periodo_check_in'
 import { usePageTitle } from '@/hooks/use_document_title'
+import { useFiltroPeriodoCheckIn } from '@/hooks/use_filtro_periodo_check_in'
 import { usePaginacao } from '@/hooks/use_paginacao'
 import { mask_phone } from '@/hooks/use_phone_mask'
 
@@ -46,6 +48,12 @@ export function OrcamentosPage() {
   usePageTitle('Orçamentos de Reserva')
   const { pagina, limite, busca, setParam, setPagina, isPending } =
     usePaginacao()
+  const {
+    check_in_de,
+    check_in_ate,
+    setPeriodo,
+    isPending: periodo_pending,
+  } = useFiltroPeriodoCheckIn()
   const queryClient = useQueryClient()
   const [orcamentoToDelete, setOrcamentoToDelete] = useState<Orcamento | null>(
     null
@@ -210,22 +218,34 @@ export function OrcamentosPage() {
           value={busca}
           onSearch={val => setParam('busca', val)}
           placeholder="Buscar por nome do lead, telefone ou observações..."
+          addon={
+            <FiltroPeriodoCheckIn
+              check_in_de={check_in_de}
+              check_in_ate={check_in_ate}
+              onChange={setPeriodo}
+            />
+          }
         />
       }
     >
       <PagedDataTable
         columns={columns}
-        queryKey={['orcamentos', { pagina, limite, busca }]}
+        queryKey={[
+          'orcamentos',
+          { pagina, limite, busca, check_in_de, check_in_ate },
+        ]}
         queryFn={() =>
           orcamentosService.list({
             pagina,
             limite,
             busca: busca || undefined,
+            check_in_de,
+            check_in_ate,
           })
         }
         label="Resultados de orçamentos"
         emptyMessage="Nenhum orçamento encontrado."
-        isPending={isPending}
+        isPending={isPending || periodo_pending}
         pagina={pagina}
         limite={limite}
         onPageChange={setPagina}
