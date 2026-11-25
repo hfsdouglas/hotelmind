@@ -2,7 +2,6 @@ import 'dotenv/config'
 import { db } from '@/lib/prisma'
 import { seedAcomodacoes } from './desenvolvimento/acomodacoes_seed'
 import { seedHotel } from './desenvolvimento/hotel_seed'
-import { seedOrcamentosReservas } from './desenvolvimento/orcamentos_reservas_seed'
 import { seedParceiros } from './desenvolvimento/parceiros_seed'
 import { seedRegimes } from './desenvolvimento/regimes_seed'
 import { seedTarifarios } from './desenvolvimento/tarifarios_seed'
@@ -57,9 +56,6 @@ async function seed() {
 
   // 6. Tarifários (Públicos e Vinculados a Parceiros)
   await seedTarifarios(hotel.id, acomodacoes, regimes, parceiros, db)
-
-  // 7. Orçamentos e Reservas (passado e futuro, todos os meses de 2026 e 2027)
-  await seedOrcamentosReservas(hotel.id, acomodacoes, regimes, parceiros, db)
 
   console.log('=== SEED FINALIZADO COM SUCESSO ===')
   console.log(`Hotel: ${hotel.nome_fantasia} (${hotel.id})`)
