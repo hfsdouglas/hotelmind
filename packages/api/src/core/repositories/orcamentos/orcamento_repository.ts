@@ -53,6 +53,8 @@ export interface OrcamentoListFilter {
   status?: OrcamentoStatus
   data_inicio?: string
   data_fim?: string
+  check_in_de?: string
+  check_in_ate?: string
 }
 
 export interface IOrcamentoRepository {

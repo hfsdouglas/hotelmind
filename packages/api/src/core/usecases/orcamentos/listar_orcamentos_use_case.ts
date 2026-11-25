@@ -24,6 +24,8 @@ export class ListarOrcamentosUseCase {
       status: input.status,
       data_inicio: input.data_inicio,
       data_fim: input.data_fim,
+      check_in_de: input.check_in_de,
+      check_in_ate: input.check_in_ate,
     })
   }
 }

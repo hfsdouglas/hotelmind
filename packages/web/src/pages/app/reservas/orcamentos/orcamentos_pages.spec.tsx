@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { toast } from 'sonner'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { categoriasQuartosService } from '@/api/categorias_quartos.service'
 import { orcamentosService } from '@/api/orcamentos.service'
 import { parceirosComerciaisService } from '@/api/parceiros_comerciais.service'
@@ -178,6 +178,69 @@ describe('Orcamentos Admin Pages', () => {
       },
       { timeout: 3000 }
     )
+  })
+
+  describe('filtro por período de check-in', () => {
+    function renderizar_lista(entry = '/reservas/orcamentos') {
+      vi.mocked(orcamentosService.list).mockResolvedValue({
+        data: [],
+        meta: { total: 0, pagina: 1, limite: 50, ultima_pagina: 1 },
+      })
+      render(
+        <QueryClientProvider client={createQueryClient()}>
+          <MemoryRouter initialEntries={[entry]}>
+            <Routes>
+              <Route path="/reservas/orcamentos" element={<OrcamentosPage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      )
+    }
+
+    function campos_periodo() {
+      return screen.getAllByRole('textbox', { name: /^Check-in( de| até)?$/ })
+    }
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('consulta o mês atual por padrão', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(2026, 10, 23))
+      renderizar_lista()
+
+      await screen.findByText('Nenhum orçamento encontrado.')
+
+      expect(orcamentosService.list).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          check_in_de: '2026-11-01',
+          check_in_ate: '2026-11-30',
+        })
+      )
+      expect(campos_periodo()[0]).toHaveValue('01/11/2026')
+      expect(campos_periodo()[1]).toHaveValue('30/11/2026')
+    })
+
+    it('consulta o período digitado', async () => {
+      renderizar_lista(
+        '/reservas/orcamentos?check_in_de=2026-12-01&check_in_ate=2026-12-31'
+      )
+      await screen.findByText('Nenhum orçamento encontrado.')
+
+      const user = userEvent.setup()
+      await user.clear(campos_periodo()[0])
+      await user.type(campos_periodo()[0], '05122026')
+
+      await waitFor(() => {
+        expect(orcamentosService.list).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            check_in_de: '2026-12-05',
+            check_in_ate: '2026-12-31',
+          })
+        )
+      })
+    })
   })
 
   it('renders novo orcamento form with sequential steps', async () => {

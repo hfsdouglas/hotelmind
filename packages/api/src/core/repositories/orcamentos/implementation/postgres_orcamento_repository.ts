@@ -278,6 +278,8 @@ export class PostgresOrcamentoRepository implements IOrcamentoRepository {
       regime_alimentacao_id,
       categoria_quarto_id,
       status,
+      check_in_de,
+      check_in_ate,
     } = filter
 
     let parceiro_filter: { parceiro_id?: string | null } = {}
@@ -295,6 +297,14 @@ export class PostgresOrcamentoRepository implements IOrcamentoRepository {
       ...(regime_alimentacao_id ? { regime_alimentacao_id } : {}),
       ...(categoria_quarto_id ? { categoria_quarto_id } : {}),
       ...(status ? { status } : {}),
+      ...(check_in_de || check_in_ate
+        ? {
+            check_in: {
+              ...(check_in_de ? { gte: check_in_de } : {}),
+              ...(check_in_ate ? { lte: check_in_ate } : {}),
+            },
+          }
+        : {}),
       ...(busca
         ? {
             OR: [

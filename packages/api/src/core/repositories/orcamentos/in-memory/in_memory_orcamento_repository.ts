@@ -164,6 +164,16 @@ export class InMemoryOrcamentoRepository implements IOrcamentoRepository {
       }
     }
 
+    if (filter.check_in_de) {
+      const de = filter.check_in_de
+      filtered = filtered.filter(item => item.check_in >= de)
+    }
+
+    if (filter.check_in_ate) {
+      const ate = filter.check_in_ate
+      filtered = filtered.filter(item => item.check_in <= ate)
+    }
+
     if (filter.busca) {
       const search_lower = filter.busca.toLowerCase()
       filtered = filtered.filter(
