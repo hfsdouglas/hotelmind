@@ -197,7 +197,7 @@ export function OrcamentosPage() {
             compact
           />
 
-          {row.status !== 'convertido' && (
+          {!row.reserva && (
             <>
               <Button
                 variant="ghost"
@@ -291,7 +291,6 @@ export function OrcamentosPage() {
                   <SelectItem value="all">Todos os status</SelectItem>
                   <SelectItem value="pendente">Pendente</SelectItem>
                   <SelectItem value="aprovado">Aprovado</SelectItem>
-                  <SelectItem value="convertido">Convertido</SelectItem>
                   <SelectItem value="cancelado">Cancelado</SelectItem>
                   <SelectItem value="expirado">Expirado</SelectItem>
                 </SelectContent>

@@ -14,7 +14,6 @@ const STATUS_CONFIG: Record<
   aprovado: { label: 'Aprovado', variant: 'default' },
   cancelado: { label: 'Cancelado', variant: 'destructive' },
   expirado: { label: 'Expirado', variant: 'outline' },
-  convertido: { label: 'Convertido', variant: 'default' },
 }
 
 interface OrcamentoStatusBadgeProps {
@@ -33,7 +32,7 @@ export function OrcamentoStatusBadge({
       <Badge variant={variant} className="text-xs">
         {label}
       </Badge>
-      {status === 'convertido' && reserva && (
+      {reserva && (
         <span className="text-[10px] text-muted-foreground">
           Reserva {reserva.codigo}
         </span>

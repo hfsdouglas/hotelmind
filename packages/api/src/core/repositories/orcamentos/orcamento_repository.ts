@@ -1,7 +1,6 @@
 import type {
   NoiteCalculadaOrcamento,
   OrcamentoStatus,
-  OrcamentoStatusEditavel,
 } from '@hotelmind/contracts'
 import type { Orcamento } from '@/core/entities/orcamento'
 import type { PaginatedResult } from '@/core/repositories/pagination'
@@ -38,7 +37,7 @@ export interface UpdateOrcamentoData {
   quantidade_pets?: number
   valor_total?: string
   detalhamento_noites?: NoiteCalculadaOrcamento[]
-  status?: OrcamentoStatusEditavel
+  status?: OrcamentoStatus
   observacoes?: string | null
   cupom_desconto?: string | null
 }

@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import type { OrcamentoStatusEditavel, Tarifario } from '@hotelmind/contracts'
+import type { OrcamentoStatus, Tarifario } from '@hotelmind/contracts'
 import {
   Badge,
   DatePicker,
@@ -50,7 +50,7 @@ const STATUS_EDITAVEIS = [
   'aprovado',
   'cancelado',
   'expirado',
-] as const satisfies readonly OrcamentoStatusEditavel[]
+] as const satisfies readonly OrcamentoStatus[]
 
 const editOrcamentoSchema = z.object({
   check_in: z.string().min(10, 'A data de check-in é obrigatória.'),
@@ -189,7 +189,7 @@ export function EditarOrcamentoPage() {
 
   const [modalConverterAberto, setModalConverterAberto] = useState(false)
 
-  const convertido = orcamento?.status === 'convertido'
+  const convertido = Boolean(orcamento?.reserva)
   useEffect(() => {
     if (!convertido) return
     toast.error('Orçamentos convertidos não podem ser editados.')
@@ -237,7 +237,7 @@ export function EditarOrcamentoPage() {
   } = useForm<EditOrcamentoFormData>({
     resolver: zodResolver(editOrcamentoSchema as never),
     values:
-      orcamento && orcamento.status !== 'convertido'
+      orcamento && !convertido
         ? {
             check_in: orcamento.check_in,
             check_out: orcamento.check_out,

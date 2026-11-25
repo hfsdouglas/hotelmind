@@ -92,12 +92,6 @@ describe('Orcamento Entity', () => {
     ).toThrow(OrcamentoValidationError)
   })
   describe('conversão em reserva', () => {
-    it('aceita o status convertido', () => {
-      const orcamento = new Orcamento({ ...base_props, status: 'convertido' })
-
-      expect(orcamento.status).toBe('convertido')
-    })
-
     it('reserva vinculada é null por padrão', () => {
       expect(new Orcamento(base_props).reserva).toBeNull()
     })
@@ -105,7 +99,7 @@ describe('Orcamento Entity', () => {
     it('expõe o resumo { id, codigo } da reserva quando informado', () => {
       const orcamento = new Orcamento({
         ...base_props,
-        status: 'convertido',
+        status: 'aprovado',
         reserva: { id: 'reserva-1', codigo: 'RES-0001' },
       })
 
@@ -117,23 +111,32 @@ describe('Orcamento Entity', () => {
       ['aprovado', true],
       ['cancelado', false],
       ['expirado', false],
-      ['convertido', false],
     ] as const)('pode_ser_convertido para status %s é %s', (status, esperado) => {
       const orcamento = new Orcamento({ ...base_props, status })
 
       expect(orcamento.pode_ser_convertido).toBe(esperado)
     })
 
+    it('orçamento com reserva vinculada está convertido e não pode ser convertido de novo', () => {
+      const orcamento = new Orcamento({
+        ...base_props,
+        status: 'aprovado',
+        reserva: { id: 'reserva-1', codigo: 'RES-0001' },
+      })
+
+      expect(orcamento.esta_convertido).toBe(true)
+      expect(orcamento.pode_ser_convertido).toBe(false)
+    })
+
     it.each([
-      ['pendente', false],
-      ['aprovado', false],
-      ['cancelado', false],
-      ['expirado', false],
-      ['convertido', true],
-    ] as const)('esta_convertido para status %s é %s', (status, esperado) => {
+      'pendente',
+      'aprovado',
+      'cancelado',
+      'expirado',
+    ] as const)('orçamento %s sem reserva vinculada não está convertido', status => {
       const orcamento = new Orcamento({ ...base_props, status })
 
-      expect(orcamento.esta_convertido).toBe(esperado)
+      expect(orcamento.esta_convertido).toBe(false)
     })
   })
 })

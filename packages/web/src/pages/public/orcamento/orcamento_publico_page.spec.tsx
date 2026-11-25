@@ -149,7 +149,7 @@ describe('VisualizarOrcamentoPublicoPage', () => {
       expect(screen.getByText('Falar no WhatsApp')).toBeInTheDocument()
     })
   })
-  it('shows "Convertido em reserva" and hides Reservar Agora for a converted quote', async () => {
+  it('shows "Orçamento aprovado" and hides Reservar Agora for an approved (converted) quote', async () => {
     vi.mocked(orcamentosService.getPublico).mockResolvedValue({
       token_publico: 'tok-convertido',
       hotel_nome: 'Hotel Fazenda Paraíso',
@@ -165,7 +165,7 @@ describe('VisualizarOrcamentoPublicoPage', () => {
       lead_nome: 'Lucas',
       detalhamento_noites: [],
       valor_total: '500.00',
-      status: 'convertido',
+      status: 'aprovado',
       criado_em: '2026-11-04T12:00:00Z',
       tema: null,
     })
@@ -183,7 +183,7 @@ describe('VisualizarOrcamentoPublicoPage', () => {
       </QueryClientProvider>
     )
 
-    expect(await screen.findByText('Convertido em reserva')).toBeInTheDocument()
+    expect(await screen.findByText('Orçamento aprovado')).toBeInTheDocument()
     expect(screen.queryByText('Reservar Agora')).not.toBeInTheDocument()
   })
 

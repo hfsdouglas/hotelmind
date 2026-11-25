@@ -9,7 +9,6 @@ describe('OrcamentoStatusBadge', () => {
     ['aprovado', 'Aprovado'],
     ['cancelado', 'Cancelado'],
     ['expirado', 'Expirado'],
-    ['convertido', 'Convertido'],
   ] as Array<
     [OrcamentoStatus, string]
   >)('exibe o rótulo "%s" como "%s"', (status, rotulo) => {
@@ -18,15 +17,15 @@ describe('OrcamentoStatusBadge', () => {
     expect(screen.getByText(rotulo)).toBeInTheDocument()
   })
 
-  it('exibe a reserva vinculada em um orçamento convertido', () => {
+  it('exibe a reserva vinculada em um orçamento convertido (aprovado)', () => {
     render(
       <OrcamentoStatusBadge
-        status="convertido"
+        status="aprovado"
         reserva={{ id: 'res-1', codigo: 'RES-0001' }}
       />
     )
 
-    expect(screen.getByText('Convertido')).toBeInTheDocument()
+    expect(screen.getByText('Aprovado')).toBeInTheDocument()
     expect(screen.getByText('Reserva RES-0001')).toBeInTheDocument()
   })
 

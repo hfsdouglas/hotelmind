@@ -172,10 +172,11 @@ export class Orcamento {
   }
 
   get pode_ser_convertido(): boolean {
-    return STATUS_CONVERSIVEIS.includes(this.status)
+    return !this.esta_convertido && STATUS_CONVERSIVEIS.includes(this.status)
   }
 
+  /** A quote is converted once a reservation is linked to it. */
   get esta_convertido(): boolean {
-    return this.status === 'convertido'
+    return this.reserva !== null
   }
 }

@@ -209,7 +209,7 @@ export class PostgresOrcamentoRepository implements IOrcamentoRepository {
   ): Promise<Orcamento> {
     await this.db.orcamento.updateMany({
       where: { id, hotel_id },
-      data: { status: 'convertido' },
+      data: { status: 'aprovado' },
     })
     const row = await this.db.orcamento.findFirst({
       where: { id, hotel_id },

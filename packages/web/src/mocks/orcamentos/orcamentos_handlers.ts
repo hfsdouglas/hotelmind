@@ -131,7 +131,7 @@ export const orcamento_convertido_fixture: Orcamento = {
   ...orcamento_base,
   id: 'orc-convertido',
   token_publico: TOKEN_ORCAMENTO_CONVERTIDO,
-  status: 'convertido',
+  status: 'aprovado',
   reserva: { id: 'res-1', codigo: 'RES-0001' },
   lead: {
     id: 'lead-4',
@@ -202,7 +202,7 @@ const alternativa_quarto_102: QuartoDisponivel = {
 const orcamento_publico_convertido: OrcamentoPublicoVisualizacao = {
   ...orcamento_publico,
   token_publico: TOKEN_ORCAMENTO_CONVERTIDO,
-  status: 'convertido',
+  status: 'aprovado',
 }
 
 export const orcamentos_handlers = [

@@ -91,7 +91,7 @@ export function VisualizarOrcamentoPublicoPage() {
   }
 
   const nome_exibicao = orcamento.hotel_nome_fantasia || orcamento.hotel_nome
-  const convertido = orcamento.status === 'convertido'
+  const aprovado = orcamento.status === 'aprovado'
   const end = orcamento.hotel_endereco
   const endereco = end
     ? [
@@ -147,8 +147,8 @@ export function VisualizarOrcamentoPublicoPage() {
           <p className="text-xs text-muted-foreground">
             Confira abaixo todos os detalhes da sua cotação de estada.
           </p>
-          {convertido && (
-            <Badge className="mt-2 text-xs">Convertido em reserva</Badge>
+          {aprovado && (
+            <Badge className="mt-2 text-xs">Orçamento aprovado</Badge>
           )}
         </div>
 
@@ -406,7 +406,7 @@ export function VisualizarOrcamentoPublicoPage() {
         </footer>
       </main>
 
-      {!convertido && (
+      {!aprovado && (
         <>
           {/* Barra Fixa no Rodapé com Ação Fictícia de Reservar */}
           <div className="fixed bottom-0 left-0 right-0 border-t bg-[color-mix(in_srgb,var(--orcamento-superficie,theme(colors.white))_95%,transparent)] p-3 shadow-lg backdrop-blur-md">
