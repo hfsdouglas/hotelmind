@@ -1,4 +1,4 @@
-import type { Orcamento } from '@hotelmind/contracts'
+import type { Orcamento, OrcamentoStatus } from '@hotelmind/contracts'
 import type { Column } from '@hotelmind/ui'
 import {
   AlertDialog,
@@ -9,16 +9,27 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  Badge,
   Button,
+  Label,
   ListPageLayout,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   SearchBar,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from '@hotelmind/ui'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Filter, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { orcamentosService } from '@/api/orcamentos.service'
+import { regimesAlimentacaoService } from '@/api/regimes_alimentacao.service'
 import { PagedDataTable } from '@/components/data-table/paged_data_table'
 import { OrcamentoAcoesCompartilhamento } from '@/components/orcamentos/orcamento_acoes_compartilhamento'
 import { OrcamentoStatusBadge } from '@/components/orcamentos/orcamento_status_badge'
@@ -46,7 +57,7 @@ function formatarMoeda(valor: string | number) {
 
 export function OrcamentosPage() {
   usePageTitle('Orçamentos de Reserva')
-  const { pagina, limite, busca, setParam, setPagina, isPending } =
+  const { pagina, limite, busca, setParam, setParams, setPagina, isPending } =
     usePaginacao()
   const {
     check_in_de,
@@ -54,6 +65,20 @@ export function OrcamentosPage() {
     setPeriodo,
     isPending: periodo_pending,
   } = useFiltroPeriodoCheckIn()
+
+  const { data: regimesData } = useQuery({
+    queryKey: ['regimes_alimentacao', { limite: 250 }],
+    queryFn: () => regimesAlimentacaoService.list({ limite: 250 }),
+  })
+  const regimes = regimesData?.data || []
+
+  const [searchParams] = useSearchParams()
+  const statusFiltro =
+    (searchParams.get('status') as OrcamentoStatus) || undefined
+  const regimeFiltro = searchParams.get('regime_alimentacao_id') || undefined
+
+  const activeFiltersCount = [statusFiltro, regimeFiltro].filter(Boolean).length
+
   const queryClient = useQueryClient()
   const [orcamentoToDelete, setOrcamentoToDelete] = useState<Orcamento | null>(
     null
@@ -227,18 +252,114 @@ export function OrcamentosPage() {
           }
         />
       }
+      filters={
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="more-filters-trigger"
+              className="shrink-0 h-9"
+            >
+              <Filter className="mr-2 h-4 w-4" />
+              Mais filtros
+              {activeFiltersCount > 0 && (
+                <Badge
+                  variant="secondary"
+                  className="ml-1.5 h-5 px-1.5 text-[10px]"
+                >
+                  {activeFiltersCount}
+                </Badge>
+              )}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent
+            data-testid="more-filters-content"
+            className="w-80 space-y-4 p-4"
+            align="end"
+          >
+            <div className="space-y-1.5">
+              <Label htmlFor="filtro-status">Status do Orçamento</Label>
+              <Select
+                value={statusFiltro || 'all'}
+                onValueChange={v => setParam('status', v === 'all' ? '' : v)}
+              >
+                <SelectTrigger id="filtro-status" className="h-9 text-xs">
+                  <SelectValue placeholder="Todos os status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos os status</SelectItem>
+                  <SelectItem value="pendente">Pendente</SelectItem>
+                  <SelectItem value="aprovado">Aprovado</SelectItem>
+                  <SelectItem value="convertido">Convertido</SelectItem>
+                  <SelectItem value="cancelado">Cancelado</SelectItem>
+                  <SelectItem value="expirado">Expirado</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="filtro-regime">Regime de Alimentação</Label>
+              <Select
+                value={regimeFiltro || 'all'}
+                onValueChange={v =>
+                  setParam('regime_alimentacao_id', v === 'all' ? '' : v)
+                }
+              >
+                <SelectTrigger id="filtro-regime" className="h-9 text-xs">
+                  <SelectValue placeholder="Todos os regimes" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos os regimes</SelectItem>
+                  {regimes.map(r => (
+                    <SelectItem key={r.id} value={r.id}>
+                      {r.titulo}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {activeFiltersCount > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                data-testid="clear-more-filters"
+                className="h-8 w-full text-xs text-muted-foreground hover:text-foreground"
+                onClick={() => {
+                  setParams({ status: '', regime_alimentacao_id: '' })
+                }}
+              >
+                Limpar filtros
+                <X className="ml-1.5 h-3.5 w-3.5" />
+              </Button>
+            )}
+          </PopoverContent>
+        </Popover>
+      }
     >
       <PagedDataTable
         columns={columns}
         queryKey={[
           'orcamentos',
-          { pagina, limite, busca, check_in_de, check_in_ate },
+          {
+            pagina,
+            limite,
+            busca,
+            status: statusFiltro,
+            regime_alimentacao_id: regimeFiltro,
+            check_in_de,
+            check_in_ate,
+          },
         ]}
         queryFn={() =>
           orcamentosService.list({
             pagina,
             limite,
             busca: busca || undefined,
+            status: statusFiltro,
+            regime_alimentacao_id: regimeFiltro,
             check_in_de,
             check_in_ate,
           })
