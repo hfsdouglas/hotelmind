@@ -1,3 +1,8 @@
+import type {
+  DailyDiscountInput,
+  DiscountType,
+  GeneralDiscountInput,
+} from './discount.js'
 import type { PaginacaoMeta } from './grupos.js'
 import type { HotelTemaPublico } from './hotel_configuracao.js'
 import type { CreateLeadPayload } from './leads.js'
@@ -8,6 +13,9 @@ export interface NoiteCalculadaOrcamento {
   tarifario_id: string
   tarifario_nome: string
   valor_diaria: string
+  gross_value?: string
+  discount_percentage?: number
+  net_value?: string
 }
 
 export type OrcamentoStatus = 'pendente' | 'aprovado' | 'cancelado' | 'expirado'
@@ -30,6 +38,11 @@ export interface Orcamento {
   quantidade_criancas: number
   quantidade_pets: number
   valor_total: string
+  gross_total: string
+  discount_type: DiscountType | null
+  discount_value: number | null
+  discount_total: string
+  discount_authorized_by_id: string | null
   detalhamento_noites: NoiteCalculadaOrcamento[]
   token_publico: string
   status: OrcamentoStatus
@@ -106,6 +119,9 @@ export interface CreateOrcamentoPayload {
   quantidade_pets?: number
   observacoes?: string
   cupom_desconto?: string | null
+  general_discount?: GeneralDiscountInput | null
+  daily_discounts?: DailyDiscountInput[]
+  discount_authorization_token?: string | null
   lead_id?: string
   lead?: CreateLeadPayload
 }
@@ -121,6 +137,9 @@ export interface UpdateOrcamentoPayload {
   quantidade_pets?: number
   observacoes?: string
   cupom_desconto?: string | null
+  general_discount?: GeneralDiscountInput | null
+  daily_discounts?: DailyDiscountInput[]
+  discount_authorization_token?: string | null
   status?: OrcamentoStatus
   lead?: {
     nome?: string

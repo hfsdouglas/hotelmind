@@ -8,6 +8,9 @@ export interface AuthUser {
   grupos_ids?: string | null
   /** Display role (names of the user's groups); absent when unknown. */
   funcao?: string | null
+  master: boolean
+  unlimited_discount: boolean
+  discount_limit: number
 }
 
 export interface AuthHotel {
