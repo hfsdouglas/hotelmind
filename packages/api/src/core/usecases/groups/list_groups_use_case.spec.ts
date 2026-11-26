@@ -57,3 +57,27 @@ describe('ListGroupsUseCase', () => {
     expect(result.data.find(g => g.grupo === 'Gerente')?.master).toBe('N')
   })
 })
+
+describe('ListGroupsUseCase - política de desconto (spec 042)', () => {
+  it('returns discount_limit and unlimited_discount_allowed of own hotel groups only', async () => {
+    const repo = new InMemoryGroupRepository()
+    const sut = new ListGroupsUseCase(repo)
+    await repo.create({
+      hotel_id: HOTEL_A,
+      grupo: 'Vendas',
+      discount_limit: 15,
+      unlimited_discount_allowed: true,
+    })
+    await repo.create({
+      hotel_id: HOTEL_B,
+      grupo: 'Vendas B',
+      discount_limit: 99,
+    })
+
+    const result = await sut.execute(HOTEL_A, { pagina: 1, limite: 50 })
+
+    expect(result.data).toHaveLength(1)
+    expect(result.data[0].discount_limit).toBe(15)
+    expect(result.data[0].unlimited_discount_allowed).toBe(true)
+  })
+})

@@ -239,3 +239,44 @@ describe('TarifarioPricingService & CalcularTarifaReservaUseCase (CA10 & RN06)',
     expect(resultado.noites[0].tarifario_id).toBe('t-min-3')
   })
 })
+
+describe('TarifarioPricingService.calcular_reserva - regression with discounts (spec 042)', () => {
+  it('keeps returning the gross value per night and valor_total, without discount fields', () => {
+    const service = new TarifarioPricingService()
+    const tarifa = make_tarifario({
+      id: 't-1',
+      datas: ['2027-03-01', '2027-03-02', '2027-03-03'],
+      valor_diaria: '200.00',
+    })
+
+    const result = service.calcular_reserva({
+      hotel_id: 'hotel-1',
+      categoria_quarto_id: 'cat-1',
+      check_in: '2027-03-01',
+      check_out: '2027-03-04',
+      tarifarios: [tarifa],
+    })
+
+    expect(result.valor_total).toBe('600.00')
+    expect(result.noites).toEqual([
+      {
+        data: '2027-03-01',
+        tarifario_id: 't-1',
+        tarifario_nome: 'Tarifa Padrão',
+        valor_diaria: '200.00',
+      },
+      {
+        data: '2027-03-02',
+        tarifario_id: 't-1',
+        tarifario_nome: 'Tarifa Padrão',
+        valor_diaria: '200.00',
+      },
+      {
+        data: '2027-03-03',
+        tarifario_id: 't-1',
+        tarifario_nome: 'Tarifa Padrão',
+        valor_diaria: '200.00',
+      },
+    ])
+  })
+})

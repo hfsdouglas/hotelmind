@@ -42,6 +42,29 @@ export async function seedHotel(client: DB = db): Promise<SeedHotelResult> {
     },
   })
 
+  await client.grupo.createMany({
+    data: [
+      {
+        hotel_id: hotel.id,
+        grupo: 'Recepção',
+        descricao: 'Atendimento com limite de desconto de 10%',
+        status: 'S',
+        master: 'N',
+        limite_desconto: 10,
+        permite_desconto_ilimitado: false,
+      },
+      {
+        hotel_id: hotel.id,
+        grupo: 'Comercial',
+        descricao: 'Pode conceder desconto ilimitado',
+        status: 'S',
+        master: 'N',
+        limite_desconto: 0,
+        permite_desconto_ilimitado: true,
+      },
+    ],
+  })
+
   const senha = await bcrypt.hash('senha123', 10)
 
   const user = await client.user.create({

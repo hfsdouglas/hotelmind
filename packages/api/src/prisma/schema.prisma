@@ -117,6 +117,8 @@ model Grupo {
   descricao  String?     @db.Text
   status     String      @default("S") @db.Char(1)
   master     String      @default("N") @db.Char(1)
+  limite_desconto            Decimal     @default(0) @db.Decimal(5, 2)
+  permite_desconto_ilimitado Boolean     @default(false)
   rotas      GrupoRota[]
 
   @@unique([hotel_id, grupo])
@@ -341,6 +343,11 @@ model Orcamento {
   status                String            @default("pendente") @db.VarChar(20)
   observacoes           String?           @db.Text
   cupom_desconto        String?           @db.VarChar(50)
+  valor_bruto_total     String            @default("0.00") @db.VarChar(20)
+  desconto_tipo         String?           @db.VarChar(10)
+  desconto_valor        Decimal?          @db.Decimal(12, 2)
+  valor_desconto_total  String            @default("0.00") @db.VarChar(20)
+  desconto_autorizado_por_id String?
   created_at            DateTime          @default(now())
   updated_at            DateTime          @updatedAt
 
@@ -468,6 +475,12 @@ model Reserva {
   fnrh_enviada_em       DateTime?
   observacoes           String?            @db.Text
   orcamento_id          String?            @unique
+  valor_bruto_total     Decimal            @default(0) @db.Decimal(12, 2)
+  desconto_tipo         String?            @db.VarChar(10)
+  desconto_valor        Decimal?           @db.Decimal(12, 2)
+  valor_desconto_total  Decimal            @default(0) @db.Decimal(12, 2)
+  cupom_desconto        String?            @db.VarChar(50)
+  desconto_autorizado_por_id String?
   created_at            DateTime           @default(now())
   updated_at            DateTime           @updatedAt
 

@@ -31,3 +31,18 @@ describe('DeleteGroupUseCase', () => {
     await expect(sut.execute(g.id, 'h1')).rejects.toThrow(GrupoLinkedUsersError)
   })
 })
+
+describe('DeleteGroupUseCase - regression with discount policy (spec 042)', () => {
+  it('still throws GrupoLinkedUsersError for a group with discount policy and linked users', async () => {
+    const repo = new InMemoryGroupRepository()
+    const sut = new DeleteGroupUseCase(repo)
+    const g = await repo.create({
+      hotel_id: 'h1',
+      grupo: 'Vendas',
+      discount_limit: 10,
+      unlimited_discount_allowed: true,
+    })
+    repo.setLinkedUsers(g.id, true)
+    await expect(sut.execute(g.id, 'h1')).rejects.toThrow(GrupoLinkedUsersError)
+  })
+})

@@ -16,6 +16,8 @@ const group_item_schema = z.object({
   descricao: z.string().nullable(),
   status: z.string(),
   master: z.string(),
+  discount_limit: z.number(),
+  unlimited_discount_allowed: z.boolean(),
   created_at: z.date(),
   updated_at: z.date(),
 })

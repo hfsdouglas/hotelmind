@@ -1,12 +1,14 @@
 import type {
+  DiscountType,
   HotelTemaPublico,
   NoiteCalculadaOrcamento,
   OrcamentoStatus,
 } from '@hotelmind/contracts'
 import {
-  is_valid_iso_date,
-  normalize_valor_diaria,
-} from '@/core/entities/tarifario'
+  normalize_discount_value,
+  resolve_discount_totals,
+} from '@/core/entities/discount_totals'
+import { is_valid_iso_date } from '@/core/entities/tarifario'
 import { OrcamentoValidationError } from '@/core/errors/orcamento_errors'
 
 const STATUS_CONVERSIVEIS: OrcamentoStatus[] = ['pendente', 'aprovado']
@@ -24,6 +26,11 @@ export interface OrcamentoProps {
   quantidade_criancas: number
   quantidade_pets: number
   valor_total: string
+  gross_total?: string | null
+  discount_type?: DiscountType | null
+  discount_value?: number | string | { toString(): string } | null
+  discount_total?: string | null
+  discount_authorized_by_id?: string | null
   detalhamento_noites: NoiteCalculadaOrcamento[]
   token_publico: string
   status: OrcamentoStatus
@@ -86,6 +93,11 @@ export class Orcamento {
   readonly quantidade_criancas: number
   readonly quantidade_pets: number
   readonly valor_total: string
+  readonly gross_total: string
+  readonly discount_type: DiscountType | null
+  readonly discount_value: number | null
+  readonly discount_total: string
+  readonly discount_authorized_by_id: string | null
   readonly detalhamento_noites: NoiteCalculadaOrcamento[]
   readonly token_publico: string
   readonly status: OrcamentoStatus
@@ -144,6 +156,16 @@ export class Orcamento {
       )
     }
 
+    const totals = resolve_discount_totals(
+      {
+        valor_total: props.valor_total,
+        gross_total: props.gross_total,
+        discount_total: props.discount_total,
+        nights: props.detalhamento_noites ?? [],
+      },
+      message => new OrcamentoValidationError(message)
+    )
+
     this.id = props.id
     this.hotel_id = props.hotel_id
     this.lead_id = props.lead_id
@@ -155,7 +177,12 @@ export class Orcamento {
     this.quantidade_adultos = props.quantidade_adultos
     this.quantidade_criancas = props.quantidade_criancas ?? 0
     this.quantidade_pets = props.quantidade_pets ?? 0
-    this.valor_total = normalize_valor_diaria(props.valor_total)
+    this.valor_total = totals.valor_total
+    this.gross_total = totals.gross_total
+    this.discount_total = totals.discount_total
+    this.discount_type = props.discount_type ?? null
+    this.discount_value = normalize_discount_value(props.discount_value)
+    this.discount_authorized_by_id = props.discount_authorized_by_id ?? null
     this.detalhamento_noites = props.detalhamento_noites
     this.token_publico = props.token_publico
     this.status = props.status

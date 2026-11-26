@@ -9,6 +9,16 @@ import type {
 import type { PaginatedResult } from '@/core/repositories/pagination'
 import type { DB } from '@/lib/prisma'
 
+// biome-ignore lint/suspicious/noExplicitAny: Prisma row mapping
+function map_group_row(row: any): Grupo {
+  const { limite_desconto, permite_desconto_ilimitado, ...rest } = row
+  return new Grupo({
+    ...rest,
+    discount_limit: limite_desconto,
+    unlimited_discount_allowed: permite_desconto_ilimitado,
+  })
+}
+
 export class PostgresGroupRepository implements IGroupRepository {
   constructor(private readonly db: DB) {}
 
@@ -44,7 +54,7 @@ export class PostgresGroupRepository implements IGroupRepository {
     ])
 
     return {
-      data: rows.map(r => new Grupo(r)),
+      data: rows.map(map_group_row),
       meta: {
         pagina,
         limite,
@@ -62,16 +72,23 @@ export class PostgresGroupRepository implements IGroupRepository {
         descricao: data.descricao ?? null,
         status: data.status ?? 'S',
         master: data.master ?? 'N',
+        limite_desconto: data.discount_limit ?? 0,
+        permite_desconto_ilimitado: data.unlimited_discount_allowed ?? false,
       },
     })
-    return new Grupo(row)
+    return map_group_row(row)
   }
 
   async findById(id: string, hotelId: string): Promise<Grupo | null> {
     const row = await this.db.grupo.findFirst({
       where: { id, hotel_id: hotelId },
     })
-    return row ? new Grupo(row) : null
+    return row ? map_group_row(row) : null
+  }
+
+  async listAll(hotelId: string): Promise<Grupo[]> {
+    const rows = await this.db.grupo.findMany({ where: { hotel_id: hotelId } })
+    return rows.map(map_group_row)
   }
 
   async update(
@@ -86,9 +103,15 @@ export class PostgresGroupRepository implements IGroupRepository {
         ...(data.descricao !== undefined && { descricao: data.descricao }),
         ...(data.status !== undefined && { status: data.status }),
         ...(data.master !== undefined && { master: data.master }),
+        ...(data.discount_limit !== undefined && {
+          limite_desconto: data.discount_limit,
+        }),
+        ...(data.unlimited_discount_allowed !== undefined && {
+          permite_desconto_ilimitado: data.unlimited_discount_allowed,
+        }),
       },
     })
-    return new Grupo({ ...row, hotel_id: hotelId })
+    return map_group_row({ ...row, hotel_id: hotelId })
   }
 
   async delete(id: string, _hotelId: string): Promise<void> {

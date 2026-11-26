@@ -15,6 +15,8 @@ export interface CreateGroupData {
   descricao?: string | null
   status?: string
   master?: string
+  discount_limit?: number
+  unlimited_discount_allowed?: boolean
 }
 
 export interface UpdateGroupData {
@@ -22,6 +24,8 @@ export interface UpdateGroupData {
   descricao?: string | null
   status?: string
   master?: string
+  discount_limit?: number
+  unlimited_discount_allowed?: boolean
 }
 
 export interface IGroupRepository {
@@ -31,6 +35,7 @@ export interface IGroupRepository {
   ): Promise<PaginatedResult<Grupo>>
   create(data: CreateGroupData): Promise<Grupo>
   findById(id: string, hotelId: string): Promise<Grupo | null>
+  listAll(hotelId: string): Promise<Grupo[]>
   update(id: string, hotelId: string, data: UpdateGroupData): Promise<Grupo>
   delete(id: string, hotelId: string): Promise<void>
   hasLinkedUsers(id: string, hotelId: string): Promise<boolean>

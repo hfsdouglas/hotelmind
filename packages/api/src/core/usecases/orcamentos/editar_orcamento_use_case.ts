@@ -1,7 +1,11 @@
 import type {
+  DailyDiscountInput,
+  DiscountType,
+  GeneralDiscountInput,
   NoiteCalculadaOrcamento,
   OrcamentoStatus,
 } from '@hotelmind/contracts'
+import { build_daily_rates } from '@/core/entities/daily_rates_with_discount'
 import type { Orcamento } from '@/core/entities/orcamento'
 import { CategoriaQuartoNotFoundError } from '@/core/errors/categoria_quarto_errors'
 import {
@@ -17,11 +21,16 @@ import type { IOrcamentoRepository } from '@/core/repositories/orcamentos/orcame
 import type { IParceiroComercialRepository } from '@/core/repositories/parceiros_comerciais/parceiro_comercial_repository'
 import type { IRegimeAlimentacaoRepository } from '@/core/repositories/regimes_alimentacao/regime_alimentacao.repository'
 import type { ITarifarioRepository } from '@/core/repositories/tarifarios/tarifario.repository'
+import {
+  type DiscountDeps,
+  DiscountRequestService,
+} from '@/core/services/discount_request_service'
 import { TarifarioPricingService } from '@/core/services/tarifario_pricing_service'
 
 export interface EditarOrcamentoInput {
   id: string
   hotel_id: string
+  user_id?: string | null
   regime_alimentacao_id?: string
   categoria_quarto_id?: string
   parceiro_id?: string | null
@@ -32,6 +41,9 @@ export interface EditarOrcamentoInput {
   quantidade_pets?: number
   observacoes?: string | null
   cupom_desconto?: string | null
+  general_discount?: GeneralDiscountInput | null
+  daily_discounts?: DailyDiscountInput[]
+  discount_authorization_token?: string | null
   status?: OrcamentoStatus
   lead?: {
     nome?: string
@@ -48,8 +60,13 @@ export class EditarOrcamentoUseCase {
     private readonly tarifarios: ITarifarioRepository,
     private readonly leads?: ILeadRepository,
     private readonly parceiros?: IParceiroComercialRepository,
-    private readonly pricing_service: TarifarioPricingService = new TarifarioPricingService()
-  ) {}
+    private readonly pricing_service: TarifarioPricingService = new TarifarioPricingService(),
+    discounts?: DiscountDeps
+  ) {
+    this.discount_request = new DiscountRequestService(discounts)
+  }
+
+  private readonly discount_request: DiscountRequestService
 
   async execute(input: EditarOrcamentoInput): Promise<Orcamento> {
     const existing = await this.orcamentos.find_by_id(input.id, input.hotel_id)
@@ -61,6 +78,11 @@ export class EditarOrcamentoUseCase {
         'Orçamentos convertidos em reserva não podem ser alterados.'
       )
     }
+
+    await this.discount_request.validate_pets(
+      input.hotel_id,
+      input.quantidade_pets
+    )
 
     const check_in = input.check_in ?? existing.check_in
     const check_out = input.check_out ?? existing.check_out
@@ -94,57 +116,102 @@ export class EditarOrcamentoUseCase {
       input.regime_alimentacao_id !== undefined ||
       input.categoria_quarto_id !== undefined ||
       input.parceiro_id !== undefined
+    const discounts_provided =
+      input.general_discount !== undefined ||
+      input.daily_discounts !== undefined
 
     let valor_total = existing.valor_total
+    let gross_total = existing.gross_total
+    let discount_total = existing.discount_total
+    let discount_type: DiscountType | null = existing.discount_type
+    let discount_value: number | null = existing.discount_value
+    let discount_authorized_by_id: string | null =
+      existing.discount_authorized_by_id
     let detalhamento_noites = existing.detalhamento_noites
 
-    if (needs_recalc) {
+    if (needs_recalc || discounts_provided) {
       if (check_in >= check_out) {
         throw new OrcamentoValidationError(
           'A data de check-out deve ser posterior à data de check-in.'
         )
       }
 
-      const regime = await this.regimes_alimentacao.find_by_id(
-        regime_id,
-        input.hotel_id
-      )
-      if (!regime) throw new RegimeAlimentacaoNotFoundError()
-      if (!regime.ativo)
-        throw new OrcamentoValidationError(
-          'O regime de alimentação selecionado está inativo.'
+      const reuse_nights =
+        !needs_recalc && existing.detalhamento_noites.length > 0
+
+      let gross_nights: {
+        data: string
+        tarifario_id: string
+        tarifario_nome: string
+        valor_diaria: string
+      }[]
+
+      if (reuse_nights) {
+        gross_nights = existing.detalhamento_noites.map(n => ({
+          data: n.data,
+          tarifario_id: n.tarifario_id,
+          tarifario_nome: n.tarifario_nome,
+          valor_diaria: n.gross_value ?? n.valor_diaria,
+        }))
+      } else {
+        const regime = await this.regimes_alimentacao.find_by_id(
+          regime_id,
+          input.hotel_id
+        )
+        if (!regime) throw new RegimeAlimentacaoNotFoundError()
+        if (!regime.ativo)
+          throw new OrcamentoValidationError(
+            'O regime de alimentação selecionado está inativo.'
+          )
+
+        const categoria = await this.categorias.find_by_id(
+          categoria_id,
+          input.hotel_id
+        )
+        if (!categoria) throw new CategoriaQuartoNotFoundError()
+        if (!categoria.is_ativa) throw new CategoriaQuartoInativaError()
+
+        const tarifarios_ativos = await this.tarifarios.find_active_for_range({
+          hotel_id: input.hotel_id,
+          categoria_quarto_id: categoria_id,
+          parceiro_id: final_parceiro_id,
+          data_inicio: check_in,
+          data_fim: check_out,
+        })
+
+        const tarifarios_do_regime = tarifarios_ativos.filter(
+          t => t.regime_alimentacao_id === regime_id
         )
 
-      const categoria = await this.categorias.find_by_id(
-        categoria_id,
-        input.hotel_id
-      )
-      if (!categoria) throw new CategoriaQuartoNotFoundError()
-      if (!categoria.is_ativa) throw new CategoriaQuartoInativaError()
+        gross_nights = this.pricing_service.calcular_reserva({
+          hotel_id: input.hotel_id,
+          categoria_quarto_id: categoria_id,
+          parceiro_id: final_parceiro_id,
+          check_in,
+          check_out,
+          tarifarios: tarifarios_do_regime,
+        }).noites
+      }
 
-      const tarifarios_ativos = await this.tarifarios.find_active_for_range({
+      const discount = await this.discount_request.apply({
         hotel_id: input.hotel_id,
-        categoria_quarto_id: categoria_id,
-        parceiro_id: final_parceiro_id,
-        data_inicio: check_in,
-        data_fim: check_out,
+        user_id: input.user_id,
+        nights: gross_nights,
+        daily_discounts: input.daily_discounts,
+        general_discount: input.general_discount,
+        discount_authorization_token: input.discount_authorization_token,
       })
 
-      const tarifarios_do_regime = tarifarios_ativos.filter(
-        t => t.regime_alimentacao_id === regime_id
-      )
-
-      const calculo = this.pricing_service.calcular_reserva({
-        hotel_id: input.hotel_id,
-        categoria_quarto_id: categoria_id,
-        parceiro_id: final_parceiro_id,
-        check_in,
-        check_out,
-        tarifarios: tarifarios_do_regime,
-      })
-
-      valor_total = calculo.valor_total
-      detalhamento_noites = calculo.noites as NoiteCalculadaOrcamento[]
+      valor_total = discount.calculation.valor_total
+      gross_total = discount.calculation.gross_total
+      discount_total = discount.calculation.discount_total
+      discount_type = discount.discount_type
+      discount_value = discount.discount_value
+      discount_authorized_by_id = discount.discount_authorized_by_id
+      detalhamento_noites = build_daily_rates(
+        gross_nights,
+        discount.calculation
+      ) as NoiteCalculadaOrcamento[]
     }
 
     if (input.lead && this.leads && existing.lead_id) {
@@ -170,6 +237,11 @@ export class EditarOrcamentoUseCase {
       quantidade_criancas: input.quantidade_criancas,
       quantidade_pets: input.quantidade_pets,
       valor_total,
+      gross_total,
+      discount_type,
+      discount_value,
+      discount_total,
+      discount_authorized_by_id,
       detalhamento_noites,
       status: input.status,
       observacoes: input.observacoes,

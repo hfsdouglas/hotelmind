@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import type {
+  DailyDiscountInput,
+  GeneralDiscountInput,
   NoiteCalculadaOrcamento,
   OrcamentoStatus,
 } from '@hotelmind/contracts'
+import { build_daily_rates } from '@/core/entities/daily_rates_with_discount'
 import type { Orcamento } from '@/core/entities/orcamento'
 import { CategoriaQuartoNotFoundError } from '@/core/errors/categoria_quarto_errors'
 import { LeadNotFoundError } from '@/core/errors/lead_errors'
@@ -15,11 +18,16 @@ import type { IOrcamentoRepository } from '@/core/repositories/orcamentos/orcame
 import type { IParceiroComercialRepository } from '@/core/repositories/parceiros_comerciais/parceiro_comercial_repository'
 import type { IRegimeAlimentacaoRepository } from '@/core/repositories/regimes_alimentacao/regime_alimentacao.repository'
 import type { ITarifarioRepository } from '@/core/repositories/tarifarios/tarifario.repository'
+import {
+  type DiscountDeps,
+  DiscountRequestService,
+} from '@/core/services/discount_request_service'
 import { TarifarioPricingService } from '@/core/services/tarifario_pricing_service'
 import { CriarLeadUseCase } from '@/core/usecases/leads/criar_lead_use_case'
 
 export interface CriarOrcamentoInput {
   hotel_id: string
+  user_id?: string | null
   regime_alimentacao_id: string
   categoria_quarto_id: string
   parceiro_id?: string | null
@@ -30,6 +38,9 @@ export interface CriarOrcamentoInput {
   quantidade_pets?: number
   observacoes?: string | null
   cupom_desconto?: string | null
+  general_discount?: GeneralDiscountInput | null
+  daily_discounts?: DailyDiscountInput[]
+  discount_authorization_token?: string | null
   lead_id?: string
   lead?: {
     nome: string
@@ -49,10 +60,20 @@ export class CriarOrcamentoUseCase {
     private readonly pricing_service: TarifarioPricingService = new TarifarioPricingService(),
     private readonly criar_lead_use_case: CriarLeadUseCase = new CriarLeadUseCase(
       leads
-    )
-  ) {}
+    ),
+    discounts?: DiscountDeps
+  ) {
+    this.discount_request = new DiscountRequestService(discounts)
+  }
+
+  private readonly discount_request: DiscountRequestService
 
   async execute(input: CriarOrcamentoInput): Promise<Orcamento> {
+    await this.discount_request.validate_pets(
+      input.hotel_id,
+      input.quantidade_pets
+    )
+
     // 1. Validar ou criar lead
     let lead_id = input.lead_id
     if (input.lead) {
@@ -91,7 +112,19 @@ export class CriarOrcamentoUseCase {
       }
     }
 
-    // 3. Validar regime de alimentação
+    // 3. Validar categoria de acomodação
+    const categoria = await this.categorias.find_by_id(
+      input.categoria_quarto_id,
+      input.hotel_id
+    )
+    if (!categoria) {
+      throw new CategoriaQuartoNotFoundError()
+    }
+    if (!categoria.is_ativa) {
+      throw new CategoriaQuartoInativaError()
+    }
+
+    // 4. Validar regime de alimentação
     const regime = await this.regimes_alimentacao.find_by_id(
       input.regime_alimentacao_id,
       input.hotel_id
@@ -103,18 +136,6 @@ export class CriarOrcamentoUseCase {
       throw new OrcamentoValidationError(
         'O regime de alimentação selecionado está inativo.'
       )
-    }
-
-    // 4. Validar categoria de acomodação
-    const categoria = await this.categorias.find_by_id(
-      input.categoria_quarto_id,
-      input.hotel_id
-    )
-    if (!categoria) {
-      throw new CategoriaQuartoNotFoundError()
-    }
-    if (!categoria.is_ativa) {
-      throw new CategoriaQuartoInativaError()
     }
 
     // 5. Calcular tarifas sem checar disponibilidade de quartos físicos
@@ -139,6 +160,15 @@ export class CriarOrcamentoUseCase {
       tarifarios: tarifarios_do_regime,
     })
 
+    const discount = await this.discount_request.apply({
+      hotel_id: input.hotel_id,
+      user_id: input.user_id,
+      nights: calculo.noites,
+      daily_discounts: input.daily_discounts,
+      general_discount: input.general_discount,
+      discount_authorization_token: input.discount_authorization_token,
+    })
+
     const token_publico = randomUUID().replace(/-/g, '')
 
     return this.orcamentos.create({
@@ -152,8 +182,16 @@ export class CriarOrcamentoUseCase {
       quantidade_adultos: input.quantidade_adultos,
       quantidade_criancas: input.quantidade_criancas ?? 0,
       quantidade_pets: input.quantidade_pets ?? 0,
-      valor_total: calculo.valor_total,
-      detalhamento_noites: calculo.noites as NoiteCalculadaOrcamento[],
+      valor_total: discount.calculation.valor_total,
+      gross_total: discount.calculation.gross_total,
+      discount_type: discount.discount_type,
+      discount_value: discount.discount_value,
+      discount_total: discount.calculation.discount_total,
+      discount_authorized_by_id: discount.discount_authorized_by_id,
+      detalhamento_noites: build_daily_rates(
+        calculo.noites,
+        discount.calculation
+      ) as NoiteCalculadaOrcamento[],
       token_publico,
       status: 'pendente' as OrcamentoStatus,
       observacoes: input.observacoes,

@@ -111,6 +111,11 @@ export class PostgresUserRepository implements IUserRepository {
     return row ? toUser(row) : null
   }
 
+  async listAll(hotelId: string): Promise<User[]> {
+    const rows = await this.db.user.findMany({ where: { hotel_id: hotelId } })
+    return rows.map(toUser)
+  }
+
   async findByEmail(email: string): Promise<User | null> {
     const row = await this.db.user.findUnique({ where: { email } })
     return row ? toUser(row) : null

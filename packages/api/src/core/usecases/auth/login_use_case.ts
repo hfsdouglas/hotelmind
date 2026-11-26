@@ -1,3 +1,4 @@
+import type { DiscountPolicy } from '@hotelmind/contracts'
 import type { Hotel } from '@/core/entities/hotel'
 import type { Rota } from '@/core/entities/rota'
 import type { User } from '@/core/entities/user'
@@ -10,6 +11,7 @@ import type { IHotelRepository } from '@/core/repositories/hotels/hotel.reposito
 import type { IRouteRepository } from '@/core/repositories/routes/route.repository'
 import type { IUserRepository } from '@/core/repositories/users/user.repository'
 import type { IPasswordHasher } from '@/core/services/password_hasher'
+import type { ResolveDiscountPolicyUseCase } from '@/core/usecases/auth/resolve_discount_policy_use_case'
 
 interface LoginInput {
   email: string
@@ -20,6 +22,7 @@ interface LoginOutput {
   user: User
   hotel: Hotel
   rotas: Rota[]
+  policy: DiscountPolicy
 }
 
 export class LoginUseCase {
@@ -27,7 +30,8 @@ export class LoginUseCase {
     private readonly user_repository: IUserRepository,
     private readonly hotel_repository: IHotelRepository,
     private readonly password_hasher: IPasswordHasher,
-    private readonly route_repository?: IRouteRepository
+    private readonly route_repository?: IRouteRepository,
+    private readonly resolve_policy?: ResolveDiscountPolicyUseCase
   ) {}
 
   async execute({ email, password }: LoginInput): Promise<LoginOutput> {
@@ -61,6 +65,13 @@ export class LoginUseCase {
         ? await this.route_repository.findByUsuario(hotel.id, grupo_ids)
         : []
 
-    return { user, hotel, rotas }
+    const policy = this.resolve_policy
+      ? await this.resolve_policy.execute({
+          hotel_id: hotel.id,
+          user_id: user.id,
+        })
+      : { master: false, unlimited_discount: false, discount_limit: 0 }
+
+    return { user, hotel, rotas, policy }
   }
 }

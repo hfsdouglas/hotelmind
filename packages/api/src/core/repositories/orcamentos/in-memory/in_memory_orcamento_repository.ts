@@ -27,6 +27,11 @@ export class InMemoryOrcamentoRepository implements IOrcamentoRepository {
       quantidade_criancas: data.quantidade_criancas ?? 0,
       quantidade_pets: data.quantidade_pets ?? 0,
       valor_total: data.valor_total,
+      gross_total: data.gross_total,
+      discount_type: data.discount_type,
+      discount_value: data.discount_value,
+      discount_total: data.discount_total,
+      discount_authorized_by_id: data.discount_authorized_by_id,
       detalhamento_noites: data.detalhamento_noites,
       token_publico: data.token_publico,
       status: data.status ?? 'pendente',
@@ -66,6 +71,24 @@ export class InMemoryOrcamentoRepository implements IOrcamentoRepository {
         data.quantidade_criancas ?? current.quantidade_criancas,
       quantidade_pets: data.quantidade_pets ?? current.quantidade_pets,
       valor_total: data.valor_total ?? current.valor_total,
+      gross_total:
+        data.gross_total ??
+        (data.valor_total !== undefined ? undefined : current.gross_total),
+      discount_type:
+        data.discount_type !== undefined
+          ? data.discount_type
+          : current.discount_type,
+      discount_value:
+        data.discount_value !== undefined
+          ? data.discount_value
+          : current.discount_value,
+      discount_total:
+        data.discount_total ??
+        (data.valor_total !== undefined ? undefined : current.discount_total),
+      discount_authorized_by_id:
+        data.discount_authorized_by_id !== undefined
+          ? data.discount_authorized_by_id
+          : current.discount_authorized_by_id,
       detalhamento_noites:
         data.detalhamento_noites ?? current.detalhamento_noites,
       token_publico: current.token_publico,
