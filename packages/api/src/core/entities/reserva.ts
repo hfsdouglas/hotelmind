@@ -1,9 +1,14 @@
-import type { DiariaReserva, ReservaStatus } from '@hotelmind/contracts'
-import type { ReservaHospede } from '@/core/entities/reserva_hospede'
+import type {
+  DiariaReserva,
+  DiscountType,
+  ReservaStatus,
+} from '@hotelmind/contracts'
 import {
-  is_valid_iso_date,
-  normalize_valor_diaria,
-} from '@/core/entities/tarifario'
+  normalize_discount_value,
+  resolve_discount_totals,
+} from '@/core/entities/discount_totals'
+import type { ReservaHospede } from '@/core/entities/reserva_hospede'
+import { is_valid_iso_date } from '@/core/entities/tarifario'
 import { ReservaValidationError } from '@/core/errors/reserva_errors'
 
 export interface ReservaProps {
@@ -22,6 +27,12 @@ export interface ReservaProps {
   quantidade_adultos: number
   quantidade_criancas?: number
   valor_total: string
+  gross_total?: string | null
+  discount_type?: DiscountType | null
+  discount_value?: number | string | { toString(): string } | null
+  discount_total?: string | null
+  coupon_code?: string | null
+  discount_authorized_by_id?: string | null
   detalhamento_diarias: DiariaReserva[]
   status: ReservaStatus
   token_fnrh: string
@@ -68,6 +79,12 @@ export class Reserva {
   readonly quantidade_adultos: number
   readonly quantidade_criancas: number
   readonly valor_total: string
+  readonly gross_total: string
+  readonly discount_type: DiscountType | null
+  readonly discount_value: number | null
+  readonly discount_total: string
+  readonly coupon_code: string | null
+  readonly discount_authorized_by_id: string | null
   readonly detalhamento_diarias: DiariaReserva[]
   readonly status: ReservaStatus
   readonly token_fnrh: string
@@ -137,6 +154,16 @@ export class Reserva {
       )
     }
 
+    const totals = resolve_discount_totals(
+      {
+        valor_total: props.valor_total,
+        gross_total: props.gross_total,
+        discount_total: props.discount_total,
+        nights: props.detalhamento_diarias ?? [],
+      },
+      message => new ReservaValidationError(message)
+    )
+
     this.id = props.id
     this.hotel_id = props.hotel_id
     this.codigo = props.codigo
@@ -152,7 +179,13 @@ export class Reserva {
     this.check_out = props.check_out
     this.quantidade_adultos = props.quantidade_adultos
     this.quantidade_criancas = criancas
-    this.valor_total = normalize_valor_diaria(props.valor_total)
+    this.valor_total = totals.valor_total
+    this.gross_total = totals.gross_total
+    this.discount_total = totals.discount_total
+    this.discount_type = props.discount_type ?? null
+    this.discount_value = normalize_discount_value(props.discount_value)
+    this.coupon_code = props.coupon_code?.trim() || null
+    this.discount_authorized_by_id = props.discount_authorized_by_id ?? null
     this.detalhamento_diarias = props.detalhamento_diarias || []
     this.status = props.status
     this.token_fnrh = props.token_fnrh

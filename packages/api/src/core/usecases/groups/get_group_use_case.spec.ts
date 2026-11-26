@@ -47,3 +47,32 @@ describe('GetGroupUseCase', () => {
     expect(result.master).toBe('S')
   })
 })
+
+describe('GetGroupUseCase - política de desconto (spec 042)', () => {
+  it('returns the stored discount_limit and unlimited_discount_allowed', async () => {
+    const repo = new InMemoryGroupRepository()
+    const sut = new GetGroupUseCase(repo)
+    const group = await repo.create({
+      hotel_id: HOTEL_ID,
+      grupo: 'G1',
+      discount_limit: 12.5,
+      unlimited_discount_allowed: true,
+    })
+    const result = await sut.execute(group.id, HOTEL_ID)
+    expect(result.discount_limit).toBe(12.5)
+    expect(result.unlimited_discount_allowed).toBe(true)
+  })
+
+  it('does not return the group of another hotel', async () => {
+    const repo = new InMemoryGroupRepository()
+    const sut = new GetGroupUseCase(repo)
+    const group = await repo.create({
+      hotel_id: 'hotel-b',
+      grupo: 'B1',
+      discount_limit: 50,
+    })
+    await expect(sut.execute(group.id, HOTEL_ID)).rejects.toThrow(
+      GrupoNotFoundError
+    )
+  })
+})

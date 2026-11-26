@@ -1,4 +1,9 @@
 import { z } from 'zod'
+import {
+  daily_rate_response_schema,
+  discount_body_fields,
+  discount_totals_response_fields,
+} from '@/schemas/discount/discount_schema'
 import { create_lead_body_schema } from '@/schemas/leads/leads_schema'
 import { quarto_disponivel_schema } from '@/schemas/reservas/reservas_schema'
 
@@ -64,6 +69,7 @@ export const create_orcamento_body_schema = z.object({
   quantidade_pets: z.coerce.number().int().min(0).default(0),
   observacoes: z.string().trim().max(2000).nullable().optional(),
   cupom_desconto: z.string().trim().max(50).nullable().optional(),
+  ...discount_body_fields,
   lead_id: z.string().uuid().optional(),
   lead: create_lead_body_schema.optional(),
 })
@@ -85,6 +91,7 @@ export const update_orcamento_body_schema = z.object({
   quantidade_pets: z.coerce.number().int().min(0).optional(),
   observacoes: z.string().trim().max(2000).nullable().optional(),
   cupom_desconto: z.string().trim().max(50).nullable().optional(),
+  ...discount_body_fields,
   // 'aprovado' só é alcançado pela conversão em reserva.
   status: z.enum(['pendente', 'cancelado', 'expirado']).optional(),
   lead: z
@@ -116,7 +123,8 @@ export const orcamento_response_schema = z.object({
   quantidade_criancas: z.number(),
   quantidade_pets: z.number(),
   valor_total: z.string(),
-  detalhamento_noites: z.array(noite_calculada_schema),
+  ...discount_totals_response_fields,
+  detalhamento_noites: z.array(daily_rate_response_schema),
   token_publico: z.string(),
   status: z.string(),
   observacoes: z.string().nullable().optional(),

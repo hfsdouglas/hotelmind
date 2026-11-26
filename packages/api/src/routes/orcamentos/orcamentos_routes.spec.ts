@@ -9,12 +9,16 @@ import {
 } from 'fastify-type-provider-zod'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Orcamento } from '@/core/entities/orcamento'
+import { User } from '@/core/entities/user'
 import { InMemoryCategoriaQuartoRepository } from '@/core/repositories/categorias_quartos/in-memory/in_memory_categoria_quarto_repository'
+import { InMemoryGroupRepository } from '@/core/repositories/groups/in-memory/in_memory_group_repository'
+import { InMemoryHotelConfiguracaoRepository } from '@/core/repositories/hotels/in-memory/in_memory_hotel_configuracao_repository'
 import { InMemoryLeadRepository } from '@/core/repositories/leads/in-memory/in_memory_lead_repository'
 import { InMemoryOrcamentoRepository } from '@/core/repositories/orcamentos/in-memory/in_memory_orcamento_repository'
 import { InMemoryParceiroComercialRepository } from '@/core/repositories/parceiros_comerciais/in-memory/in_memory_parceiro_comercial_repository'
 import { InMemoryRegimeAlimentacaoRepository } from '@/core/repositories/regimes_alimentacao/in-memory/in_memory_regime_alimentacao_repository'
 import { InMemoryTarifarioRepository } from '@/core/repositories/tarifarios/in-memory/in_memory_tarifario_repository'
+import { InMemoryUserRepository } from '@/core/repositories/users/in-memory/in_memory_user_repository'
 import authPlugin from '@/plugins/auth_plugin'
 import { orcamentos_routes } from './orcamentos_routes'
 
@@ -27,6 +31,9 @@ let regimes_repo: InMemoryRegimeAlimentacaoRepository
 let categorias_repo: InMemoryCategoriaQuartoRepository
 let tarifarios_repo: InMemoryTarifarioRepository
 let parceiros_repo: InMemoryParceiroComercialRepository
+let config_repo: InMemoryHotelConfiguracaoRepository
+let group_repo: InMemoryGroupRepository
+let user_repo: InMemoryUserRepository
 
 vi.mock('@/lib/prisma', () => ({ db: {} }))
 
@@ -86,6 +93,36 @@ vi.mock(
     // biome-ignore lint/complexity/useArrowFunction: constructor function for new operator
     PostgresParceiroComercialRepository: vi.fn(function () {
       return parceiros_repo
+    }),
+  })
+)
+
+vi.mock(
+  '@/core/repositories/hotels/implementation/postgres_hotel_configuracao_repository',
+  () => ({
+    // biome-ignore lint/complexity/useArrowFunction: constructor function for new operator
+    PostgresHotelConfiguracaoRepository: vi.fn(function () {
+      return config_repo
+    }),
+  })
+)
+
+vi.mock(
+  '@/core/repositories/groups/implementation/postgres_group_repository',
+  () => ({
+    // biome-ignore lint/complexity/useArrowFunction: constructor function for new operator
+    PostgresGroupRepository: vi.fn(function () {
+      return group_repo
+    }),
+  })
+)
+
+vi.mock(
+  '@/core/repositories/users/implementation/postgres_user_repository',
+  () => ({
+    // biome-ignore lint/complexity/useArrowFunction: constructor function for new operator
+    PostgresUserRepository: vi.fn(function () {
+      return user_repo
     }),
   })
 )
@@ -610,5 +647,421 @@ describe('Orcamentos Routes', () => {
 
     expect(response.statusCode).toBe(400)
     expect(response.json().message).toContain('Não há tarifário ativo elegível')
+  })
+})
+
+/**
+ * Spec 042 - per-night discounts, per-group limit and master authorization.
+ * Authorization tokens are signed with `app.jwt` using the claims hotel_id,
+ * requester_id and master_id (see QA report: assumed token format).
+ */
+describe('Orcamentos Routes - descontos e limite (spec 042)', () => {
+  const OTHER_HOTEL = 'hotel-outro'
+  let app: FastifyInstance
+  let categoria_id: string
+  let regime_id: string
+  let common_id: string
+  let master_id: string
+  let unlimited_id: string
+
+  function token_de(user_id: string, hotel_id = HOTEL_ID) {
+    return app.jwt.sign(
+      {
+        sub: user_id,
+        user: {
+          hotelId: hotel_id,
+          nomecompleto: 'Usuário',
+          email: `${user_id}@teste.com`,
+        },
+      },
+      { expiresIn: '1h' }
+    )
+  }
+
+  function authorization_token(
+    claims: Partial<{
+      hotel_id: string
+      requester_id: string
+      master_id: string
+    }> = {}
+  ) {
+    return app.jwt.sign(
+      {
+        hotel_id: HOTEL_ID,
+        requester_id: common_id,
+        master_id,
+        ...claims,
+      },
+      { expiresIn: '5m' }
+    )
+  }
+
+  function seed_user(id: string, grupos_ids: string | null) {
+    user_repo.seed(
+      new User({
+        id,
+        hotel_id: HOTEL_ID,
+        nome_completo: id,
+        email: `${id}@teste.com`,
+        senha: 'hash',
+        nascimento: new Date('1990-01-01'),
+        genero: 'Masculino',
+        celular: '11999999999',
+        cpf: '00000000000',
+        grupos_ids,
+      })
+    )
+  }
+
+  beforeEach(async () => {
+    orcamentos_repo = new InMemoryOrcamentoRepository()
+    leads_repo = new InMemoryLeadRepository()
+    regimes_repo = new InMemoryRegimeAlimentacaoRepository()
+    categorias_repo = new InMemoryCategoriaQuartoRepository()
+    tarifarios_repo = new InMemoryTarifarioRepository()
+    parceiros_repo = new InMemoryParceiroComercialRepository()
+    config_repo = new InMemoryHotelConfiguracaoRepository()
+    group_repo = new InMemoryGroupRepository()
+    user_repo = new InMemoryUserRepository()
+    config_repo.seedHotel({ id: HOTEL_ID, aceita_pets: true })
+    config_repo.seedHotel({ id: OTHER_HOTEL, aceita_pets: true })
+
+    app = await build_app()
+
+    const cat = await categorias_repo.create({
+      hotel_id: HOTEL_ID,
+      nome: 'Suíte Standard',
+      status: 'S',
+    })
+    categoria_id = cat.id
+    tarifarios_repo.register_category(cat.id, cat.nome, 'S')
+    const regime = await regimes_repo.create({
+      hotel_id: HOTEL_ID,
+      titulo: 'Café da Manhã',
+      cor_pulseira: '#3B82F6',
+      ativo: true,
+    })
+    regime_id = regime.id
+    tarifarios_repo.register_regime_alimentacao(
+      regime.id,
+      regime.titulo,
+      regime.cor_pulseira
+    )
+    await tarifarios_repo.create({
+      hotel_id: HOTEL_ID,
+      categoria_quarto_id: cat.id,
+      regime_alimentacao_id: regime.id,
+      nome: 'Tarifa Café',
+      datas: ['2026-12-05', '2026-12-06', '2026-12-07'],
+      valor_diaria: '200.00',
+      ativo: true,
+    })
+
+    const g_limited = await group_repo.create({
+      hotel_id: HOTEL_ID,
+      grupo: 'Recepção',
+      discount_limit: 10,
+    })
+    const g_master = await group_repo.create({
+      hotel_id: HOTEL_ID,
+      grupo: 'Gerência',
+      master: 'S',
+    })
+    const g_unlimited = await group_repo.create({
+      hotel_id: HOTEL_ID,
+      grupo: 'Comercial',
+      unlimited_discount_allowed: true,
+    })
+    common_id = 'user-comum'
+    master_id = 'user-master'
+    unlimited_id = 'user-ilimitado'
+    seed_user(common_id, g_limited.id)
+    seed_user(master_id, g_master.id)
+    seed_user(unlimited_id, g_unlimited.id)
+  })
+
+  function post_quote(
+    extra: Record<string, unknown> = {},
+    user_id = master_id
+  ) {
+    return app.inject({
+      method: 'POST',
+      url: '/orcamentos',
+      cookies: { token: token_de(user_id) },
+      payload: {
+        regime_alimentacao_id: regime_id,
+        categoria_quarto_id: categoria_id,
+        check_in: '2026-12-05',
+        check_out: '2026-12-08', // 3 noites x 200,00 = 600,00
+        quantidade_adultos: 2,
+        lead: {
+          nome: 'Fernanda Lima',
+          telefone: '11977778888',
+          email: 'fernanda@exemplo.com',
+        },
+        ...extra,
+      },
+    })
+  }
+
+  describe('POST /orcamentos - payload e resposta', () => {
+    it('applies the per-night discount and returns bruto, desconto and liquido per night and the totals', async () => {
+      const res = await post_quote({
+        daily_discounts: [{ data: '2026-12-06', discount_percentage: 10 }],
+      })
+
+      expect(res.statusCode).toBe(201)
+      const body = res.json()
+      expect(body.gross_total).toBe('600.00')
+      expect(body.discount_total).toBe('20.00')
+      expect(body.valor_total).toBe('580.00')
+      expect(body.detalhamento_noites[1]).toMatchObject({
+        data: '2026-12-06',
+        gross_value: '200.00',
+        net_value: '180.00',
+      })
+      expect(Number(body.detalhamento_noites[1].discount_percentage)).toBe(10)
+    })
+
+    it('applies a general R$ discount and returns discount_type', async () => {
+      const res = await post_quote({
+        general_discount: { type: 'valor', value: 60 },
+      })
+
+      expect(res.statusCode).toBe(201)
+      expect(res.json().discount_type).toBe('valor')
+      expect(res.json().valor_total).toBe('540.00')
+    })
+
+    it.each([
+      [
+        'percentage above 100',
+        {
+          daily_discounts: [{ data: '2026-12-05', discount_percentage: 100.5 }],
+        },
+      ],
+      [
+        'negative percentage',
+        {
+          daily_discounts: [{ data: '2026-12-05', discount_percentage: -1 }],
+        },
+      ],
+      [
+        'percentage with 3 decimals',
+        {
+          daily_discounts: [
+            { data: '2026-12-05', discount_percentage: 10.123 },
+          ],
+        },
+      ],
+      [
+        'invalid general_discount.tipo',
+        { general_discount: { type: 'cupom', value: 10 } },
+      ],
+      [
+        'negative general_discount.valor',
+        { general_discount: { type: 'valor', value: -5 } },
+      ],
+    ])('returns 400 for %s and stores nothing', async (_label, extra) => {
+      const res = await post_quote(extra)
+
+      expect(res.statusCode).toBe(400)
+      expect(orcamentos_repo.items).toHaveLength(0)
+    })
+
+    it('returns 422 for a R$ discount greater than the gross total', async () => {
+      const res = await post_quote({
+        general_discount: { type: 'valor', value: 600.01 },
+      })
+
+      expect(res.statusCode).toBe(422)
+      expect(orcamentos_repo.items).toHaveLength(0)
+    })
+
+    it('returns 422 for a discount on a date outside the stay', async () => {
+      const res = await post_quote({
+        daily_discounts: [{ data: '2030-01-01', discount_percentage: 5 }],
+      })
+
+      expect(res.statusCode).toBe(422)
+    })
+
+    it('returns 422 for pets when the hotel does not accept pets', async () => {
+      config_repo.seedHotel({ id: HOTEL_ID, aceita_pets: false })
+
+      const res = await post_quote({ quantidade_pets: 1 })
+
+      expect(res.statusCode).toBe(422)
+      expect(orcamentos_repo.items).toHaveLength(0)
+    })
+
+    it('returns 401 without authentication', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/orcamentos',
+        payload: { general_discount: { type: 'percentual', value: 10 } },
+      })
+
+      expect(res.statusCode).toBe(401)
+    })
+  })
+
+  describe('POST /orcamentos - limite de desconto', () => {
+    it('returns 403 DISCOUNT_LIMIT_EXCEEDED above the limit without token and stores nothing', async () => {
+      const res = await post_quote(
+        { general_discount: { type: 'percentual', value: 25 } },
+        common_id
+      )
+
+      expect(res.statusCode).toBe(403)
+      expect(res.json().code).toBe('DISCOUNT_LIMIT_EXCEEDED')
+      expect(orcamentos_repo.items).toHaveLength(0)
+    })
+
+    it('returns 201 exactly at the limit without token', async () => {
+      const res = await post_quote(
+        { general_discount: { type: 'percentual', value: 10 } },
+        common_id
+      )
+
+      expect(res.statusCode).toBe(201)
+    })
+
+    it('returns 201 with a valid token and records the authorizing master', async () => {
+      const res = await post_quote(
+        {
+          general_discount: { type: 'percentual', value: 25 },
+          discount_authorization_token: authorization_token(),
+        },
+        common_id
+      )
+
+      expect(res.statusCode).toBe(201)
+      expect(res.json().discount_authorized_by_id).toBe(master_id)
+    })
+
+    it('returns 403 for a malformed token', async () => {
+      const res = await post_quote(
+        {
+          general_discount: { type: 'percentual', value: 25 },
+          discount_authorization_token: 'lixo',
+        },
+        common_id
+      )
+
+      expect(res.statusCode).toBe(403)
+    })
+
+    it('returns 403 for a token issued for another hotel (tenant isolation)', async () => {
+      const res = await post_quote(
+        {
+          general_discount: { type: 'percentual', value: 25 },
+          discount_authorization_token: authorization_token({
+            hotel_id: OTHER_HOTEL,
+          }),
+        },
+        common_id
+      )
+
+      expect(res.statusCode).toBe(403)
+    })
+
+    it('returns 403 for a token issued for another requester', async () => {
+      const res = await post_quote(
+        {
+          general_discount: { type: 'percentual', value: 25 },
+          discount_authorization_token: authorization_token({
+            requester_id: unlimited_id,
+          }),
+        },
+        common_id
+      )
+
+      expect(res.statusCode).toBe(403)
+    })
+
+    it.each([
+      'master',
+      'unlimited-permission',
+    ])('returns 201 for a %s user with a 90 percent discount and no token', async type => {
+      const user = type === 'master' ? master_id : unlimited_id
+      const res = await post_quote(
+        { general_discount: { type: 'percentual', value: 90 } },
+        user
+      )
+
+      expect(res.statusCode).toBe(201)
+      expect(res.json().valor_total).toBe('60.00')
+    })
+  })
+
+  describe('PUT /orcamentos/:id', () => {
+    async function create_quote_base() {
+      const res = await post_quote()
+      return res.json().id as string
+    }
+
+    it('applies a discount on edit and returns the recomputed totals', async () => {
+      const id = await create_quote_base()
+
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/orcamentos/${id}`,
+        cookies: { token: token_de(master_id) },
+        payload: { general_discount: { type: 'percentual', value: 10 } },
+      })
+
+      expect(res.statusCode).toBe(200)
+      expect(res.json().gross_total).toBe('600.00')
+      expect(res.json().valor_total).toBe('540.00')
+    })
+
+    it('returns 403 DISCOUNT_LIMIT_EXCEEDED on edit above the limit without token and keeps the total', async () => {
+      const id = await create_quote_base()
+
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/orcamentos/${id}`,
+        cookies: { token: token_de(common_id) },
+        payload: { general_discount: { type: 'percentual', value: 25 } },
+      })
+
+      expect(res.statusCode).toBe(403)
+      expect(res.json().code).toBe('DISCOUNT_LIMIT_EXCEEDED')
+      expect(
+        (await orcamentos_repo.find_by_id(id, HOTEL_ID))?.valor_total
+      ).toBe('600.00')
+    })
+
+    it('returns 400 for a percentage out of range on edit', async () => {
+      const id = await create_quote_base()
+
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/orcamentos/${id}`,
+        cookies: { token: token_de(master_id) },
+        payload: {
+          daily_discounts: [{ data: '2026-12-05', discount_percentage: 101 }],
+        },
+      })
+
+      expect(res.statusCode).toBe(400)
+    })
+
+    it('returns 404 when hotel B tries to discount a quote of hotel A (tenant isolation)', async () => {
+      const id = await create_quote_base()
+
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/orcamentos/${id}`,
+        cookies: { token: token_de(master_id, OTHER_HOTEL) },
+        payload: { general_discount: { type: 'percentual', value: 50 } },
+      })
+
+      expect(res.statusCode).toBe(404)
+      expect(
+        (await orcamentos_repo.find_by_id(id, HOTEL_ID))?.valor_total
+      ).toBe('600.00')
+    })
   })
 })

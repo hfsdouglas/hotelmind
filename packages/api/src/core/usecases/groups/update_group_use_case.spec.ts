@@ -78,3 +78,47 @@ describe('UpdateGroupUseCase', () => {
     expect((await repo.findById(group.id, HOTEL_ID))?.master).toBe('S')
   })
 })
+
+describe('UpdateGroupUseCase - política de desconto (spec 042)', () => {
+  let repo: InMemoryGroupRepository
+  let sut: UpdateGroupUseCase
+
+  beforeEach(() => {
+    repo = new InMemoryGroupRepository()
+    sut = new UpdateGroupUseCase(repo)
+  })
+
+  it('updates discount_limit and unlimited_discount_allowed', async () => {
+    const group = await repo.create({ hotel_id: HOTEL_ID, grupo: 'G1' })
+    const updated = await sut.execute(group.id, HOTEL_ID, {
+      discount_limit: 15,
+      unlimited_discount_allowed: true,
+    })
+    expect(updated.discount_limit).toBe(15)
+    expect(updated.unlimited_discount_allowed).toBe(true)
+  })
+
+  it('keeps the stored policy when the update omits it', async () => {
+    const group = await repo.create({
+      hotel_id: HOTEL_ID,
+      grupo: 'G1',
+      discount_limit: 20,
+      unlimited_discount_allowed: true,
+    })
+    const updated = await sut.execute(group.id, HOTEL_ID, { grupo: 'G2' })
+    expect(updated.discount_limit).toBe(20)
+    expect(updated.unlimited_discount_allowed).toBe(true)
+  })
+
+  it('throws GrupoNotFoundError and leaves the policy of another hotel group untouched', async () => {
+    const group = await repo.create({
+      hotel_id: 'hotel-b',
+      grupo: 'B1',
+      discount_limit: 30,
+    })
+    await expect(
+      sut.execute(group.id, HOTEL_ID, { discount_limit: 0 })
+    ).rejects.toThrow(GrupoNotFoundError)
+    expect((await repo.findById(group.id, 'hotel-b'))?.discount_limit).toBe(30)
+  })
+})

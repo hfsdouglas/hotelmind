@@ -1,4 +1,4 @@
-import type { QuartoDisponivel } from '@hotelmind/contracts'
+import type { AvailableRoomNight, QuartoDisponivel } from '@hotelmind/contracts'
 import type { IQuartoRepository } from '@/core/repositories/quartos/quarto.repository'
 import type { IReservaRepository } from '@/core/repositories/reservas/reserva_repository'
 import type { ITarifarioRepository } from '@/core/repositories/tarifarios/tarifario.repository'
@@ -55,7 +55,10 @@ export class ConsultarDisponibilidadeUseCase {
     if (livres.length === 0) return []
 
     // 4. Calcular tarifas por categoria de quarto
-    const categorias_calculo = new Map<string, string | null>()
+    const categorias_calculo = new Map<
+      string,
+      { valor_total: string; nights: AvailableRoomNight[] } | null
+    >()
     const categorias_ids = Array.from(new Set(livres.map(q => q.categoria_id)))
 
     for (const cat_id of categorias_ids) {
@@ -82,7 +85,10 @@ export class ConsultarDisponibilidadeUseCase {
           tarifarios: do_regime,
         })
 
-        categorias_calculo.set(cat_id, calculo.valor_total)
+        categorias_calculo.set(cat_id, {
+          valor_total: calculo.valor_total,
+          nights: calculo.noites,
+        })
       } catch {
         // Sem cobertura de tarifa para o período ou regime
         categorias_calculo.set(cat_id, null)
@@ -93,15 +99,16 @@ export class ConsultarDisponibilidadeUseCase {
     const resultado: QuartoDisponivel[] = []
 
     for (const quarto of livres) {
-      const valor_total = categorias_calculo.get(quarto.categoria_id)
-      if (valor_total !== null && valor_total !== undefined) {
+      const calculo = categorias_calculo.get(quarto.categoria_id)
+      if (calculo) {
         resultado.push({
           quarto_id: quarto.id,
           identificacao: quarto.identificacao,
           categoria_id: quarto.categoria_id,
           categoria_nome: quarto.categoria?.nome ?? '',
           limite_hospedes: quarto.limite_hospedes,
-          valor_total,
+          valor_total: calculo.valor_total,
+          nights: calculo.nights,
         })
       }
     }

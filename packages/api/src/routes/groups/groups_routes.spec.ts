@@ -329,3 +329,142 @@ describe('groups_routes', () => {
     })
   })
 })
+
+describe('groups_routes - política de desconto (spec 042)', () => {
+  let app: FastifyInstance
+  let token: string
+
+  beforeEach(async () => {
+    groupRepo = new InMemoryGroupRepository()
+    app = await build_app()
+    token = make_token(app)
+  })
+
+  it('POST defaults discount_limit to 0 and unlimited_discount_allowed to false', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/grupos',
+      cookies: { token },
+      payload: { grupo: 'Sem politica' },
+    })
+    expect(res.statusCode).toBe(201)
+    expect(res.json().discount_limit).toBe(0)
+    expect(res.json().unlimited_discount_allowed).toBe(false)
+  })
+
+  it('POST stores and returns discount_limit and unlimited_discount_allowed', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/grupos',
+      cookies: { token },
+      payload: {
+        grupo: 'Vendas',
+        discount_limit: 15,
+        unlimited_discount_allowed: true,
+      },
+    })
+    expect(res.statusCode).toBe(201)
+    expect(res.json().discount_limit).toBe(15)
+    expect(res.json().unlimited_discount_allowed).toBe(true)
+    const stored = await groupRepo.findById(res.json().id, HOTEL_ID)
+    expect(stored?.discount_limit).toBe(15)
+  })
+
+  it.each([
+    ['above 100', 100.5],
+    ['negative', -1],
+    ['with more than 2 decimals', 10.555],
+  ])('POST returns 400 for discount_limit %s and stores nothing', async (_label, limite) => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/grupos',
+      cookies: { token },
+      payload: { grupo: 'Invalido', discount_limit: limite },
+    })
+    expect(res.statusCode).toBe(400)
+    const list = await groupRepo.list(HOTEL_ID, { pagina: 1, limite: 50 })
+    expect(list.data).toHaveLength(0)
+  })
+
+  it('POST returns 400 when unlimited_discount_allowed is not a boolean', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/grupos',
+      cookies: { token },
+      payload: { grupo: 'Invalido', unlimited_discount_allowed: 'sim' },
+    })
+    expect(res.statusCode).toBe(400)
+  })
+
+  it('GET /grupos and GET /grupos/:id return the policy fields', async () => {
+    const g = await groupRepo.create({
+      hotel_id: HOTEL_ID,
+      grupo: 'Vendas',
+      discount_limit: 15,
+      unlimited_discount_allowed: true,
+    })
+    const list = await app.inject({
+      method: 'GET',
+      url: '/grupos',
+      cookies: { token },
+    })
+    expect(list.json().data[0].discount_limit).toBe(15)
+    expect(list.json().data[0].unlimited_discount_allowed).toBe(true)
+
+    const detail = await app.inject({
+      method: 'GET',
+      url: `/grupos/${g.id}`,
+      cookies: { token },
+    })
+    expect(detail.json().discount_limit).toBe(15)
+    expect(detail.json().unlimited_discount_allowed).toBe(true)
+  })
+
+  it('PUT updates the policy fields', async () => {
+    const g = await groupRepo.create({ hotel_id: HOTEL_ID, grupo: 'G1' })
+    const res = await app.inject({
+      method: 'PUT',
+      url: `/grupos/${g.id}`,
+      cookies: { token },
+      payload: { discount_limit: 25, unlimited_discount_allowed: true },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().discount_limit).toBe(25)
+    expect(res.json().unlimited_discount_allowed).toBe(true)
+  })
+
+  it('PUT returns 400 for discount_limit out of range and keeps the stored value', async () => {
+    const g = await groupRepo.create({
+      hotel_id: HOTEL_ID,
+      grupo: 'G1',
+      discount_limit: 10,
+    })
+    const res = await app.inject({
+      method: 'PUT',
+      url: `/grupos/${g.id}`,
+      cookies: { token },
+      payload: { discount_limit: 101 },
+    })
+    expect(res.statusCode).toBe(400)
+    expect((await groupRepo.findById(g.id, HOTEL_ID))?.discount_limit).toBe(10)
+  })
+
+  it('PUT returns 404 for another hotel group and keeps its policy (tenant isolation)', async () => {
+    const g = await groupRepo.create({
+      hotel_id: HOTEL_B_ID,
+      grupo: 'B1',
+      discount_limit: 30,
+      unlimited_discount_allowed: true,
+    })
+    const res = await app.inject({
+      method: 'PUT',
+      url: `/grupos/${g.id}`,
+      cookies: { token },
+      payload: { discount_limit: 0, unlimited_discount_allowed: false },
+    })
+    expect(res.statusCode).toBe(404)
+    const stored = await groupRepo.findById(g.id, HOTEL_B_ID)
+    expect(stored?.discount_limit).toBe(30)
+    expect(stored?.unlimited_discount_allowed).toBe(true)
+  })
+})

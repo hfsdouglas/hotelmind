@@ -552,3 +552,147 @@ describe('ConverterOrcamentoEmReservaUseCase', () => {
     })
   })
 })
+
+describe('ConverterOrcamentoEmReservaUseCase - descontos (spec 042)', () => {
+  let orcamentos_repo: InMemoryOrcamentoRepository
+  let reservas_repo: InMemoryReservaRepository
+  let use_case: ConverterOrcamentoEmReservaUseCase
+  let quarto_id: string
+  let regime_id: string
+
+  const night = (data: string, pct: number, net: string) => ({
+    data,
+    tarifario_id: 't1',
+    tarifario_nome: 'Tarifa Luxo',
+    valor_diaria: '500.00',
+    gross_value: '500.00',
+    discount_percentage: pct,
+    net_value: net,
+  })
+
+  beforeEach(async () => {
+    orcamentos_repo = new InMemoryOrcamentoRepository()
+    const hospedes_repo = new InMemoryReservaHospedeRepository()
+    reservas_repo = new InMemoryReservaRepository(hospedes_repo)
+    const quartos_repo = new InMemoryQuartoRepository()
+    const regimes_repo = new InMemoryRegimeAlimentacaoRepository()
+    const tarifarios_repo = new InMemoryTarifarioRepository()
+    use_case = new ConverterOrcamentoEmReservaUseCase(
+      orcamentos_repo,
+      reservas_repo,
+      hospedes_repo,
+      quartos_repo,
+      regimes_repo,
+      new InMemoryParceiroComercialRepository(),
+      new ConsultarDisponibilidadeUseCase(
+        reservas_repo,
+        quartos_repo,
+        tarifarios_repo
+      ),
+      () => HOJE
+    )
+    const regime = await regimes_repo.create({
+      hotel_id: HOTEL_A,
+      titulo: 'Café da Manhã',
+      cor_pulseira: '#22c55e',
+      ativo: true,
+    })
+    regime_id = regime.id
+    const quarto = await quartos_repo.create({
+      hotel_id: HOTEL_A,
+      categoria_id: CATEGORIA,
+      identificacao: '101',
+      limite_hospedes: 4,
+      camas: [{ tipo: 'casal', quantidade: 1 }],
+    })
+    quarto_id = quarto.id
+  })
+
+  function seed_quote_with_discount(hotel_id = HOTEL_A) {
+    const orcamento = new Orcamento({
+      id: `orc-desc-${orcamentos_repo.items.length + 1}`,
+      hotel_id,
+      lead_id: 'lead-1',
+      regime_alimentacao_id: regime_id,
+      categoria_quarto_id: CATEGORIA,
+      check_in: '2026-12-01',
+      check_out: '2026-12-03',
+      quantidade_adultos: 2,
+      quantidade_criancas: 0,
+      quantidade_pets: 0,
+      gross_total: '1000.00',
+      discount_type: 'percentual',
+      discount_value: 20,
+      discount_total: '200.00',
+      valor_total: '800.00',
+      detalhamento_noites: [
+        night('2026-12-01', 20, '400.00'),
+        night('2026-12-02', 20, '400.00'),
+      ],
+      discount_authorized_by_id: 'master-1',
+      token_publico: `token-desc-${orcamentos_repo.items.length + 1}`,
+      status: 'aprovado',
+      lead: {
+        id: 'lead-1',
+        nome: 'Maria Souza',
+        telefone: '11999990000',
+        email: 'maria@exemplo.com',
+      },
+      created_at: new Date(),
+      updated_at: new Date(),
+    })
+    orcamentos_repo.items.push(orcamento)
+    return orcamento
+  }
+
+  it('copies the quote discounts and the net total to the reservation', async () => {
+    const orcamento = seed_quote_with_discount()
+
+    const reserva = await use_case.execute({
+      id: orcamento.id,
+      hotel_id: HOTEL_A,
+      user_id: 'user-sem-privilegio',
+      quarto_id,
+    })
+
+    expect(reserva.gross_total).toBe('1000.00')
+    expect(reserva.discount_total).toBe('200.00')
+    expect(reserva.valor_total).toBe('800.00')
+    expect(reserva.discount_type).toBe('percentual')
+    expect(Number(reserva.discount_value)).toBe(20)
+    expect(reserva.detalhamento_diarias.map(n => n.net_value)).toEqual([
+      '400.00',
+      '400.00',
+    ])
+    expect(
+      reserva.detalhamento_diarias.map(n => Number(n.discount_percentage))
+    ).toEqual([20, 20])
+  })
+
+  it('does not require a new discount authorization and keeps the original authorizer', async () => {
+    const orcamento = seed_quote_with_discount()
+
+    const reserva = await use_case.execute({
+      id: orcamento.id,
+      hotel_id: HOTEL_A,
+      user_id: 'user-sem-privilegio',
+      quarto_id,
+    })
+
+    expect(reserva.discount_authorized_by_id).toBe('master-1')
+  })
+
+  it('does not convert the discounted quote of hotel A from hotel B (tenant isolation)', async () => {
+    const orcamento = seed_quote_with_discount()
+
+    await expect(
+      use_case.execute({
+        id: orcamento.id,
+        hotel_id: HOTEL_B,
+        user_id: 'user-b',
+        quarto_id,
+      })
+    ).rejects.toThrow(OrcamentoNotFoundError)
+    expect(reservas_repo.items).toHaveLength(0)
+  })
+})

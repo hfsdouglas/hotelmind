@@ -3,9 +3,11 @@ import {
   UsuarioConflictError,
   UsuarioNotFoundError,
 } from '@/core/errors/usuario_errors'
+import { PostgresGroupRepository } from '@/core/repositories/groups/implementation/postgres_group_repository'
 import { PostgresUserRepository } from '@/core/repositories/users/implementation/postgres_user_repository'
 import { CreateUserUseCase } from '@/core/usecases/users/create_user_use_case'
 import { GetUserUseCase } from '@/core/usecases/users/get_user_use_case'
+import { ListMastersUseCase } from '@/core/usecases/users/list_masters_use_case'
 import { ListUsersUseCase } from '@/core/usecases/users/list_users_use_case'
 import { UpdateUserUseCase } from '@/core/usecases/users/update_user_use_case'
 import { db } from '@/lib/prisma'
@@ -28,6 +30,10 @@ export async function users_routes(app: FastifyTypedInstance) {
   const create_use_case = new CreateUserUseCase(repo)
   const get_use_case = new GetUserUseCase(repo)
   const update_use_case = new UpdateUserUseCase(repo)
+  const list_masters_use_case = new ListMastersUseCase(
+    repo,
+    new PostgresGroupRepository(db)
+  )
 
   app.get(
     '/usuarios',
@@ -47,6 +53,30 @@ export async function users_routes(app: FastifyTypedInstance) {
       const { hotelId } = request.user
       const result = await list_use_case.execute(hotelId, request.query)
       return reply.status(200).send(result)
+    }
+  )
+
+  app.get(
+    '/usuarios/masters',
+    {
+      onRequest: [app.authenticate],
+      schema: {
+        tags: ['Usuários'],
+        summary: 'Listar usuários master do hotel (id e nome)',
+        response: {
+          200: z.object({
+            data: z.array(
+              z.object({ id: z.string(), nome_completo: z.string() })
+            ),
+          }),
+          401: error_schema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { hotelId } = request.user
+      const data = await list_masters_use_case.execute(hotelId)
+      return reply.status(200).send({ data })
     }
   )
 

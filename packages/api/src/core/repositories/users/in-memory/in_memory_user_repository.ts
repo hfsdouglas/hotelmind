@@ -73,6 +73,10 @@ export class InMemoryUserRepository implements IUserRepository {
     return this.store.find(u => u.id === id && u.hotel_id === hotelId) ?? null
   }
 
+  async listAll(hotelId: string): Promise<User[]> {
+    return this.store.filter(u => u.hotel_id === hotelId)
+  }
+
   async findByEmail(email: string): Promise<User | null> {
     return this.store.find(u => u.email === email) ?? null
   }

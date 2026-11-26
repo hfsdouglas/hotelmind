@@ -37,6 +37,11 @@ function map_row(row: any): Orcamento {
     quantidade_criancas: row.quantidade_criancas,
     quantidade_pets: row.quantidade_pets,
     valor_total: row.valor_total,
+    gross_total: row.valor_bruto_total ?? null,
+    discount_type: row.desconto_tipo ?? null,
+    discount_value: row.desconto_valor ?? null,
+    discount_total: row.valor_desconto_total ?? null,
+    discount_authorized_by_id: row.desconto_autorizado_por_id ?? null,
     detalhamento_noites: row.detalhamento_noites as NoiteCalculadaOrcamento[],
     token_publico: row.token_publico,
     status: row.status as OrcamentoStatus,
@@ -130,6 +135,11 @@ export class PostgresOrcamentoRepository implements IOrcamentoRepository {
         quantidade_criancas: data.quantidade_criancas ?? 0,
         quantidade_pets: data.quantidade_pets ?? 0,
         valor_total: data.valor_total,
+        valor_bruto_total: data.gross_total ?? data.valor_total,
+        desconto_tipo: data.discount_type ?? null,
+        desconto_valor: data.discount_value ?? null,
+        valor_desconto_total: data.discount_total ?? '0.00',
+        desconto_autorizado_por_id: data.discount_authorized_by_id ?? null,
         detalhamento_noites:
           data.detalhamento_noites as unknown as Prisma.InputJsonValue,
         token_publico: data.token_publico,
@@ -167,6 +177,21 @@ export class PostgresOrcamentoRepository implements IOrcamentoRepository {
         : {}),
       ...(data.valor_total !== undefined
         ? { valor_total: data.valor_total }
+        : {}),
+      ...(data.gross_total !== undefined
+        ? { valor_bruto_total: data.gross_total }
+        : {}),
+      ...(data.discount_type !== undefined
+        ? { desconto_tipo: data.discount_type }
+        : {}),
+      ...(data.discount_value !== undefined
+        ? { desconto_valor: data.discount_value }
+        : {}),
+      ...(data.discount_total !== undefined
+        ? { valor_desconto_total: data.discount_total }
+        : {}),
+      ...(data.discount_authorized_by_id !== undefined
+        ? { desconto_autorizado_por_id: data.discount_authorized_by_id }
         : {}),
       ...(data.detalhamento_noites !== undefined
         ? {

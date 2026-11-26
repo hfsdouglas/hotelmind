@@ -57,6 +57,8 @@ export class InMemoryGroupRepository implements IGroupRepository {
       descricao: data.descricao ?? null,
       status: data.status ?? 'S',
       master: data.master ?? 'N',
+      discount_limit: data.discount_limit ?? 0,
+      unlimited_discount_allowed: data.unlimited_discount_allowed ?? false,
       created_at: new Date(),
       updated_at: new Date(),
     })
@@ -66,6 +68,10 @@ export class InMemoryGroupRepository implements IGroupRepository {
 
   async findById(id: string, hotelId: string): Promise<Grupo | null> {
     return this.groups.find(g => g.id === id && g.hotel_id === hotelId) ?? null
+  }
+
+  async listAll(hotelId: string): Promise<Grupo[]> {
+    return this.groups.filter(g => g.hotel_id === hotelId)
   }
 
   async update(
@@ -84,6 +90,9 @@ export class InMemoryGroupRepository implements IGroupRepository {
       descricao: data.descricao !== undefined ? data.descricao : old.descricao,
       status: data.status ?? old.status,
       master: data.master ?? old.master,
+      discount_limit: data.discount_limit ?? old.discount_limit,
+      unlimited_discount_allowed:
+        data.unlimited_discount_allowed ?? old.unlimited_discount_allowed,
       updated_at: new Date(),
     })
     this.groups[idx] = updated

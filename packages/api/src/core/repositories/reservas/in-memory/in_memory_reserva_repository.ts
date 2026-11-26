@@ -231,6 +231,12 @@ export class InMemoryReservaRepository implements IReservaRepository {
       quantidade_adultos: data.quantidade_adultos,
       quantidade_criancas: data.quantidade_criancas ?? 0,
       valor_total: data.valor_total,
+      gross_total: data.gross_total,
+      discount_type: data.discount_type,
+      discount_value: data.discount_value,
+      discount_total: data.discount_total,
+      coupon_code: data.coupon_code,
+      discount_authorized_by_id: data.discount_authorized_by_id,
       detalhamento_diarias: data.detalhamento_diarias,
       status: data.status ?? 'a_confirmar',
       token_fnrh: data.token_fnrh,
@@ -282,6 +288,26 @@ export class InMemoryReservaRepository implements IReservaRepository {
       quantidade_criancas:
         data.quantidade_criancas ?? current.quantidade_criancas,
       valor_total: data.valor_total ?? current.valor_total,
+      gross_total:
+        data.gross_total ??
+        (data.valor_total !== undefined ? undefined : current.gross_total),
+      discount_type:
+        data.discount_type !== undefined
+          ? data.discount_type
+          : current.discount_type,
+      discount_value:
+        data.discount_value !== undefined
+          ? data.discount_value
+          : current.discount_value,
+      discount_total:
+        data.discount_total ??
+        (data.valor_total !== undefined ? undefined : current.discount_total),
+      coupon_code:
+        data.coupon_code !== undefined ? data.coupon_code : current.coupon_code,
+      discount_authorized_by_id:
+        data.discount_authorized_by_id !== undefined
+          ? data.discount_authorized_by_id
+          : current.discount_authorized_by_id,
       detalhamento_diarias:
         data.detalhamento_diarias ?? current.detalhamento_diarias,
       status: data.status ?? current.status,

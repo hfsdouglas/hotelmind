@@ -140,3 +140,88 @@ describe('Orcamento Entity', () => {
     })
   })
 })
+
+describe('Orcamento Entity - descontos (spec 042)', () => {
+  const night = (data: string, gross: string, pct: number, net: string) => ({
+    data,
+    tarifario_id: 'tar-1',
+    tarifario_nome: 'Tarifário Padrão',
+    valor_diaria: gross,
+    gross_value: gross,
+    discount_percentage: pct,
+    net_value: net,
+  })
+
+  const base_props = {
+    id: 'orcamento-1',
+    hotel_id: 'hotel-1',
+    lead_id: 'lead-1',
+    regime_alimentacao_id: 'regime-1',
+    categoria_quarto_id: 'categoria-1',
+    check_in: '2026-12-01',
+    check_out: '2026-12-03',
+    quantidade_adultos: 2,
+    quantidade_criancas: 0,
+    quantidade_pets: 0,
+    gross_total: '400.00',
+    discount_type: 'valor' as const,
+    discount_value: 40,
+    discount_total: '40.00',
+    valor_total: '360.00',
+    detalhamento_noites: [
+      night('2026-12-01', '200.00', 10, '180.00'),
+      night('2026-12-02', '200.00', 10, '180.00'),
+    ],
+    token_publico: 'token-abc',
+    status: 'pendente' as const,
+    discount_authorized_by_id: 'master-1',
+    created_at: new Date(),
+    updated_at: new Date(),
+  }
+
+  it('exposes the discount totals, type and authorizer', () => {
+    const orcamento = new Orcamento(base_props)
+
+    expect(orcamento.gross_total).toBe('400.00')
+    expect(orcamento.discount_total).toBe('40.00')
+    expect(orcamento.valor_total).toBe('360.00')
+    expect(orcamento.discount_type).toBe('valor')
+    expect(orcamento.discount_authorized_by_id).toBe('master-1')
+  })
+
+  it('defaults to no discount: bruto equals total and discount 0.00', () => {
+    const orcamento = new Orcamento({
+      ...base_props,
+      gross_total: undefined,
+      discount_type: undefined,
+      discount_value: undefined,
+      discount_total: undefined,
+      discount_authorized_by_id: undefined,
+      valor_total: '400.00',
+      detalhamento_noites: [],
+    })
+
+    expect(orcamento.gross_total).toBe('400.00')
+    expect(orcamento.discount_total).toBe('0.00')
+    expect(orcamento.discount_type ?? null).toBeNull()
+  })
+
+  it('rejects when bruto - desconto differs from the net total', () => {
+    expect(
+      () => new Orcamento({ ...base_props, valor_total: '361.00' })
+    ).toThrow(OrcamentoValidationError)
+  })
+
+  it('rejects when the sum of nightly net values differs from the net total', () => {
+    expect(
+      () =>
+        new Orcamento({
+          ...base_props,
+          detalhamento_noites: [
+            night('2026-12-01', '200.00', 10, '180.00'),
+            night('2026-12-02', '200.00', 0, '200.00'),
+          ],
+        })
+    ).toThrow(OrcamentoValidationError)
+  })
+})

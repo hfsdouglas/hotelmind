@@ -1,8 +1,9 @@
 import type {
-  DiariaReserva,
+  DiscountType,
   ReservaStatus,
   UpdateReservaPayload,
 } from '@hotelmind/contracts'
+import { build_daily_rates } from '@/core/entities/daily_rates_with_discount'
 import { Reserva } from '@/core/entities/reserva'
 import {
   ReservaConflitoError,
@@ -17,6 +18,10 @@ import type {
   IReservaRepository,
 } from '@/core/repositories/reservas/reserva_repository'
 import type { ITarifarioRepository } from '@/core/repositories/tarifarios/tarifario.repository'
+import {
+  type DiscountDeps,
+  DiscountRequestService,
+} from '@/core/services/discount_request_service'
 import { ReservaStatusService } from '@/core/services/reserva_status_service'
 import { TarifarioPricingService } from '@/core/services/tarifario_pricing_service'
 import { ConsultarDisponibilidadeUseCase } from '@/core/usecases/reservas/consultar_disponibilidade_use_case'
@@ -43,8 +48,13 @@ export class EditarReservaUseCase {
       quartos_repo,
       tarifarios_repo,
       pricing_service
-    )
-  ) {}
+    ),
+    discounts?: DiscountDeps
+  ) {
+    this.discount_request = new DiscountRequestService(discounts)
+  }
+
+  private readonly discount_request: DiscountRequestService
 
   async execute(input: EditarReservaInput): Promise<Reserva> {
     const { reserva_id, hotel_id, dados } = input
@@ -59,6 +69,8 @@ export class EditarReservaUseCase {
         `Apenas reservas com status 'A confirmar' ou 'Confirmada' podem ser editadas (status atual: '${reserva.status}').`
       )
     }
+
+    await this.discount_request.validate_pets(hotel_id, dados.quantidade_pets)
 
     const check_in = dados.check_in ?? reserva.check_in
     const check_out = dados.check_out ?? reserva.check_out
@@ -162,40 +174,63 @@ export class EditarReservaUseCase {
       }
     }
 
-    // Recalcular tarifas se datas, quarto, regime ou parceiro mudaram
-    let valor_total = reserva.valor_total
-    let detalhamento_diarias = reserva.detalhamento_diarias
-
-    if (
+    // Re-price when dates, room, meal plan or partner changed; discounts are
+    // (re)applied on the server whenever they are provided.
+    const needs_repricing =
       datas_mudaram ||
       quarto_mudou ||
       regime_alimentacao_id !== reserva.regime_alimentacao_id ||
       parceiro_mudou
-    ) {
-      const tarifarios_ativos =
-        await this.tarifarios_repo.find_active_for_range({
-          hotel_id,
-          categoria_quarto_id: quarto.categoria_id,
-          parceiro_id,
-          data_inicio: check_in,
-          data_fim: check_out,
-        })
+    const discounts_provided =
+      dados.general_discount !== undefined ||
+      dados.daily_discounts !== undefined
 
-      const do_regime = tarifarios_ativos.filter(
-        t => t.regime_alimentacao_id === regime_alimentacao_id
-      )
+    let valor_total = reserva.valor_total
+    let gross_total = reserva.gross_total
+    let discount_total = reserva.discount_total
+    let discount_type: DiscountType | null = reserva.discount_type
+    let discount_value: number | null = reserva.discount_value
+    let discount_authorized_by_id: string | null =
+      reserva.discount_authorized_by_id
+    let detalhamento_diarias = reserva.detalhamento_diarias
 
-      const calculo = this.pricing_service.calcular_reserva({
+    if (needs_repricing || discounts_provided) {
+      const gross_nights =
+        !needs_repricing && reserva.detalhamento_diarias.length > 0
+          ? reserva.detalhamento_diarias.map(n => ({
+              data: n.data,
+              tarifario_id: n.tarifario_id,
+              tarifario_nome: n.tarifario_nome,
+              valor_diaria: n.gross_value ?? n.valor_diaria,
+            }))
+          : await this.calculate_gross_nights({
+              hotel_id,
+              categoria_quarto_id: quarto.categoria_id,
+              parceiro_id,
+              check_in,
+              check_out,
+              regime_alimentacao_id,
+            })
+
+      const discount = await this.discount_request.apply({
         hotel_id,
-        categoria_quarto_id: quarto.categoria_id,
-        parceiro_id,
-        check_in,
-        check_out,
-        tarifarios: do_regime,
+        user_id: input.user_id,
+        nights: gross_nights,
+        daily_discounts: dados.daily_discounts,
+        general_discount: dados.general_discount,
+        discount_authorization_token: dados.discount_authorization_token,
       })
 
-      valor_total = calculo.valor_total
-      detalhamento_diarias = calculo.noites as DiariaReserva[]
+      valor_total = discount.calculation.valor_total
+      gross_total = discount.calculation.gross_total
+      discount_total = discount.calculation.discount_total
+      discount_type = discount.discount_type
+      discount_value = discount.discount_value
+      discount_authorized_by_id = discount.discount_authorized_by_id
+      detalhamento_diarias = build_daily_rates(
+        gross_nights,
+        discount.calculation
+      )
     }
 
     // Ajustar posições de hóspedes se total_pessoas mudou
@@ -234,6 +269,15 @@ export class EditarReservaUseCase {
       quantidade_adultos,
       quantidade_criancas,
       valor_total,
+      gross_total,
+      discount_type,
+      discount_value,
+      discount_total,
+      coupon_code:
+        dados.cupom_desconto !== undefined
+          ? dados.cupom_desconto
+          : reserva.coupon_code,
+      discount_authorized_by_id,
       detalhamento_diarias,
       status: status_final,
       observacoes:
@@ -261,5 +305,35 @@ export class EditarReservaUseCase {
         cor_pulseira: regime.cor_pulseira,
       },
     })
+  }
+
+  private async calculate_gross_nights(params: {
+    hotel_id: string
+    categoria_quarto_id: string
+    parceiro_id: string | null | undefined
+    check_in: string
+    check_out: string
+    regime_alimentacao_id: string
+  }) {
+    const tarifarios_ativos = await this.tarifarios_repo.find_active_for_range({
+      hotel_id: params.hotel_id,
+      categoria_quarto_id: params.categoria_quarto_id,
+      parceiro_id: params.parceiro_id,
+      data_inicio: params.check_in,
+      data_fim: params.check_out,
+    })
+
+    const do_regime = tarifarios_ativos.filter(
+      t => t.regime_alimentacao_id === params.regime_alimentacao_id
+    )
+
+    return this.pricing_service.calcular_reserva({
+      hotel_id: params.hotel_id,
+      categoria_quarto_id: params.categoria_quarto_id,
+      parceiro_id: params.parceiro_id,
+      check_in: params.check_in,
+      check_out: params.check_out,
+      tarifarios: do_regime,
+    }).noites
   }
 }

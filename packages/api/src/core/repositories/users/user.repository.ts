@@ -37,6 +37,7 @@ export interface IUserRepository {
   ): Promise<PaginatedResult<User>>
   create(data: CreateUserData): Promise<User>
   findById(id: string, hotelId: string): Promise<User | null>
+  listAll(hotelId: string): Promise<User[]>
   findByEmail(email: string): Promise<User | null>
   update(id: string, hotelId: string, data: UpdateUserData): Promise<User>
 }

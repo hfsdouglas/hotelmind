@@ -7,13 +7,18 @@ import {
 } from '@/core/errors/reserva_errors'
 import { TarifarioSemCoberturaError } from '@/core/errors/tarifario_errors'
 import {
+  GroupRepository,
   ParceiroComercialRepository,
   QuartoRepository,
   RegimeAlimentacaoRepository,
   ReservaHospedeRepository,
   ReservaRepository,
   TarifarioRepository,
+  UserRepository,
 } from '@/core/repositories'
+import { PostgresHotelConfiguracaoRepository } from '@/core/repositories/hotels/implementation/postgres_hotel_configuracao_repository'
+import { DiscountAuthorizationService } from '@/core/services/discount_authorization_service'
+import { ResolveDiscountPolicyUseCase } from '@/core/usecases/auth/resolve_discount_policy_use_case'
 import { AlterarStatusReservaUseCase } from '@/core/usecases/reservas/alterar_status_reserva_use_case'
 import { BuscarReservaUseCase } from '@/core/usecases/reservas/buscar_reserva_use_case'
 import { ConsultarDisponibilidadeUseCase } from '@/core/usecases/reservas/consultar_disponibilidade_use_case'
@@ -22,8 +27,11 @@ import { EditarReservaUseCase } from '@/core/usecases/reservas/editar_reserva_us
 import { GerenciarLinkFnrhUseCase } from '@/core/usecases/reservas/gerenciar_link_fnrh_use_case'
 import { ListarReservasUseCase } from '@/core/usecases/reservas/listar_reservas_use_case'
 import { SalvarFichaHospedeUseCase } from '@/core/usecases/reservas/salvar_ficha_hospede_use_case'
+import { JwtTokenSigner } from '@/lib/jwt_token_signer'
 import { db } from '@/lib/prisma'
+import { reply_discount_error } from '@/routes/discount/discount_error_reply'
 import { reserva_to_response } from '@/routes/reservas/reserva_response'
+import { discount_error_response_schema } from '@/schemas/discount/discount_schema'
 import {
   change_reserva_status_body_schema,
   conflito_error_response_schema,
@@ -50,6 +58,17 @@ export async function reservas_routes(app: FastifyTypedInstance) {
   const tarifarios_repo = new TarifarioRepository(db)
   const parceiros_repo = new ParceiroComercialRepository(db)
 
+  const discounts = {
+    hotel_configuration_repo: new PostgresHotelConfiguracaoRepository(db),
+    resolve_policy: new ResolveDiscountPolicyUseCase(
+      new GroupRepository(db),
+      new UserRepository(db)
+    ),
+    authorization_service: new DiscountAuthorizationService(
+      new JwtTokenSigner(app.jwt)
+    ),
+  }
+
   const disponibilidade_use_case = new ConsultarDisponibilidadeUseCase(
     reservas_repo,
     quartos_repo,
@@ -64,7 +83,8 @@ export async function reservas_routes(app: FastifyTypedInstance) {
     tarifarios_repo,
     parceiros_repo,
     undefined,
-    disponibilidade_use_case
+    disponibilidade_use_case,
+    discounts
   )
 
   const listar_use_case = new ListarReservasUseCase(reservas_repo)
@@ -78,7 +98,8 @@ export async function reservas_routes(app: FastifyTypedInstance) {
     parceiros_repo,
     undefined,
     undefined,
-    disponibilidade_use_case
+    disponibilidade_use_case,
+    discounts
   )
   const alterar_status_use_case = new AlterarStatusReservaUseCase(reservas_repo)
   const salvar_ficha_use_case = new SalvarFichaHospedeUseCase(
@@ -169,8 +190,9 @@ export async function reservas_routes(app: FastifyTypedInstance) {
           201: reserva_response_schema,
           400: error_response_schema,
           401: error_response_schema,
+          403: discount_error_response_schema,
           409: conflito_error_response_schema,
-          422: error_response_schema,
+          422: discount_error_response_schema,
         },
       },
     },
@@ -183,6 +205,8 @@ export async function reservas_routes(app: FastifyTypedInstance) {
         })
         return reply.status(201).send(reserva_to_response(reserva))
       } catch (err) {
+        const discount_reply = reply_discount_error(err, reply)
+        if (discount_reply) return discount_reply
         if (err instanceof ReservaConflitoError) {
           return reply.status(409).send({
             message: err.message,
@@ -247,9 +271,10 @@ export async function reservas_routes(app: FastifyTypedInstance) {
           200: reserva_response_schema,
           400: error_response_schema,
           401: error_response_schema,
+          403: discount_error_response_schema,
           404: error_response_schema,
           409: conflito_error_response_schema,
-          422: error_response_schema,
+          422: discount_error_response_schema,
         },
       },
     },
@@ -263,6 +288,8 @@ export async function reservas_routes(app: FastifyTypedInstance) {
         })
         return reply.status(200).send(reserva_to_response(updated))
       } catch (err) {
+        const discount_reply = reply_discount_error(err, reply)
+        if (discount_reply) return discount_reply
         if (err instanceof ReservaConflitoError) {
           return reply.status(409).send({
             message: err.message,

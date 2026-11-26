@@ -1,7 +1,12 @@
 import type { HotelTemaPublico } from '@hotelmind/contracts'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Orcamento } from '@/core/entities/orcamento'
+import { User } from '@/core/entities/user'
 import { CategoriaQuartoNotFoundError } from '@/core/errors/categoria_quarto_errors'
+import {
+  DiscountInvalidError,
+  DiscountLimitExceededError,
+} from '@/core/errors/discount_errors'
 import {
   OrcamentoConvertidoError,
   OrcamentoNotFoundError,
@@ -11,11 +16,16 @@ import { CategoriaQuartoInativaError } from '@/core/errors/quarto_errors'
 import { RegimeAlimentacaoNotFoundError } from '@/core/errors/regime_alimentacao_errors'
 import { TarifarioSemCoberturaError } from '@/core/errors/tarifario_errors'
 import { InMemoryCategoriaQuartoRepository } from '@/core/repositories/categorias_quartos/in-memory/in_memory_categoria_quarto_repository'
+import { InMemoryGroupRepository } from '@/core/repositories/groups/in-memory/in_memory_group_repository'
+import { InMemoryHotelConfiguracaoRepository } from '@/core/repositories/hotels/in-memory/in_memory_hotel_configuracao_repository'
 import { InMemoryLeadRepository } from '@/core/repositories/leads/in-memory/in_memory_lead_repository'
 import { InMemoryOrcamentoRepository } from '@/core/repositories/orcamentos/in-memory/in_memory_orcamento_repository'
 import { InMemoryParceiroComercialRepository } from '@/core/repositories/parceiros_comerciais/in-memory/in_memory_parceiro_comercial_repository'
 import { InMemoryRegimeAlimentacaoRepository } from '@/core/repositories/regimes_alimentacao/in-memory/in_memory_regime_alimentacao_repository'
 import { InMemoryTarifarioRepository } from '@/core/repositories/tarifarios/in-memory/in_memory_tarifario_repository'
+import { InMemoryUserRepository } from '@/core/repositories/users/in-memory/in_memory_user_repository'
+import { DiscountAuthorizationService } from '@/core/services/discount_authorization_service'
+import { ResolveDiscountPolicyUseCase } from '@/core/usecases/auth/resolve_discount_policy_use_case'
 import { BuscarOrcamentoPublicoUseCase } from './buscar_orcamento_publico_use_case'
 import { BuscarOrcamentoUseCase } from './buscar_orcamento_use_case'
 import { EditarOrcamentoUseCase } from './editar_orcamento_use_case'
@@ -801,5 +811,302 @@ describe('Orcamentos: busca, listagem, edição, exclusão e visão pública', (
       expect(view.categoria_quarto.nome).toBe('Suíte')
       expect(view.total_noites).toBe(2)
     })
+  })
+})
+
+/**
+ * Spec 042: discounts and limit when editing a quote.
+ * Assumed wiring: discount collaborators are the LAST (8th) constructor
+ * parameter of EditarOrcamentoUseCase; the requester goes in `user_id`.
+ */
+describe('EditarOrcamentoUseCase - descontos e limite (spec 042)', () => {
+  class FakeTokenSigner {
+    sign(
+      claims: Record<string, unknown>,
+      options: { expires_in_seconds: number }
+    ) {
+      return JSON.stringify({
+        ...claims,
+        exp: Date.now() + options.expires_in_seconds * 1000,
+      })
+    }
+    verify(token: string): Record<string, unknown> {
+      const claims = JSON.parse(token)
+      if (claims.exp <= Date.now()) throw new Error('expired')
+      return claims
+    }
+  }
+
+  let orcamentos_repo: InMemoryOrcamentoRepository
+  let authorization: DiscountAuthorizationService
+  let editar: EditarOrcamentoUseCase
+  let orcamento_id: string
+  let common_id: string
+  let master_id: string
+  let unlimited_id: string
+
+  beforeEach(async () => {
+    orcamentos_repo = new InMemoryOrcamentoRepository()
+    const leads_repo = new InMemoryLeadRepository()
+    const regimes_repo = new InMemoryRegimeAlimentacaoRepository()
+    const categorias_repo = new InMemoryCategoriaQuartoRepository()
+    const tarifarios_repo = new InMemoryTarifarioRepository()
+    const group_repo = new InMemoryGroupRepository()
+    const user_repo = new InMemoryUserRepository()
+    const config_repo = new InMemoryHotelConfiguracaoRepository()
+    config_repo.seedHotel({ id: HOTEL_A, aceita_pets: true })
+    authorization = new DiscountAuthorizationService(new FakeTokenSigner())
+
+    editar = new EditarOrcamentoUseCase(
+      orcamentos_repo,
+      regimes_repo,
+      categorias_repo,
+      tarifarios_repo,
+      leads_repo,
+      undefined,
+      undefined,
+      {
+        hotel_configuration_repo: config_repo,
+        resolve_policy: new ResolveDiscountPolicyUseCase(group_repo, user_repo),
+        authorization_service: authorization,
+      }
+    )
+
+    const categoria = await categorias_repo.create({
+      hotel_id: HOTEL_A,
+      nome: 'Suíte',
+      status: 'S',
+    })
+    tarifarios_repo.register_category(categoria.id, categoria.nome, 'S')
+    const regime = await regimes_repo.create({
+      hotel_id: HOTEL_A,
+      titulo: 'Café',
+      cor_pulseira: '#3B82F6',
+      ativo: true,
+    })
+    tarifarios_repo.register_regime_alimentacao(
+      regime.id,
+      regime.titulo,
+      regime.cor_pulseira
+    )
+    await tarifarios_repo.create({
+      hotel_id: HOTEL_A,
+      categoria_quarto_id: categoria.id,
+      regime_alimentacao_id: regime.id,
+      nome: 'Tarifa Base',
+      datas: ['2026-12-01', '2026-12-02', '2026-12-03'],
+      valor_diaria: '300.00',
+      ativo: true,
+    })
+    const lead = await leads_repo.create({
+      hotel_id: HOTEL_A,
+      nome: 'Maria',
+      telefone: '11999990000',
+      email: 'maria@exemplo.com',
+    })
+    const orcamento = await orcamentos_repo.create({
+      hotel_id: HOTEL_A,
+      lead_id: lead.id,
+      regime_alimentacao_id: regime.id,
+      categoria_quarto_id: categoria.id,
+      check_in: '2026-12-01',
+      check_out: '2026-12-03',
+      quantidade_adultos: 2,
+      valor_total: '600.00',
+      detalhamento_noites: [],
+      token_publico: 'token-desconto',
+    })
+    orcamento_id = orcamento.id
+
+    const seed_user = (grupos_ids: string | null) => {
+      const id = crypto.randomUUID()
+      user_repo.seed(
+        new User({
+          id,
+          hotel_id: HOTEL_A,
+          nome_completo: 'Usuário',
+          email: `${id}@teste.com`,
+          senha: 'hash',
+          nascimento: new Date('1990-01-01'),
+          genero: 'Masculino',
+          celular: '11999999999',
+          cpf: '00000000000',
+          grupos_ids,
+        })
+      )
+      return id
+    }
+    const g_limited = await group_repo.create({
+      hotel_id: HOTEL_A,
+      grupo: 'Recepção',
+      discount_limit: 10,
+    })
+    const g_master = await group_repo.create({
+      hotel_id: HOTEL_A,
+      grupo: 'Gerência',
+      master: 'S',
+    })
+    const g_unlimited = await group_repo.create({
+      hotel_id: HOTEL_A,
+      grupo: 'Comercial',
+      unlimited_discount_allowed: true,
+    })
+    common_id = seed_user(g_limited.id)
+    master_id = seed_user(g_master.id)
+    unlimited_id = seed_user(g_unlimited.id)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  function edit_with(overrides: Record<string, unknown>) {
+    return editar.execute({
+      id: orcamento_id,
+      hotel_id: HOTEL_A,
+      user_id: master_id,
+      ...overrides,
+    })
+  }
+
+  it('recomputes the gross from tariffs and applies the per-night percentage', async () => {
+    const updated = await edit_with({
+      daily_discounts: [{ data: '2026-12-02', discount_percentage: 10 }],
+    })
+
+    expect(updated.gross_total).toBe('600.00')
+    expect(updated.detalhamento_noites.map(n => n.net_value)).toEqual([
+      '300.00',
+      '270.00',
+    ])
+    expect(updated.discount_total).toBe('30.00')
+    expect(updated.valor_total).toBe('570.00')
+  })
+
+  it('applies a general R$ discount distributed across the nights', async () => {
+    const updated = await edit_with({
+      general_discount: { type: 'valor', value: 60 },
+    })
+
+    expect(updated.discount_type).toBe('valor')
+    expect(
+      updated.detalhamento_noites.map(n => Number(n.discount_percentage))
+    ).toEqual([10, 10])
+    expect(updated.valor_total).toBe('540.00')
+  })
+
+  it('rejects a R$ discount greater than the gross and leaves the quote unchanged', async () => {
+    await expect(
+      edit_with({ general_discount: { type: 'valor', value: 600.01 } })
+    ).rejects.toThrow(DiscountInvalidError)
+
+    const stored = await orcamentos_repo.find_by_id(orcamento_id, HOTEL_A)
+    expect(stored?.valor_total).toBe('600.00')
+  })
+
+  it('rejects a discount above the limit without token and leaves the quote unchanged', async () => {
+    await expect(
+      edit_with({
+        user_id: common_id,
+        general_discount: { type: 'percentual', value: 25 },
+      })
+    ).rejects.toThrow(DiscountLimitExceededError)
+
+    const stored = await orcamentos_repo.find_by_id(orcamento_id, HOTEL_A)
+    expect(stored?.valor_total).toBe('600.00')
+  })
+
+  it('allows a discount exactly at the limit without token', async () => {
+    const updated = await edit_with({
+      user_id: common_id,
+      general_discount: { type: 'percentual', value: 10 },
+    })
+
+    expect(updated.valor_total).toBe('540.00')
+  })
+
+  it('accepts a valid token and stores the authorizing master user id', async () => {
+    const { token } = authorization.issue({
+      hotel_id: HOTEL_A,
+      requester_id: common_id,
+      master_id,
+    })
+
+    const updated = await edit_with({
+      user_id: common_id,
+      general_discount: { type: 'percentual', value: 25 },
+      discount_authorization_token: token,
+    })
+
+    expect(updated.valor_total).toBe('450.00')
+    expect(updated.discount_authorized_by_id).toBe(master_id)
+  })
+
+  it('rejects an expired token', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-11-26T12:00:00.000Z'))
+    const { token } = authorization.issue({
+      hotel_id: HOTEL_A,
+      requester_id: common_id,
+      master_id,
+    })
+    vi.advanceTimersByTime(5 * 60 * 1000 + 1)
+
+    await expect(
+      edit_with({
+        user_id: common_id,
+        general_discount: { type: 'percentual', value: 25 },
+        discount_authorization_token: token,
+      })
+    ).rejects.toThrow(DiscountLimitExceededError)
+  })
+
+  it('rejects a token issued for another hotel or another requester', async () => {
+    const other_hotel_token = authorization.issue({
+      hotel_id: HOTEL_B,
+      requester_id: common_id,
+      master_id,
+    }).token
+    const other_user = authorization.issue({
+      hotel_id: HOTEL_A,
+      requester_id: unlimited_id,
+      master_id,
+    }).token
+
+    for (const token of [other_hotel_token, other_user]) {
+      await expect(
+        edit_with({
+          user_id: common_id,
+          general_discount: { type: 'percentual', value: 25 },
+          discount_authorization_token: token,
+        })
+      ).rejects.toThrow(DiscountLimitExceededError)
+    }
+  })
+
+  it.each([
+    ['master', () => master_id],
+    ['unlimited-permission', () => unlimited_id],
+  ])('does not require a token for a %s user', async (_label, user) => {
+    const updated = await edit_with({
+      user_id: user(),
+      general_discount: { type: 'percentual', value: 90 },
+    })
+
+    expect(updated.valor_total).toBe('60.00')
+  })
+
+  it('does not let hotel B apply a discount to a quote of hotel A (tenant isolation)', async () => {
+    await expect(
+      editar.execute({
+        id: orcamento_id,
+        hotel_id: HOTEL_B,
+        user_id: master_id,
+        general_discount: { type: 'percentual', value: 50 },
+      })
+    ).rejects.toThrow(OrcamentoNotFoundError)
+
+    const stored = await orcamentos_repo.find_by_id(orcamento_id, HOTEL_A)
+    expect(stored?.valor_total).toBe('600.00')
   })
 })
