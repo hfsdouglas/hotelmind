@@ -127,4 +127,4 @@ do not need dedicated specs (schemas are exercised through route tests).
 | Routes | `routes/<domain>/<domain>_routes.spec.ts` | `app.inject()`: routing, auth hooks, schema validation |
 
 Run only the specs for the current task (`pnpm exec vitest run <path>`), never
-the whole suite and never in watch mode. Use the `qa-tester` agent for test work.
+the whole suite and never in watch mode. Use the `qa-dev` agent for test work.
