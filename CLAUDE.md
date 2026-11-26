@@ -42,6 +42,14 @@ Response: `{ data: T[], meta: { pagina, limite, total, ultima_pagina } }`.
 
 ## Conventions
 
+- **Language**: the database is in Portuguese (pt-BR): Prisma models, fields,
+  tables (`@@map`), columns and enums. Everything else in the code is in
+  **English**: identifiers (variables, functions, methods, hooks, types,
+  props, classes, errors), file and folder names, comments, routes, API
+  payloads and error codes. Domain nouns follow the same rule
+  (`discount`, `reservation`, `group`), so a Portuguese name appears only
+  where it maps a database field. UI copy (labels, messages) stays in
+  pt-BR, as the product is for Brazilian hotels.
 - **snake_case** for files, folders, routes, schemas, repositories, use cases
   and services (`create_user_use_case.ts`, `users_routes.ts`), never
   PascalCase/camelCase file names.
