@@ -1,3 +1,9 @@
+import type {
+  DailyDiscountInput,
+  DiscountType,
+  GeneralDiscountInput,
+} from './discount.js'
+
 export type ReservaStatus =
   | 'a_confirmar'
   | 'confirmada'
@@ -47,6 +53,9 @@ export interface DiariaReserva {
   tarifario_id: string
   tarifario_nome: string
   valor_diaria: string
+  gross_value?: string
+  discount_percentage?: number
+  net_value?: string
 }
 
 export interface ReservaLog {
@@ -75,6 +84,11 @@ export interface Reserva {
   quantidade_adultos: number
   quantidade_criancas: number
   valor_total: string
+  gross_total: string
+  discount_type: DiscountType | null
+  discount_value: number | null
+  discount_total: string
+  discount_authorized_by_id: string | null
   detalhamento_diarias: DiariaReserva[]
   status: ReservaStatus
   token_fnrh: string
@@ -110,6 +124,9 @@ export interface CreateReservaPayload {
   quantidade_criancas?: number
   quantidade_pets?: number
   cupom_desconto?: string | null
+  general_discount?: GeneralDiscountInput | null
+  daily_discounts?: DailyDiscountInput[]
+  discount_authorization_token?: string | null
   observacoes?: string | null
 }
 
@@ -155,6 +172,13 @@ export interface ConsultarDisponibilidadeParams {
   ignorar_reserva_id?: string
 }
 
+export interface AvailableRoomNight {
+  data: string
+  tarifario_id: string
+  tarifario_nome: string
+  valor_diaria: string
+}
+
 export interface QuartoDisponivel {
   quarto_id: string
   identificacao: string
@@ -162,6 +186,7 @@ export interface QuartoDisponivel {
   categoria_nome: string
   limite_hospedes: number
   valor_total: string
+  nights?: AvailableRoomNight[]
 }
 
 export interface ReservaConflitoErro {
