@@ -1,4 +1,5 @@
 import { auth_handlers } from './auth/auth_handlers'
+import { discount_authorization_handlers } from './auth/discount_authorization_handlers'
 import { categorias_quartos_handlers } from './categorias_quartos/categorias_quartos_handlers'
 import { fnrh_handlers } from './fnrh/fnrh_handlers'
 import { grupos_handlers } from './grupos/grupos_handlers'
@@ -12,6 +13,7 @@ import { tarifarios_handlers } from './tarifarios/tarifarios_handlers'
 import { usuarios_handlers } from './usuarios/usuarios_handlers'
 
 export const handlers = [
+  ...discount_authorization_handlers,
   ...auth_handlers,
   ...usuarios_handlers,
   ...grupos_handlers,

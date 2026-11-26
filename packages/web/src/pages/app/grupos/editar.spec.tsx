@@ -134,4 +134,75 @@ describe('EditarGrupoPage', () => {
       expect(body?.master).toBe('S')
     })
   })
+
+  describe('política de desconto (spec 042)', () => {
+    const PERMISSION =
+      'Os usuários podem conceder desconto ilimitado no orçamento e na reserva'
+
+    it('shows the stored limit and the checked unlimited permission', async () => {
+      renderEditar({
+        ...mockGrupo,
+        master: 'N',
+        discount_limit: 15,
+        unlimited_discount_allowed: true,
+      } as never)
+
+      await screen.findByDisplayValue('Recepção e Atendimento')
+
+      await waitFor(() => {
+        expect(screen.getByLabelText('Limite Desc. (%)')).toHaveDisplayValue(
+          '15'
+        )
+      })
+      expect(screen.getByRole('checkbox', { name: PERMISSION })).toBeChecked()
+    })
+
+    it('shows limit 0 and the unchecked permission for a group without policy', async () => {
+      renderEditar({
+        ...mockGrupo,
+        master: 'N',
+        discount_limit: 0,
+        unlimited_discount_allowed: false,
+      } as never)
+
+      await screen.findByDisplayValue('Recepção e Atendimento')
+
+      expect(screen.getByLabelText('Limite Desc. (%)')).toHaveDisplayValue('0')
+      expect(
+        screen.getByRole('checkbox', { name: PERMISSION })
+      ).not.toBeChecked()
+    })
+
+    it('sends the edited limit and permission in the PUT body', async () => {
+      let body: Record<string, unknown> | undefined
+      server.use(
+        http.put(`${BASE_URL}/grupos/grupo-1`, async ({ request }) => {
+          body = (await request.json()) as Record<string, unknown>
+          return HttpResponse.json({ ...mockGrupo, master: 'N' })
+        }),
+        http.put(`${BASE_URL}/grupos/grupo-1/rotas`, () =>
+          HttpResponse.json(mockRotas)
+        )
+      )
+      const user = userEvent.setup()
+      renderEditar({
+        ...mockGrupo,
+        master: 'N',
+        discount_limit: 0,
+        unlimited_discount_allowed: false,
+      } as never)
+      await screen.findByDisplayValue('Recepção e Atendimento')
+
+      const limite = screen.getByLabelText('Limite Desc. (%)')
+      await user.clear(limite)
+      await user.type(limite, '25')
+      await user.click(screen.getByRole('checkbox', { name: PERMISSION }))
+      await user.click(screen.getByRole('button', { name: /salvar/i }))
+
+      await waitFor(() => {
+        expect(body?.discount_limit).toBe(25)
+        expect(body?.unlimited_discount_allowed).toBe(true)
+      })
+    })
+  })
 })

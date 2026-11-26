@@ -21,14 +21,15 @@ import {
   Mail,
   PawPrint,
   Phone,
-  Tag,
   User,
   Users,
   Utensils,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Controller } from 'react-hook-form'
+import { DailyDiscountSection } from '@/components/reservas/daily_discount_section'
 import { ModalConflitoReserva } from '@/components/reservas/modal_conflito_reserva'
+import { useHotelConfiguracao } from '@/hooks/use_hotel_configuracao'
 import type { useNovaReservaForm } from '@/hooks/use_nova_reserva_form'
 import { useNovaReservaOpcoes } from '@/hooks/use_nova_reserva_opcoes'
 import { usePhoneMask } from '@/hooks/use_phone_mask'
@@ -74,7 +75,21 @@ export function NovaReservaFormFields({
   quartoPreferido,
 }: NovaReservaFormFieldsProps) {
   const phoneMask = usePhoneMask()
-  const { form, conflito, fecharConflito, selecionarAlternativa } = controller
+  const {
+    form,
+    conflito,
+    fecharConflito,
+    selecionarAlternativa,
+    discountControl,
+    setNights,
+    acceptsPets,
+  } = controller
+  const { data: hotelConfig } = useHotelConfiguracao()
+  const freeAgeLimit = hotelConfig?.limite_idade_crianca_gratis
+  const childrenLabel =
+    freeAgeLimit !== undefined
+      ? `Crianças (grátis até ${freeAgeLimit} anos)`
+      : 'Crianças'
   const [categoriaSelecionada, setCategoriaSelecionada] = useState<string>('')
 
   const {
@@ -199,6 +214,23 @@ export function NovaReservaFormFields({
   )
   const regimeSelecionado = regimes.find(r => r.id === regimeId)
 
+  const roomNights = useMemo(
+    () =>
+      (quartoSelecionado?.nights ?? []).map(night => ({
+        data: night.data,
+        gross_value: Number(night.valor_diaria),
+        tarifario_nome: night.tarifario_nome,
+      })),
+    [quartoSelecionado]
+  )
+  const nightsKey = roomNights.map(n => `${n.data}:${n.gross_value}`).join('|')
+  // biome-ignore lint/correctness/useExhaustiveDependencies: synced by content key
+  useEffect(() => {
+    setNights(roomNights)
+  }, [nightsKey, setNights])
+
+  const coupon = watch('cupom_desconto') ?? ''
+
   // Se a categoria selecionada ainda não foi definida ou mudou disponibilidade, sincroniza
   const categoriaAtiva = useMemo(() => {
     if (quartoSelecionado) {
@@ -302,7 +334,7 @@ export function NovaReservaFormFields({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="quantidade_criancas">Crianças</Label>
+              <Label htmlFor="quantidade_criancas">{childrenLabel}</Label>
               <Input
                 id="quantidade_criancas"
                 type="number"
@@ -312,19 +344,21 @@ export function NovaReservaFormFields({
               />
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="quantidade_pets">Pets (opcional)</Label>
-              <div className="relative">
-                <PawPrint className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="quantidade_pets"
-                  type="number"
-                  min={0}
-                  className="pl-9 h-9"
-                  {...register('quantidade_pets', { valueAsNumber: true })}
-                />
+            {acceptsPets && (
+              <div className="space-y-1.5">
+                <Label htmlFor="quantidade_pets">Pets (opcional)</Label>
+                <div className="relative">
+                  <PawPrint className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="quantidade_pets"
+                    type="number"
+                    min={0}
+                    className="pl-9 h-9"
+                    {...register('quantidade_pets', { valueAsNumber: true })}
+                  />
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {nights.length > 0 && (
@@ -479,28 +513,6 @@ export function NovaReservaFormFields({
               {errors.regime_alimentacao_id.message}
             </span>
           )}
-        </section>
-
-        {/* CUPOM DE DESCONTO */}
-        <section className="space-y-4">
-          <div className="flex items-center gap-2 pb-2 border-b border-border">
-            <Tag className="h-5 w-5 text-primary" />
-            <h2 className="text-lg font-semibold text-foreground">
-              Cupom de Desconto
-            </h2>
-          </div>
-          <div className="max-w-sm space-y-1.5">
-            <Label htmlFor="cupom_desconto">Código do cupom (opcional)</Label>
-            <div className="relative">
-              <Tag className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                id="cupom_desconto"
-                placeholder="Ex.: PROMO10"
-                className="h-9 pl-9 uppercase"
-                {...register('cupom_desconto')}
-              />
-            </div>
-          </div>
         </section>
 
         {/* ACOMODAÇÃO HIERÁRQUICA (CATEGORIAS E NÚMERO DA SUÍTE) */}
@@ -680,6 +692,15 @@ export function NovaReservaFormFields({
             </span>
           )}
         </section>
+
+        {/* DAILY RATES AND DISCOUNTS */}
+        <DailyDiscountSection
+          control={discountControl}
+          coupon={coupon}
+          onChangeCoupon={value =>
+            setValue('cupom_desconto', value, { shouldValidate: true })
+          }
+        />
 
         {/* RESUMO PROVISÓRIO SE SELECIONADO (ESPELHO DE ORÇAMENTOS) */}
         {quartoSelecionado && regimeSelecionado && nights.length > 0 && (

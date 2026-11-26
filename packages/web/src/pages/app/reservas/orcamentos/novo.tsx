@@ -23,7 +23,6 @@ import {
   Mail,
   PawPrint,
   Phone,
-  Tag,
   User,
   Users,
   Utensils,
@@ -38,7 +37,11 @@ import { parceirosComerciaisService } from '@/api/parceiros_comerciais.service'
 import { regimesAlimentacaoService } from '@/api/regimes_alimentacao.service'
 import { tarifariosService } from '@/api/tarifarios.service'
 import { CrudFormLayout } from '@/components/forms/crud_form_layout'
+import { DailyDiscountSection } from '@/components/reservas/daily_discount_section'
+import type { GrossNight } from '@/hooks/use_daily_discount'
+import { useDiscountControl } from '@/hooks/use_discount_control'
 import { usePageTitle } from '@/hooks/use_document_title'
+import { useHotelConfiguracao } from '@/hooks/use_hotel_configuracao'
 import { unmask_phone, usePhoneMask } from '@/hooks/use_phone_mask'
 import {
   type OrcamentoFormData,
@@ -69,10 +72,12 @@ function calculateCategoryTariff(
   valorTotal: number
   menorDiaria: number
   motivoIncoberto?: string
+  nights: GrossNight[]
 } {
   if (nights.length === 0 || !regimeId || !categoriaId) {
-    return { coberto: false, valorTotal: 0, menorDiaria: 0 }
+    return { coberto: false, valorTotal: 0, menorDiaria: 0, nights: [] }
   }
+  const priced_nights: GrossNight[] = []
 
   let total = 0
   let menorDiaria = Infinity
@@ -111,13 +116,19 @@ function calculateCategoryTariff(
         valorTotal: 0,
         menorDiaria: 0,
         motivoIncoberto: motivo,
+        nights: [],
       }
     }
 
-    const menor = elegiveis.reduce((min, t) => {
-      const val = Number(t.valor_diaria)
-      return val < min ? val : min
-    }, Number(elegiveis[0].valor_diaria))
+    const cheapest_tariff = elegiveis.reduce((min, t) =>
+      Number(t.valor_diaria) < Number(min.valor_diaria) ? t : min
+    )
+    const menor = Number(cheapest_tariff.valor_diaria)
+    priced_nights.push({
+      data: night,
+      gross_value: menor,
+      tarifario_nome: cheapest_tariff.nome,
+    })
 
     total += menor
     if (menor < menorDiaria) menorDiaria = menor
@@ -127,6 +138,7 @@ function calculateCategoryTariff(
     coberto: true,
     valorTotal: total,
     menorDiaria: menorDiaria === Infinity ? 0 : menorDiaria,
+    nights: priced_nights,
   }
 }
 
@@ -282,6 +294,20 @@ export function NovoOrcamentoPage() {
   )
   const selectedRegime = regimes.find(r => r.id === watch_regime_id)
 
+  const selectedNights = useMemo(
+    () => selectedSuite?.nights ?? [],
+    [selectedSuite]
+  )
+  const discountControl = useDiscountControl(selectedNights)
+  const { data: hotelConfig } = useHotelConfiguracao()
+  const acceptsPets = hotelConfig?.aceita_pets === true
+  const freeAgeLimit = hotelConfig?.limite_idade_crianca_gratis
+  const childrenLabel =
+    freeAgeLimit !== undefined
+      ? `Crianças (grátis até ${freeAgeLimit} anos)`
+      : 'Crianças'
+  const coupon = watch('cupom_desconto') ?? ''
+
   const mutation = useMutation({
     mutationFn: (data: OrcamentoFormData) =>
       orcamentosService.create({
@@ -292,9 +318,10 @@ export function NovoOrcamentoPage() {
         check_out: data.check_out,
         quantidade_adultos: data.quantidade_adultos,
         quantidade_criancas: data.quantidade_criancas,
-        quantidade_pets: data.quantidade_pets,
+        quantidade_pets: acceptsPets ? data.quantidade_pets : 0,
         observacoes: data.observacoes,
         cupom_desconto: data.cupom_desconto?.trim() || null,
+        ...discountControl.buildPayload(),
         lead: {
           nome: data.lead_nome,
           telefone: unmask_phone(data.lead_telefone),
@@ -307,7 +334,16 @@ export function NovoOrcamentoPage() {
       toast.success('Orçamento gerado com sucesso!')
       navigate(`/reservas/orcamentos/${novo.id}/editar`)
     },
-    onError: (error: { response?: { data?: { message?: string } } }) => {
+    onError: (error: {
+      response?: { status?: number; data?: { code?: string; message?: string } }
+    }) => {
+      if (
+        error.response?.status === 403 &&
+        error.response?.data?.code === 'DISCOUNT_LIMIT_EXCEEDED'
+      ) {
+        discountControl.reopenOnApiRefusal()
+        return
+      }
       const msg =
         error.response?.data?.message || 'Erro ao gerar o orçamento de reserva.'
       toast.error(msg)
@@ -315,6 +351,7 @@ export function NovoOrcamentoPage() {
   })
 
   const onSubmit = handleSubmit(data => {
+    if (!discountControl.discount.valid) return
     mutation.mutate(data)
   })
 
@@ -410,7 +447,7 @@ export function NovoOrcamentoPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="quantidade_criancas">Crianças</Label>
+              <Label htmlFor="quantidade_criancas">{childrenLabel}</Label>
               <Input
                 id="quantidade_criancas"
                 type="number"
@@ -420,19 +457,21 @@ export function NovoOrcamentoPage() {
               />
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="quantidade_pets">Pets (opcional)</Label>
-              <div className="relative">
-                <PawPrint className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="quantidade_pets"
-                  type="number"
-                  min={0}
-                  className="pl-9 h-9"
-                  {...register('quantidade_pets')}
-                />
+            {acceptsPets && (
+              <div className="space-y-1.5">
+                <Label htmlFor="quantidade_pets">Pets (opcional)</Label>
+                <div className="relative">
+                  <PawPrint className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="quantidade_pets"
+                    type="number"
+                    min={0}
+                    className="pl-9 h-9"
+                    {...register('quantidade_pets')}
+                  />
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {nights.length > 0 && (
@@ -594,28 +633,6 @@ export function NovoOrcamentoPage() {
           )}
         </section>
 
-        {/* CUPOM DE DESCONTO */}
-        <section className="space-y-4">
-          <div className="flex items-center gap-2 pb-2 border-b">
-            <Tag className="h-5 w-5 text-primary" />
-            <h2 className="text-lg font-semibold text-foreground">
-              Cupom de Desconto
-            </h2>
-          </div>
-          <div className="max-w-sm space-y-1.5">
-            <Label htmlFor="cupom_desconto">Código do cupom (opcional)</Label>
-            <div className="relative">
-              <Tag className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                id="cupom_desconto"
-                placeholder="Ex.: PROMO10"
-                className="h-9 pl-9 uppercase"
-                {...register('cupom_desconto')}
-              />
-            </div>
-          </div>
-        </section>
-
         {/* CARREGAMENTO DE SUÍTES DE ACORDO COM O TARIFÁRIO */}
         <section className="space-y-4">
           <div className="flex items-center gap-2 pb-2 border-b">
@@ -741,6 +758,15 @@ export function NovoOrcamentoPage() {
             </span>
           )}
         </section>
+
+        {/* DAILY RATES AND DISCOUNTS */}
+        <DailyDiscountSection
+          control={discountControl}
+          coupon={coupon}
+          onChangeCoupon={value =>
+            setValue('cupom_desconto', value, { shouldValidate: true })
+          }
+        />
 
         {/* RESUMO PROVISÓRIO SE SELECIONADO */}
         {selectedSuite && selectedRegime && nights.length > 0 && (

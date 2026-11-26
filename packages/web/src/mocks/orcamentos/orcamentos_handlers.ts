@@ -223,6 +223,11 @@ export const orcamentos_handlers = [
       meta: { pagina: 1, limite: 250, total: 0, ultima_pagina: 1 },
     })
   ),
+  // Spec 042: creating a quote answers with the pending fixture so the e2e flow
+  // can land on its edit page.
+  http.post(`${BASE_URL}/orcamentos`, () =>
+    HttpResponse.json(orcamento_pendente_fixture, { status: 201 })
+  ),
   http.put(`${BASE_URL}/orcamentos/:id`, ({ params }) => {
     const orcamento = orcamentos_fixtures.find(o => o.id === params.id)
     if (!orcamento) {

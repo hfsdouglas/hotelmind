@@ -1,4 +1,8 @@
-import type { PaginatedResponse, Usuario } from '@hotelmind/contracts'
+import type {
+  MasterUserSummary,
+  PaginatedResponse,
+  Usuario,
+} from '@hotelmind/contracts'
 import { api } from '@/lib/axios'
 
 export interface UsuarioListParams {
@@ -38,6 +42,11 @@ export const usuariosService = {
     api
       .get<PaginatedResponse<Usuario>>('/usuarios', { params })
       .then(r => r.data),
+
+  masters: () =>
+    api
+      .get<{ data: MasterUserSummary[] }>('/usuarios/masters')
+      .then(r => r.data.data),
 
   get: (id: string) => api.get<Usuario>(`/usuarios/${id}`).then(r => r.data),
 

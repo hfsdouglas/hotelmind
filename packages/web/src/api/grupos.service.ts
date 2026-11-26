@@ -19,6 +19,8 @@ export interface CreateGrupoPayload {
   descricao?: string | null
   status?: 'S' | 'N'
   master?: GrupoMaster
+  discount_limit?: number
+  unlimited_discount_allowed?: boolean
 }
 
 export interface UpdateGrupoPayload {
@@ -26,6 +28,8 @@ export interface UpdateGrupoPayload {
   descricao?: string | null
   status?: 'S' | 'N'
   master?: GrupoMaster
+  discount_limit?: number
+  unlimited_discount_allowed?: boolean
 }
 
 export const gruposService = {

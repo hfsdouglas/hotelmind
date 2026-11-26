@@ -4,9 +4,21 @@ import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  DISCOUNT_AUTHORIZATION_TOKEN,
+  VALID_MASTER_PASSWORD,
+} from '@/mocks/auth/discount_authorization_handlers'
+import { hotel_configuration_handler } from '@/mocks/hotel_configuracao/hotel_configuracao_handlers'
 import { QUARTO_101_ID } from '@/mocks/quartos/quartos_handlers'
 import { REGIME_PENSAO_COMPLETA_ID } from '@/mocks/regimes_alimentacao/regimes_alimentacao_handlers'
 import { server } from '@/mocks/server'
+import {
+  AuthSessionProvider,
+  type DiscountPolicySession,
+  LIMIT_10_POLICY,
+  MASTER_POLICY,
+  UNLIMITED_POLICY,
+} from '@/tests/utils/auth_session'
 import { ModalNovaReserva } from './modal_nova_reserva'
 
 const BASE_URL = 'http://localhost:3000'
@@ -279,5 +291,226 @@ describe('ModalNovaReserva', () => {
     rerender_with({ ...props, open: true })
 
     expect(await screen.findByLabelText('Nome Completo *')).toHaveValue('')
+  })
+})
+
+function render_modal_with_session(
+  policy: DiscountPolicySession,
+  props = make_props()
+) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  })
+  return render(
+    <QueryClientProvider client={client}>
+      <AuthSessionProvider policy={policy}>
+        <ModalNovaReserva {...props} />
+      </AuthSessionProvider>
+    </QueryClientProvider>
+  )
+}
+
+function row_inputs() {
+  return screen.getAllByLabelText(/^Desc\. \(%\)/)
+}
+
+async function wait_for_grid() {
+  await screen.findByRole('table')
+}
+
+async function save_with_holder(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByLabelText('Nome Completo *'), 'Maria Souza')
+  await user.click(screen.getByRole('button', { name: 'Salvar' }))
+}
+
+describe('ModalNovaReserva - pets e crianças (spec 042)', () => {
+  it('hides pets and posts quantidade_pets 0 when the hotel does not accept pets', async () => {
+    server.use(
+      hotel_configuration_handler({
+        aceita_pets: false,
+        limite_idade_crianca_gratis: 7,
+      })
+    )
+    const posts = track_posts()
+    const user = userEvent.setup()
+    render_modal(make_props())
+
+    await screen.findByLabelText('Crianças (grátis até 7 anos)')
+    expect(screen.queryByLabelText(/pets/i)).toBeNull()
+    await save_with_holder(user)
+
+    await waitFor(() => expect(posts).toHaveLength(1))
+    expect(posts[0].quantidade_pets).toBe(0)
+  })
+
+  it('shows pets and posts the typed quantity when the hotel accepts pets', async () => {
+    server.use(hotel_configuration_handler({ aceita_pets: true }))
+    const posts = track_posts()
+    const user = userEvent.setup()
+    render_modal(make_props())
+
+    const pets = await screen.findByLabelText('Pets (opcional)')
+    await user.clear(pets)
+    await user.type(pets, '2')
+    await save_with_holder(user)
+
+    await waitFor(() => expect(posts).toHaveLength(1))
+    expect(posts[0].quantidade_pets).toBe(2)
+  })
+})
+
+describe('ModalNovaReserva - descontos no payload (spec 042)', () => {
+  it('posts the per-night discount, the general discount and the coupon', async () => {
+    const posts = track_posts()
+    const user = userEvent.setup()
+    render_modal_with_session(MASTER_POLICY)
+    await wait_for_grid()
+
+    await user.clear(row_inputs()[1])
+    await user.type(row_inputs()[1], '10')
+    await user.type(screen.getByLabelText('Cupom de desconto'), 'VERAO10')
+    await save_with_holder(user)
+
+    await waitFor(() => expect(posts).toHaveLength(1))
+    expect(posts[0].daily_discounts).toEqual(
+      expect.arrayContaining([{ data: '2026-12-02', discount_percentage: 10 }])
+    )
+    expect(posts[0].cupom_desconto).toBe('VERAO10')
+  })
+
+  it('posts general_discount as percentual when the % toggle is used', async () => {
+    const posts = track_posts()
+    const user = userEvent.setup()
+    render_modal_with_session(MASTER_POLICY)
+    await wait_for_grid()
+
+    await user.clear(screen.getByLabelText('Desconto geral'))
+    await user.type(screen.getByLabelText('Desconto geral'), '10')
+    await save_with_holder(user)
+
+    await waitFor(() => expect(posts).toHaveLength(1))
+    expect(posts[0].general_discount).toEqual({ type: 'percentual', value: 10 })
+  })
+
+  it('posts general_discount as valor when the R$ toggle is used', async () => {
+    const posts = track_posts()
+    const user = userEvent.setup()
+    render_modal_with_session(MASTER_POLICY)
+    await wait_for_grid()
+
+    await user.click(screen.getByRole('button', { name: 'R$' }))
+    await user.clear(screen.getByLabelText('Desconto geral'))
+    await user.type(screen.getByLabelText('Desconto geral'), '90')
+    await save_with_holder(user)
+
+    await waitFor(() => expect(posts).toHaveLength(1))
+    expect(posts[0].general_discount).toEqual({ type: 'valor', value: 90 })
+  })
+
+  it('does not send any discount when none was typed', async () => {
+    const posts = track_posts()
+    const user = userEvent.setup()
+    render_modal_with_session(MASTER_POLICY)
+    await wait_for_grid()
+
+    await save_with_holder(user)
+
+    await waitFor(() => expect(posts).toHaveLength(1))
+    const discounts = (posts[0].daily_discounts ?? []) as {
+      discount_percentage: number
+    }[]
+    expect(discounts.every(d => d.discount_percentage === 0)).toBe(true)
+    expect(posts[0].discount_authorization_token).toBeUndefined()
+  })
+
+  it('blocks the submit while a discount is invalid', async () => {
+    const posts = track_posts()
+    const user = userEvent.setup()
+    render_modal_with_session(MASTER_POLICY)
+    await wait_for_grid()
+
+    await user.clear(row_inputs()[0])
+    await user.type(row_inputs()[0], '150')
+    await save_with_holder(user)
+
+    expect(await screen.findByText(/entre 0 e 100/i)).toBeInTheDocument()
+    expect(posts).toHaveLength(0)
+  })
+})
+
+describe('ModalNovaReserva - autorização de desconto (spec 042)', () => {
+  it('sends the authorization token on submit after the master releases the discount', async () => {
+    const posts = track_posts()
+    const user = userEvent.setup()
+    render_modal_with_session(LIMIT_10_POLICY)
+    await wait_for_grid()
+    await user.clear(row_inputs()[0])
+    await user.type(row_inputs()[0], '25')
+    await user.click(screen.getByLabelText('Nome Completo *'))
+    await user.click(
+      await screen.findByRole('combobox', { name: /usuário master/i })
+    )
+    await user.click(
+      await screen.findByRole('option', { name: 'Maria Gerente' })
+    )
+    await user.type(screen.getByLabelText(/senha/i), VALID_MASTER_PASSWORD)
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('combobox', { name: /usuário master/i })
+      ).toBeNull()
+    )
+
+    await save_with_holder(user)
+
+    await waitFor(() => expect(posts).toHaveLength(1))
+    expect(posts[0].discount_authorization_token).toBe(
+      DISCOUNT_AUTHORIZATION_TOKEN
+    )
+  })
+
+  it.each([
+    ['master', MASTER_POLICY],
+    ['unlimited-permission', UNLIMITED_POLICY],
+  ])('submits a 90 percent discount of a %s user without a modal or token', async (_label, policy) => {
+    const posts = track_posts()
+    const user = userEvent.setup()
+    render_modal_with_session(policy)
+    await wait_for_grid()
+
+    await user.clear(row_inputs()[0])
+    await user.type(row_inputs()[0], '90')
+    await save_with_holder(user)
+
+    await waitFor(() => expect(posts).toHaveLength(1))
+    expect(
+      screen.queryByRole('combobox', { name: /usuário master/i })
+    ).toBeNull()
+    expect(posts[0].discount_authorization_token).toBeUndefined()
+  })
+
+  it('reopens the authorization modal when the API answers 403 DISCOUNT_LIMIT_EXCEEDED', async () => {
+    server.use(
+      http.post(`${BASE_URL}/reservas`, () =>
+        HttpResponse.json(
+          {
+            code: 'DISCOUNT_LIMIT_EXCEEDED',
+            message: 'Desconto acima do limite.',
+          },
+          { status: 403 }
+        )
+      )
+    )
+    const user = userEvent.setup()
+    render_modal_with_session(UNLIMITED_POLICY)
+    await wait_for_grid()
+    await user.clear(row_inputs()[0])
+    await user.type(row_inputs()[0], '50')
+
+    await save_with_holder(user)
+
+    expect(
+      await screen.findByRole('combobox', { name: /usuário master/i })
+    ).toBeInTheDocument()
   })
 })

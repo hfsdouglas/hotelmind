@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { useNovaReservaForm } from '@/hooks/use_nova_reserva_form'
+import { VALID_MASTER_PASSWORD } from '@/mocks/auth/discount_authorization_handlers'
+import { hotel_configuration_handler } from '@/mocks/hotel_configuracao/hotel_configuracao_handlers'
 import { QUARTO_101_ID, QUARTO_102_ID } from '@/mocks/quartos/quartos_handlers'
 import {
   REGIME_MEIA_PENSAO_ID,
@@ -11,6 +13,13 @@ import {
 } from '@/mocks/regimes_alimentacao/regimes_alimentacao_handlers'
 import { server } from '@/mocks/server'
 import { make_tarifario } from '@/mocks/tarifarios/tarifarios_handlers'
+import {
+  AuthSessionProvider,
+  type DiscountPolicySession,
+  LIMIT_10_POLICY,
+  MASTER_POLICY,
+  UNLIMITED_POLICY,
+} from '@/tests/utils/auth_session'
 import type { QuartoPreferido } from '@/types/calendar_range_selection'
 import { NovaReservaFormFields } from './nova_reserva_form_fields'
 
@@ -85,7 +94,6 @@ describe('NovaReservaFormFields - structure', () => {
       'Período e Hóspedes',
       'Parceiro Comercial',
       'Regime de Alimentação',
-      'Cupom de Desconto',
       'Acomodação (Suítes Disponíveis pelo Tarifário)',
       'Dados do Titular da Reserva',
     ]) {
@@ -102,7 +110,6 @@ describe('NovaReservaFormFields - structure', () => {
       'Data de Check-out *',
       'Adultos *',
       'Crianças',
-      'Pets (opcional)',
       'Nome Completo *',
       'Celular / WhatsApp *',
       'E-mail',
@@ -614,5 +621,390 @@ describe('NovaReservaFormFields - first regime preselected for period and suite'
     const selecionados = selected_regime_buttons()
     expect(selecionados).toHaveLength(1)
     expect(selecionados[0]).toHaveTextContent('Meia Pensão')
+  })
+})
+
+function render_fields_with_session(
+  policy: DiscountPolicySession = LIMIT_10_POLICY
+) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+  return render(
+    <QueryClientProvider client={client}>
+      <AuthSessionProvider policy={policy}>
+        <Harness />
+      </AuthSessionProvider>
+    </QueryClientProvider>
+  )
+}
+
+describe('NovaReservaFormFields - pets e rótulo de crianças (spec 042)', () => {
+  it('hides the pets field and shows the plain children label before the hotel config loads', async () => {
+    server.use(
+      http.get(`${BASE_URL}/hoteis/configuracao`, async () => {
+        await new Promise(r => setTimeout(r, 200))
+        return HttpResponse.json({
+          aceita_pets: true,
+          limite_idade_crianca_gratis: 7,
+        })
+      })
+    )
+    render_fields()
+
+    expect(screen.queryByLabelText(/pets/i)).toBeNull()
+    expect(screen.getByLabelText('Crianças')).toBeInTheDocument()
+  })
+
+  it('hides the pets field when the hotel does not accept pets', async () => {
+    server.use(
+      hotel_configuration_handler({
+        aceita_pets: false,
+        limite_idade_crianca_gratis: 7,
+      })
+    )
+    render_fields()
+
+    await screen.findByLabelText('Crianças (grátis até 7 anos)')
+    expect(screen.queryByLabelText(/pets/i)).toBeNull()
+  })
+
+  it('shows the pets field when the hotel accepts pets', async () => {
+    server.use(
+      hotel_configuration_handler({
+        aceita_pets: true,
+        limite_idade_crianca_gratis: 7,
+      })
+    )
+    render_fields()
+
+    expect(await screen.findByLabelText('Pets (opcional)')).toBeInTheDocument()
+  })
+
+  it('shows the free age limit in the children label', async () => {
+    server.use(hotel_configuration_handler({ limite_idade_crianca_gratis: 7 }))
+    render_fields()
+
+    expect(
+      await screen.findByLabelText('Crianças (grátis até 7 anos)')
+    ).toBeInTheDocument()
+  })
+
+  it('falls back to the plain label and hides pets when the config fails to load', async () => {
+    server.use(
+      http.get(`${BASE_URL}/hoteis/configuracao`, () =>
+        HttpResponse.json({ message: 'Falha' }, { status: 500 })
+      )
+    )
+    render_fields()
+
+    await waitFor(() =>
+      expect(screen.getByLabelText('Crianças')).toBeInTheDocument()
+    )
+    await new Promise(r => setTimeout(r, 100))
+    expect(screen.getByLabelText('Crianças')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/pets/i)).toBeNull()
+  })
+})
+
+async function choose_suite(
+  user: ReturnType<typeof userEvent.setup>,
+  nome = /Suíte 101/
+) {
+  await choose_regime(user)
+  await user.click(await screen.findByRole('button', { name: nome }))
+  await screen.findByRole('table')
+}
+
+function row_inputs() {
+  return screen.getAllByLabelText(/^Desc\. \(%\)/)
+}
+
+describe('NovaReservaFormFields - grid de diárias e desconto geral (spec 042)', () => {
+  it('shows the empty state with the general discount disabled before a suite is chosen', async () => {
+    render_fields_with_session(MASTER_POLICY)
+
+    expect(await screen.findByText(/nenhuma diária/i)).toBeInTheDocument()
+    expect(screen.getByLabelText('Desconto geral')).toBeDisabled()
+  })
+
+  it('renders the Diárias section after the suite list, with one row per night', async () => {
+    const user = userEvent.setup()
+    render_fields_with_session(MASTER_POLICY)
+
+    await choose_suite(user)
+
+    const acomodacao = screen.getByRole('heading', {
+      name: 'Acomodação (Suítes Disponíveis pelo Tarifário)',
+    })
+    const dailyRates = screen.getByRole('heading', { name: 'Diárias' })
+    expect(
+      acomodacao.compareDocumentPosition(dailyRates) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+    const rows = screen.getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(3)
+    expect(within(rows[0]).getByText('Tarifa Fim de Ano')).toBeInTheDocument()
+    expect(within(rows[0]).getByText('01/12/2026')).toBeInTheDocument()
+    expect(within(rows[0]).getByText('02/12/2026')).toBeInTheDocument()
+    expect(within(rows[0]).getAllByText('R$ 300,00')).not.toHaveLength(0)
+  })
+
+  it('keeps the suite list and the category gross value unchanged', async () => {
+    const user = userEvent.setup()
+    render_fields_with_session(MASTER_POLICY)
+
+    await choose_suite(user)
+
+    expect(
+      screen.getByRole('button', { name: /Suíte 101/ })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /Suíte 102/ })
+    ).toBeInTheDocument()
+    expect(screen.getAllByText('R$ 900,00').length).toBeGreaterThan(0)
+  })
+
+  it('moves the coupon field to after the grid', async () => {
+    const user = userEvent.setup()
+    render_fields_with_session(MASTER_POLICY)
+    await choose_suite(user)
+
+    const grid = screen.getByRole('table')
+    const coupon = screen.getByLabelText('Cupom de desconto')
+    expect(
+      grid.compareDocumentPosition(coupon) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
+  it('recomputes the net of a row when its discount is edited', async () => {
+    const user = userEvent.setup()
+    render_fields_with_session(MASTER_POLICY)
+    await choose_suite(user)
+
+    const field = row_inputs()[1]
+    await user.clear(field)
+    await user.type(field, '10')
+
+    const row = screen.getAllByRole('row')[2]
+    expect(within(row).getByText('R$ 270,00')).toBeInTheDocument()
+  })
+
+  it('applies the general percentage to every row, overwriting earlier values', async () => {
+    const user = userEvent.setup()
+    render_fields_with_session(MASTER_POLICY)
+    await choose_suite(user)
+    const first = row_inputs()[0]
+    await user.clear(first)
+    await user.type(first, '50')
+
+    const general = screen.getByLabelText('Desconto geral')
+    await user.clear(general)
+    await user.type(general, '10')
+
+    for (const field of row_inputs()) {
+      expect(field).toHaveDisplayValue('10')
+    }
+  })
+
+  it('shows the mean of the row discounts in the general field', async () => {
+    const user = userEvent.setup()
+    render_fields_with_session(MASTER_POLICY)
+    await choose_suite(user)
+    const inputs = row_inputs()
+    await user.clear(inputs[0])
+    await user.type(inputs[0], '10')
+    await user.clear(inputs[1])
+    await user.type(inputs[1], '20')
+
+    expect(screen.getByLabelText('Desconto geral')).toHaveDisplayValue('10')
+  })
+
+  it('distributes a general R$ discount proportionally across the rows', async () => {
+    const user = userEvent.setup()
+    render_fields_with_session(MASTER_POLICY)
+    await choose_suite(user)
+
+    await user.click(screen.getByRole('button', { name: 'R$' }))
+    const general = screen.getByLabelText('Desconto geral')
+    await user.clear(general)
+    await user.type(general, '90')
+
+    for (const field of row_inputs()) {
+      expect(field).toHaveDisplayValue('10')
+    }
+  })
+
+  it('shows a validation error when the R$ discount is greater than the gross total', async () => {
+    const user = userEvent.setup()
+    render_fields_with_session(MASTER_POLICY)
+    await choose_suite(user)
+
+    await user.click(screen.getByRole('button', { name: 'R$' }))
+    const general = screen.getByLabelText('Desconto geral')
+    await user.clear(general)
+    await user.type(general, '900.01')
+
+    expect(
+      await screen.findByText(/excede|maior que o valor bruto/i)
+    ).toBeInTheDocument()
+  })
+
+  it('resets the discounts when another suite (other tariff) is chosen', async () => {
+    const user = userEvent.setup()
+    render_fields_with_session(MASTER_POLICY)
+    await choose_suite(user)
+    const general = screen.getByLabelText('Desconto geral')
+    await user.clear(general)
+    await user.type(general, '10')
+
+    await user.click(screen.getByRole('button', { name: /Suíte Standard/ }))
+    await user.click(await screen.findByRole('button', { name: /Suíte 201/ }))
+
+    await waitFor(() => {
+      for (const field of row_inputs()) {
+        expect(field).toHaveDisplayValue('0')
+      }
+    })
+    expect(screen.getByLabelText('Desconto geral')).toHaveDisplayValue('0')
+  })
+})
+
+describe('NovaReservaFormFields - limite de desconto e modal master (spec 042)', () => {
+  async function type_in(
+    user: ReturnType<typeof userEvent.setup>,
+    field: HTMLElement,
+    value: string
+  ) {
+    await user.clear(field)
+    await user.type(field, value)
+  }
+
+  async function leave_discount_inputs(
+    user: ReturnType<typeof userEvent.setup>
+  ) {
+    await user.click(screen.getByLabelText('Nome Completo *'))
+  }
+
+  it('opens the modal with limit and typed discount when focus leaves all discount inputs above the limit', async () => {
+    const user = userEvent.setup()
+    render_fields_with_session(LIMIT_10_POLICY)
+    await choose_suite(user)
+
+    await type_in(user, row_inputs()[0], '25')
+    await leave_discount_inputs(user)
+
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText(/10%/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/25%/)).toBeInTheDocument()
+  })
+
+  it('does not open the modal while focus moves between row discount inputs', async () => {
+    const user = userEvent.setup()
+    render_fields_with_session(LIMIT_10_POLICY)
+    await choose_suite(user)
+
+    await type_in(user, row_inputs()[0], '25')
+    await user.tab()
+
+    expect(row_inputs()[1]).toHaveFocus()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('does not open the modal when focus moves from a row to the general discount', async () => {
+    const user = userEvent.setup()
+    render_fields_with_session(LIMIT_10_POLICY)
+    await choose_suite(user)
+
+    await type_in(user, row_inputs()[0], '25')
+    await user.click(screen.getByLabelText('Desconto geral'))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('does not open the modal for a discount exactly at the limit', async () => {
+    const user = userEvent.setup()
+    render_fields_with_session(LIMIT_10_POLICY)
+    await choose_suite(user)
+
+    await type_in(user, row_inputs()[0], '10')
+    await leave_discount_inputs(user)
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('opens the modal for a general percentage above the limit', async () => {
+    const user = userEvent.setup()
+    render_fields_with_session(LIMIT_10_POLICY)
+    await choose_suite(user)
+
+    await type_in(user, screen.getByLabelText('Desconto geral'), '25')
+    await leave_discount_inputs(user)
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('compares a general R$ discount by its effective percentage (R$ 90 = 10% allowed, R$ 150 opens the modal)', async () => {
+    const user = userEvent.setup()
+    render_fields_with_session(LIMIT_10_POLICY)
+    await choose_suite(user)
+    await user.click(screen.getByRole('button', { name: 'R$' }))
+
+    await type_in(user, screen.getByLabelText('Desconto geral'), '90')
+    await leave_discount_inputs(user)
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    await type_in(user, screen.getByLabelText('Desconto geral'), '150')
+    await leave_discount_inputs(user)
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('clamps the offending discounts to the limit when the modal is cancelled', async () => {
+    const user = userEvent.setup()
+    render_fields_with_session(LIMIT_10_POLICY)
+    await choose_suite(user)
+    await type_in(user, row_inputs()[0], '25')
+    await leave_discount_inputs(user)
+
+    await user.click(await screen.findByRole('button', { name: 'Cancelar' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(row_inputs()[0]).toHaveDisplayValue('10')
+    expect(row_inputs()[1]).toHaveDisplayValue('0')
+  })
+
+  it('keeps the discount and closes the modal after the master password is accepted', async () => {
+    const user = userEvent.setup()
+    render_fields_with_session(LIMIT_10_POLICY)
+    await choose_suite(user)
+    await type_in(user, row_inputs()[0], '25')
+    await leave_discount_inputs(user)
+    await user.click(
+      await screen.findByRole('combobox', { name: /usuário master/i })
+    )
+    await user.click(
+      await screen.findByRole('option', { name: 'Maria Gerente' })
+    )
+    await user.type(screen.getByLabelText(/senha/i), VALID_MASTER_PASSWORD)
+
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(row_inputs()[0]).toHaveDisplayValue('25')
+  })
+
+  it.each([
+    ['master', MASTER_POLICY],
+    ['unlimited-permission', UNLIMITED_POLICY],
+  ])('never opens the modal for a %s user', async (_label, policy) => {
+    const user = userEvent.setup()
+    render_fields_with_session(policy)
+    await choose_suite(user)
+
+    await type_in(user, row_inputs()[0], '90')
+    await leave_discount_inputs(user)
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(row_inputs()[0]).toHaveDisplayValue('90')
   })
 })

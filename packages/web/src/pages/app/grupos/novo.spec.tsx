@@ -187,4 +187,100 @@ describe('NovoGrupoPage', () => {
       expect(body?.master).toBe('N')
     })
   })
+
+  describe('política de desconto (spec 042)', () => {
+    const PERMISSION =
+      'Os usuários podem conceder desconto ilimitado no orçamento e na reserva'
+
+    it('shows "Limite Desc. (%)" with 0 and the unchecked unlimited discount permission', async () => {
+      mockRotas()
+      renderPage()
+      await screen.findByText('Rotas de acesso')
+
+      expect(screen.getByLabelText('Limite Desc. (%)')).toHaveDisplayValue('0')
+      expect(
+        screen.getByRole('heading', { name: 'Permissões' })
+      ).toBeInTheDocument()
+      expect(
+        screen.getByRole('checkbox', { name: PERMISSION })
+      ).not.toBeChecked()
+    })
+
+    it('sends discount_limit 0 and unlimited_discount_allowed false when untouched', async () => {
+      mockRotas()
+      let body: Record<string, unknown> | undefined
+      server.use(
+        http.post(`${BASE_URL}/grupos`, async ({ request }) => {
+          body = (await request.json()) as Record<string, unknown>
+          return HttpResponse.json({ id: 'grupo-5', grupo: 'Recepção' })
+        }),
+        http.put(`${BASE_URL}/grupos/grupo-5/rotas`, () =>
+          HttpResponse.json([])
+        )
+      )
+      const user = userEvent.setup()
+      renderPage()
+      await screen.findByText('Rotas de acesso')
+
+      await fillRequiredFields(user)
+      await user.click(screen.getByRole('button', { name: /salvar/i }))
+
+      await waitFor(() => {
+        expect(body?.discount_limit).toBe(0)
+        expect(body?.unlimited_discount_allowed).toBe(false)
+      })
+    })
+
+    it('sends the limit 15 and the unlimited permission when filled', async () => {
+      mockRotas()
+      let body: Record<string, unknown> | undefined
+      server.use(
+        http.post(`${BASE_URL}/grupos`, async ({ request }) => {
+          body = (await request.json()) as Record<string, unknown>
+          return HttpResponse.json({ id: 'grupo-6', grupo: 'Vendas' })
+        }),
+        http.put(`${BASE_URL}/grupos/grupo-6/rotas`, () =>
+          HttpResponse.json([])
+        )
+      )
+      const user = userEvent.setup()
+      renderPage()
+      await screen.findByText('Rotas de acesso')
+
+      await fillRequiredFields(user)
+      const limite = screen.getByLabelText('Limite Desc. (%)')
+      await user.clear(limite)
+      await user.type(limite, '15')
+      await user.click(screen.getByRole('checkbox', { name: PERMISSION }))
+      await user.click(screen.getByRole('button', { name: /salvar/i }))
+
+      await waitFor(() => {
+        expect(body?.discount_limit).toBe(15)
+        expect(body?.unlimited_discount_allowed).toBe(true)
+      })
+    })
+
+    it('blocks the submit and shows a validation message when the limit is above 100', async () => {
+      mockRotas()
+      let createCalled = false
+      server.use(
+        http.post(`${BASE_URL}/grupos`, () => {
+          createCalled = true
+          return HttpResponse.json({ id: 'grupo-7', grupo: 'Recepção' })
+        })
+      )
+      const user = userEvent.setup()
+      renderPage()
+      await screen.findByText('Rotas de acesso')
+
+      await fillRequiredFields(user)
+      const limite = screen.getByLabelText('Limite Desc. (%)')
+      await user.clear(limite)
+      await user.type(limite, '101')
+      await user.click(screen.getByRole('button', { name: /salvar/i }))
+
+      expect(await screen.findByText(/0.*100/)).toBeInTheDocument()
+      expect(createCalled).toBe(false)
+    })
+  })
 })
