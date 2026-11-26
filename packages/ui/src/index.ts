@@ -93,6 +93,11 @@ export {
   PopoverTrigger,
 } from './components/popover/popover'
 export {
+  SegmentedButton,
+  type SegmentedButtonOption,
+  type SegmentedButtonProps,
+} from './components/segmented_button/segmented_button'
+export {
   Select,
   SelectContent,
   SelectGroup,
