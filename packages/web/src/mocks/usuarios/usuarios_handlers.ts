@@ -32,6 +32,16 @@ const usuarios: Usuario[] = [
   }),
 ]
 
+// Spec 042: master users of the session hotel (id and name only, never other hotels).
+export const MASTER_MARIA_ID = '00000000-0000-4000-8000-0000000000b1'
+export const MASTER_CARLOS_ID = '00000000-0000-4000-8000-0000000000b2'
+export const MASTER_OTHER_HOTEL_NAME = 'Mario do Outro Hotel'
+
+export const masters_current_hotel = [
+  { id: MASTER_MARIA_ID, nome_completo: 'Maria Gerente' },
+  { id: MASTER_CARLOS_ID, nome_completo: 'Carlos Diretor' },
+]
+
 function meta(total: number) {
   return { pagina: 1, limite: 50, total, ultima_pagina: 1 }
 }
@@ -39,6 +49,11 @@ function meta(total: number) {
 // In-memory store lives for the page lifetime (reset on full reload), which is
 // enough for create/edit flows that navigate client-side.
 export const usuarios_handlers = [
+  // Must be declared before `/usuarios/:id`
+  http.get(`${BASE_URL}/usuarios/masters`, () =>
+    HttpResponse.json({ data: masters_current_hotel })
+  ),
+
   http.get(`${BASE_URL}/usuarios`, ({ request }) => {
     const busca = new URL(request.url).searchParams.get('busca')?.toLowerCase()
     const data = busca

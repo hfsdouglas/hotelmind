@@ -240,6 +240,18 @@ const disponibilidade: QuartoDisponivel[] = [
   },
 ]
 
+function enumerate_nights(check_in: string, check_out: string): string[] {
+  if (!check_in || !check_out || check_in >= check_out) return []
+  const nights: string[] = []
+  const [year, month, day] = check_in.split('-').map(Number)
+  const current = new Date(Date.UTC(year, month - 1, day))
+  while (current.toISOString().slice(0, 10) < check_out) {
+    nights.push(current.toISOString().slice(0, 10))
+    current.setUTCDate(current.getUTCDate() + 1)
+  }
+  return nights
+}
+
 export const reservas_handlers = [
   http.get(`${BASE_URL}/reservas`, ({ request }) => {
     const params = new URL(request.url).searchParams
@@ -261,9 +273,27 @@ export const reservas_handlers = [
     })
   }),
   // Must be declared before any `/reservas/:id` route
-  http.get(`${BASE_URL}/reservas/disponibilidade`, () =>
-    HttpResponse.json(disponibilidade)
-  ),
+  // Spec 042: each available suite also carries the priced nights (tariff, gross)
+  // for the stay requested, so the form can render the "Diárias" grid.
+  http.get(`${BASE_URL}/reservas/disponibilidade`, ({ request }) => {
+    const params = new URL(request.url).searchParams
+    const nights = enumerate_nights(
+      params.get('check_in') ?? '',
+      params.get('check_out') ?? ''
+    )
+    return HttpResponse.json(
+      disponibilidade.map(quarto => ({
+        ...quarto,
+        nights: nights.map(data => ({
+          data,
+          tarifario_id: 'tarifario-1',
+          tarifario_nome: 'Tarifa Fim de Ano',
+          valor_diaria:
+            quarto.categoria_id === 'cat-standard' ? '200.00' : '300.00',
+        })),
+      }))
+    )
+  }),
   http.get(`${BASE_URL}/reservas/:id`, ({ params }) => {
     const reserva =
       reservas.find(r => r.id === params.id) ??

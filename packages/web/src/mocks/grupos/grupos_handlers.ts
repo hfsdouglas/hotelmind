@@ -36,7 +36,17 @@ const rotas: RotaMock[] = [
 
 // In-memory store lives for the page lifetime (reset on full reload), which is
 // enough for create/edit flows that navigate client-side.
-const grupos: Grupo[] = []
+// Spec 042: policy fields (also present in the contract once T002 lands).
+type GroupWithDiscount = Grupo & {
+  discount_limit: number
+  unlimited_discount_allowed: boolean
+}
+
+// Id of a group that belongs to another hotel: tenant scoping makes the API
+// answer 404 for it (used by the cross-hotel e2e/spec scenarios).
+export const OTHER_HOTEL_GROUP_ID = 'grupo-hotel-b'
+
+const grupos: GroupWithDiscount[] = []
 const grupos_rotas = new Map<string, string[]>()
 
 function meta(total: number) {
@@ -59,17 +69,19 @@ export const grupos_handlers = [
   }),
 
   http.post(`${BASE_URL}/grupos`, async ({ request }) => {
-    const body = (await request.json()) as Partial<Grupo>
+    const body = (await request.json()) as Partial<GroupWithDiscount>
     if (grupos.some(g => g.grupo === body.grupo)) {
       return HttpResponse.json({ message: 'Conflito' }, { status: 409 })
     }
-    const novo: Grupo = {
+    const novo: GroupWithDiscount = {
       id: `grupo-${grupos.length + 1}`,
       hotel_id: 'hotel-1',
       grupo: body.grupo ?? '',
       descricao: body.descricao ?? null,
       status: body.status ?? 'S',
       master: body.master ?? 'N',
+      discount_limit: body.discount_limit ?? 0,
+      unlimited_discount_allowed: body.unlimited_discount_allowed ?? false,
       created_at: '2026-01-01T00:00:00.000Z',
       updated_at: '2026-01-01T00:00:00.000Z',
     }
@@ -78,14 +90,16 @@ export const grupos_handlers = [
   }),
 
   http.get(`${BASE_URL}/grupos/:id`, ({ params }) => {
+    if (params.id === OTHER_HOTEL_GROUP_ID) return not_found()
     const grupo = grupos.find(g => g.id === params.id)
     return grupo ? HttpResponse.json(grupo) : not_found()
   }),
 
   http.put(`${BASE_URL}/grupos/:id`, async ({ params, request }) => {
+    if (params.id === OTHER_HOTEL_GROUP_ID) return not_found()
     const index = grupos.findIndex(g => g.id === params.id)
     if (index === -1) return not_found()
-    const body = (await request.json()) as Partial<Grupo>
+    const body = (await request.json()) as Partial<GroupWithDiscount>
     grupos[index] = { ...grupos[index], ...body }
     return HttpResponse.json(grupos[index])
   }),

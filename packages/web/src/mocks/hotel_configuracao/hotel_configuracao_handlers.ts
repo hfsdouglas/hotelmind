@@ -40,3 +40,15 @@ export const hotel_configuracao_handlers = [
     HttpResponse.json(make_hotel_configuracao())
   ),
 ]
+
+/**
+ * Handler factory for specs: hotel configuration with the given overrides
+ * (e.g. `aceita_pets` and `limite_idade_crianca_gratis`, spec 042).
+ */
+export function hotel_configuration_handler(
+  overrides: Partial<HotelConfiguracaoDTO> = {}
+) {
+  return http.get(`${BASE_URL}/hoteis/configuracao`, () =>
+    HttpResponse.json(make_hotel_configuracao(overrides))
+  )
+}

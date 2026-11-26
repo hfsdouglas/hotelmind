@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { discountFormFields } from '@/schemas/discount/discount.schema'
 
 export const novaReservaFormSchema = z.object({
   check_in: z.string().min(10, 'Selecione a data de check-in.'),
@@ -7,6 +8,7 @@ export const novaReservaFormSchema = z.object({
   quantidade_criancas: z.coerce.number().int().min(0).default(0),
   quantidade_pets: z.coerce.number().int().min(0).default(0),
   cupom_desconto: z.string().trim().max(50).optional().or(z.literal('')),
+  ...discountFormFields,
   parceiro_comercial_id: z.string().uuid().optional().or(z.literal('')),
   regime_alimentacao_id: z.string().uuid('Selecione um regime de alimentação.'),
   quarto_id: z.string().uuid('Selecione uma suíte disponível.'),

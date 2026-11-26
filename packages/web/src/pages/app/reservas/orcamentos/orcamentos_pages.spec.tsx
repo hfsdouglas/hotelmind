@@ -10,9 +10,23 @@ import { parceirosComerciaisService } from '@/api/parceiros_comerciais.service'
 import { regimesAlimentacaoService } from '@/api/regimes_alimentacao.service'
 import { tarifariosService } from '@/api/tarifarios.service'
 import {
+  DISCOUNT_AUTHORIZATION_TOKEN,
+  VALID_MASTER_PASSWORD,
+} from '@/mocks/auth/discount_authorization_handlers'
+import { hotel_configuration_handler } from '@/mocks/hotel_configuracao/hotel_configuracao_handlers'
+import {
   orcamento_convertido_fixture,
   orcamento_pendente_fixture,
 } from '@/mocks/orcamentos/orcamentos_handlers'
+import { server } from '@/mocks/server'
+import { make_tarifario } from '@/mocks/tarifarios/tarifarios_handlers'
+import {
+  AuthSessionProvider,
+  type DiscountPolicySession,
+  LIMIT_10_POLICY,
+  MASTER_POLICY,
+  UNLIMITED_POLICY,
+} from '@/tests/utils/auth_session'
 import { EditarOrcamentoPage } from './[id]/editar'
 import { OrcamentosPage } from './index'
 import { NovoOrcamentoPage } from './novo'
@@ -369,7 +383,7 @@ describe('Orcamentos Admin Pages', () => {
       ).toBeInTheDocument()
       expect(screen.getByText('Data de Check-in *')).toBeInTheDocument()
       expect(screen.getByText('Data de Check-out *')).toBeInTheDocument()
-      expect(screen.getByText('Cupom de Desconto')).toBeInTheDocument()
+      expect(screen.getByLabelText('Cupom de desconto')).toBeInTheDocument()
     })
   })
 
@@ -513,6 +527,371 @@ describe('Orcamentos Admin Pages', () => {
         o => o.textContent
       )
       expect(opcoes).toEqual(['Pendente', 'Aprovado', 'Cancelado', 'Expirado'])
+    })
+  })
+})
+
+describe('NovoOrcamentoPage - pets, grid de diárias e descontos (spec 042)', () => {
+  function mock_catalog() {
+    vi.clearAllMocks()
+    vi.mocked(regimesAlimentacaoService.list).mockResolvedValue({
+      data: [
+        {
+          id: 'reg-1',
+          hotel_id: 'hotel-1',
+          titulo: 'Café da Manhã',
+          descricao: 'Incluso',
+          cor_pulseira: '#3B82F6',
+          ativo: true,
+          criado_em: '2026-01-01T00:00:00Z',
+          atualizado_em: '2026-01-01T00:00:00Z',
+        },
+      ],
+      meta: { total: 1, pagina: 1, limite: 10, ultima_pagina: 1 },
+    })
+    vi.mocked(categoriasQuartosService.list).mockResolvedValue({
+      data: [
+        {
+          id: 'cat-1',
+          hotel_id: 'hotel-1',
+          nome: 'Suíte Luxo',
+          status: 'S',
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-01T00:00:00Z',
+        },
+      ],
+      meta: { total: 1, pagina: 1, limite: 10, ultima_pagina: 1 },
+    })
+    vi.mocked(parceirosComerciaisService.list).mockResolvedValue({
+      data: [],
+      meta: { total: 0, pagina: 1, limite: 10, ultima_pagina: 1 },
+    })
+    vi.mocked(tarifariosService.list).mockResolvedValue({
+      data: [
+        make_tarifario({
+          categoria_quarto_id: 'cat-1',
+          categoria_quarto_ids: ['cat-1'],
+          regime_alimentacao_id: 'reg-1',
+          nome: 'Tarifa Fim de Ano',
+          datas: ['2026-12-01', '2026-12-02', '2026-12-03'],
+          valor_diaria: '200.00',
+        }),
+      ],
+      meta: { total: 1, pagina: 1, limite: 250, ultima_pagina: 1 },
+    })
+    vi.mocked(orcamentosService.create).mockResolvedValue({
+      id: 'orc-9',
+    } as never)
+  }
+
+  beforeEach(() => mock_catalog())
+
+  function render_new(policy: DiscountPolicySession = MASTER_POLICY) {
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <AuthSessionProvider policy={policy}>
+          <MemoryRouter initialEntries={['/reservas/orcamentos/novo']}>
+            <Routes>
+              <Route
+                path="/reservas/orcamentos/novo"
+                element={<NovoOrcamentoPage />}
+              />
+              <Route
+                path="/reservas/orcamentos/:id/editar"
+                element={<p>Orçamento salvo</p>}
+              />
+            </Routes>
+          </MemoryRouter>
+        </AuthSessionProvider>
+      </QueryClientProvider>
+    )
+  }
+
+  async function until_suite(user: ReturnType<typeof userEvent.setup>) {
+    await user.type(screen.getByLabelText('Data de Check-in *'), '01122026')
+    await user.type(screen.getByLabelText('Data de Check-out *'), '04122026')
+    await user.click(
+      await screen.findByRole('button', { name: /Café da Manhã/ })
+    )
+    await user.click(await screen.findByRole('button', { name: /Suíte Luxo/ }))
+    await screen.findByRole('table')
+  }
+
+  async function fill_lead_and_save(user: ReturnType<typeof userEvent.setup>) {
+    await user.type(screen.getByLabelText('Nome Completo *'), 'Mariana Costa')
+    await user.type(
+      screen.getByLabelText('Celular / WhatsApp *'),
+      '11999998888'
+    )
+    await user.type(screen.getByLabelText('E-mail *'), 'mariana@exemplo.com')
+    await user.click(screen.getByRole('button', { name: 'Salvar' }))
+  }
+
+  function discount_fields() {
+    return screen.getAllByLabelText(/^Desc\. \(%\)/)
+  }
+
+  describe('pets e rótulo de crianças', () => {
+    it('hides pets by default and while the hotel config loads, with the plain children label', async () => {
+      render_new()
+
+      expect(await screen.findByLabelText('Crianças')).toBeInTheDocument()
+      expect(screen.queryByLabelText(/pets/i)).toBeNull()
+    })
+
+    it('shows pets and the free age label when the hotel config allows', async () => {
+      server.use(
+        hotel_configuration_handler({
+          aceita_pets: true,
+          limite_idade_crianca_gratis: 7,
+        })
+      )
+      render_new()
+
+      expect(
+        await screen.findByLabelText('Pets (opcional)')
+      ).toBeInTheDocument()
+      expect(
+        screen.getByLabelText('Crianças (grátis até 7 anos)')
+      ).toBeInTheDocument()
+    })
+
+    it('hides pets and submits quantidade_pets 0 when the hotel does not accept pets', async () => {
+      server.use(
+        hotel_configuration_handler({
+          aceita_pets: false,
+          limite_idade_crianca_gratis: 7,
+        })
+      )
+      const user = userEvent.setup()
+      render_new()
+      await screen.findByLabelText('Crianças (grátis até 7 anos)')
+      expect(screen.queryByLabelText(/pets/i)).toBeNull()
+
+      await until_suite(user)
+      await fill_lead_and_save(user)
+
+      await screen.findByText('Orçamento salvo')
+      expect(orcamentosService.create).toHaveBeenCalledWith(
+        expect.objectContaining({ quantidade_pets: 0 })
+      )
+    })
+  })
+
+  describe('grid de diárias', () => {
+    it('renders the Diárias grid after the suite list with one row per night', async () => {
+      const user = userEvent.setup()
+      render_new()
+
+      await until_suite(user)
+
+      const acomodacao = screen.getByRole('heading', {
+        name: 'Acomodação (Suítes Disponíveis pelo Tarifário)',
+      })
+      const dailyRates = screen.getByRole('heading', { name: 'Diárias' })
+      expect(
+        acomodacao.compareDocumentPosition(dailyRates) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy()
+      const rows = screen.getAllByRole('row').slice(1)
+      expect(rows).toHaveLength(3)
+      expect(within(rows[0]).getByText('Tarifa Fim de Ano')).toBeInTheDocument()
+      expect(within(rows[0]).getAllByText('R$ 200,00')).not.toHaveLength(0)
+    })
+
+    it('shows the empty state with the general discount disabled before the suite is chosen', async () => {
+      render_new()
+
+      expect(await screen.findByText(/nenhuma diária/i)).toBeInTheDocument()
+      expect(screen.getByLabelText('Desconto geral')).toBeDisabled()
+    })
+
+    it('moves the coupon field to after the grid', async () => {
+      const user = userEvent.setup()
+      render_new()
+      await until_suite(user)
+
+      expect(
+        screen
+          .getByRole('table')
+          .compareDocumentPosition(screen.getByLabelText('Cupom de desconto')) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy()
+    })
+
+    it('recomputes the row net and applies the general percentage to every row', async () => {
+      const user = userEvent.setup()
+      render_new()
+      await until_suite(user)
+
+      await user.clear(discount_fields()[1])
+      await user.type(discount_fields()[1], '10')
+      expect(
+        within(screen.getAllByRole('row')[2]).getByText('R$ 180,00')
+      ).toBeInTheDocument()
+
+      await user.clear(screen.getByLabelText('Desconto geral'))
+      await user.type(screen.getByLabelText('Desconto geral'), '20')
+      for (const field of discount_fields()) {
+        expect(field).toHaveDisplayValue('20')
+      }
+    })
+
+    it('submits the per-night discount, the general discount and the coupon', async () => {
+      const user = userEvent.setup()
+      render_new()
+      await until_suite(user)
+
+      await user.click(screen.getByRole('button', { name: 'R$' }))
+      await user.clear(screen.getByLabelText('Desconto geral'))
+      await user.type(screen.getByLabelText('Desconto geral'), '60')
+      await user.type(screen.getByLabelText('Cupom de desconto'), 'VERAO10')
+      await fill_lead_and_save(user)
+
+      await screen.findByText('Orçamento salvo')
+      expect(orcamentosService.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          cupom_desconto: 'VERAO10',
+          general_discount: { type: 'valor', value: 60 },
+        })
+      )
+    })
+
+    it('submits the per-night percentages', async () => {
+      const user = userEvent.setup()
+      render_new()
+      await until_suite(user)
+
+      await user.clear(discount_fields()[1])
+      await user.type(discount_fields()[1], '10')
+      await fill_lead_and_save(user)
+
+      await screen.findByText('Orçamento salvo')
+      expect(orcamentosService.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          daily_discounts: expect.arrayContaining([
+            { data: '2026-12-02', discount_percentage: 10 },
+          ]),
+        })
+      )
+    })
+
+    it('does not submit while a general R$ discount is greater than the gross total', async () => {
+      const user = userEvent.setup()
+      render_new()
+      await until_suite(user)
+
+      await user.click(screen.getByRole('button', { name: 'R$' }))
+      await user.clear(screen.getByLabelText('Desconto geral'))
+      await user.type(screen.getByLabelText('Desconto geral'), '600.01')
+      await fill_lead_and_save(user)
+
+      expect(
+        await screen.findByText(/excede|maior que o valor bruto/i)
+      ).toBeInTheDocument()
+      expect(orcamentosService.create).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('limite de desconto e autorização master', () => {
+    it('opens the modal above the limit and submits with the authorization token', async () => {
+      const user = userEvent.setup()
+      render_new(LIMIT_10_POLICY)
+      await until_suite(user)
+
+      await user.clear(discount_fields()[0])
+      await user.type(discount_fields()[0], '25')
+      await user.click(screen.getByLabelText('Nome Completo *'))
+      const dialog = await screen.findByRole('dialog')
+      expect(within(dialog).getByText(/10%/)).toBeInTheDocument()
+      expect(within(dialog).getByText(/25%/)).toBeInTheDocument()
+      await user.click(
+        within(dialog).getByRole('combobox', { name: /usuário master/i })
+      )
+      await user.click(
+        await screen.findByRole('option', { name: 'Maria Gerente' })
+      )
+      await user.type(
+        within(dialog).getByLabelText(/senha/i),
+        VALID_MASTER_PASSWORD
+      )
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Confirmar' })
+      )
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+      await fill_lead_and_save(user)
+
+      await screen.findByText('Orçamento salvo')
+      expect(orcamentosService.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          discount_authorization_token: DISCOUNT_AUTHORIZATION_TOKEN,
+        })
+      )
+    })
+
+    it('does not open the modal while focus moves between discount inputs', async () => {
+      const user = userEvent.setup()
+      render_new(LIMIT_10_POLICY)
+      await until_suite(user)
+
+      await user.clear(discount_fields()[0])
+      await user.type(discount_fields()[0], '25')
+      await user.tab()
+
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+
+    it('reverts the discount to the limit when the modal is cancelled', async () => {
+      const user = userEvent.setup()
+      render_new(LIMIT_10_POLICY)
+      await until_suite(user)
+      await user.clear(discount_fields()[0])
+      await user.type(discount_fields()[0], '25')
+      await user.click(screen.getByLabelText('Nome Completo *'))
+
+      await user.click(await screen.findByRole('button', { name: 'Cancelar' }))
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      expect(discount_fields()[0]).toHaveDisplayValue('10')
+    })
+
+    it('reopens the modal when the API answers 403 DISCOUNT_LIMIT_EXCEEDED', async () => {
+      vi.mocked(orcamentosService.create).mockRejectedValue({
+        response: {
+          status: 403,
+          data: {
+            code: 'DISCOUNT_LIMIT_EXCEEDED',
+            message: 'Acima do limite.',
+          },
+        },
+      })
+      const user = userEvent.setup()
+      render_new(UNLIMITED_POLICY)
+      await until_suite(user)
+      await user.clear(discount_fields()[0])
+      await user.type(discount_fields()[0], '50')
+
+      await fill_lead_and_save(user)
+
+      expect(
+        await screen.findByRole('combobox', { name: /usuário master/i })
+      ).toBeInTheDocument()
+    })
+
+    it.each([
+      ['master', MASTER_POLICY],
+      ['unlimited-permission', UNLIMITED_POLICY],
+    ])('never opens the modal for a %s user', async (_label, policy) => {
+      const user = userEvent.setup()
+      render_new(policy)
+      await until_suite(user)
+
+      await user.clear(discount_fields()[0])
+      await user.type(discount_fields()[0], '90')
+      await user.click(screen.getByLabelText('Nome Completo *'))
+
+      expect(screen.queryByRole('dialog')).toBeNull()
     })
   })
 })

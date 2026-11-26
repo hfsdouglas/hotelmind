@@ -19,6 +19,8 @@ import { toast } from 'sonner'
 import type { RotaItem } from '@/api/grupos.service'
 import { gruposService } from '@/api/grupos.service'
 import { CrudFormLayout, SaveButton } from '@/components/forms/crud_form_layout'
+import { GroupDiscountLimitField } from '@/components/grupos/group_discount_limit_field'
+import { GroupPermissionsSection } from '@/components/grupos/group_permissions_section'
 import { GrupoMasterField } from '@/components/grupos/grupo_master_field'
 import { usePageTitle } from '@/hooks/use_document_title'
 import { type GrupoFormData, grupoSchema } from '@/schemas/grupos/grupo_schema'
@@ -88,6 +90,8 @@ export function EditarGrupoPage() {
         descricao: grupo.descricao ?? '',
         status: grupo.status as 'S' | 'N',
         master: grupo.master,
+        discount_limit: grupo.discount_limit ?? 0,
+        unlimited_discount_allowed: grupo.unlimited_discount_allowed ?? false,
       })
     }
   }, [grupo, reset])
@@ -188,7 +192,32 @@ export function EditarGrupoPage() {
             />
           )}
         />
+
+        <Controller
+          name="discount_limit"
+          control={control}
+          render={({ field }) => (
+            <GroupDiscountLimitField
+              value={field.value}
+              onChange={field.onChange}
+              disabled={updateMutation.isPending || syncRotasMutation.isPending}
+              error={errors.discount_limit?.message}
+            />
+          )}
+        />
       </div>
+
+      <Controller
+        name="unlimited_discount_allowed"
+        control={control}
+        render={({ field }) => (
+          <GroupPermissionsSection
+            value={field.value}
+            onChange={field.onChange}
+            disabled={updateMutation.isPending || syncRotasMutation.isPending}
+          />
+        )}
+      />
 
       <div className="mt-8 border-t pt-6">
         <h2 className="text-base font-semibold mb-4">Rotas de acesso</h2>
