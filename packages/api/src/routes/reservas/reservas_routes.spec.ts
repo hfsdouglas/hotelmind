@@ -871,7 +871,8 @@ describe('Reservas Routes - descontos e limite (spec 042)', () => {
       expect(body.gross_total).toBe('900.00')
       expect(body.discount_total).toBe('30.00')
       expect(body.valor_total).toBe('870.00')
-      expect(body.coupon_code).toBe('VERAO2026')
+      expect(body.cupom_desconto).toBe('VERAO2026')
+      expect(body.coupon_code).toBeUndefined()
       expect(body.detalhamento_diarias[1]).toMatchObject({
         data: '2026-12-11',
         gross_value: '300.00',
@@ -1119,6 +1120,97 @@ describe('Reservas Routes - descontos e limite (spec 042)', () => {
       })
 
       expect(res.statusCode).toBe(400)
+    })
+
+    it('PUT returns cupom_desconto (not coupon_code) and GET returns the same', async () => {
+      const id = await create_reservation_base()
+
+      const put = await app.inject({
+        method: 'PUT',
+        url: `/reservas/${id}`,
+        cookies: { token: token_de(master_id) },
+        payload: {
+          general_discount: { type: 'valor', value: 90 },
+          cupom_desconto: 'VERAO2026',
+        },
+      })
+      expect(put.statusCode).toBe(200)
+      expect(put.json().cupom_desconto).toBe('VERAO2026')
+      expect(put.json().coupon_code).toBeUndefined()
+
+      const get = await app.inject({
+        method: 'GET',
+        url: `/reservas/${id}`,
+        cookies: { token: token_de(master_id) },
+      })
+      expect(get.statusCode).toBe(200)
+      expect(get.json().cupom_desconto).toBe('VERAO2026')
+      expect(get.json().coupon_code).toBeUndefined()
+    })
+
+    it('keeps the saved discounts when the PUT carries no discount fields', async () => {
+      const id = await create_reservation_base()
+      await app.inject({
+        method: 'PUT',
+        url: `/reservas/${id}`,
+        cookies: { token: token_de(master_id) },
+        payload: { general_discount: { type: 'percentual', value: 10 } },
+      })
+
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/reservas/${id}`,
+        cookies: { token: token_de(common_id) },
+        payload: { titular_nome: 'Novo Titular' },
+      })
+
+      expect(res.statusCode).toBe(200)
+      expect(res.json().discount_type).toBe('percentual')
+      expect(res.json().valor_total).toBe('810.00')
+    })
+
+    it('clears every discount with daily_discounts [] and general_discount null', async () => {
+      const id = await create_reservation_base()
+      await app.inject({
+        method: 'PUT',
+        url: `/reservas/${id}`,
+        cookies: { token: token_de(master_id) },
+        payload: { general_discount: { type: 'percentual', value: 10 } },
+      })
+
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/reservas/${id}`,
+        cookies: { token: token_de(master_id) },
+        payload: { daily_discounts: [], general_discount: null },
+      })
+
+      expect(res.statusCode).toBe(200)
+      expect(res.json().discount_total).toBe('0.00')
+      expect(res.json().discount_type).toBeNull()
+      expect(res.json().valor_total).toBe('900.00')
+    })
+
+    it('does not let hotel B read or clear the discounts of hotel A (tenant isolation)', async () => {
+      const id = await create_reservation_base()
+      await app.inject({
+        method: 'PUT',
+        url: `/reservas/${id}`,
+        cookies: { token: token_de(master_id) },
+        payload: { general_discount: { type: 'percentual', value: 10 } },
+      })
+
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/reservas/${id}`,
+        cookies: { token: token_de(master_id, OTHER_HOTEL) },
+        payload: { daily_discounts: [], general_discount: null },
+      })
+
+      expect(res.statusCode).toBe(404)
+      expect((await reservas_repo.find_by_id(id, HOTEL_ID))?.valor_total).toBe(
+        '810.00'
+      )
     })
 
     it('returns 404 when hotel B tries to discount a reservation of hotel A (tenant isolation)', async () => {
