@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom'
 import { configure } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, vi } from 'vitest'
+import { reset_orcamentos_com_descontos } from '@/mocks/orcamentos/orcamentos_handlers'
 import { reset_perfil_state } from '@/mocks/perfil/perfil_handlers'
 import { reset_reservas_fixtures } from '@/mocks/reservas/reservas_handlers'
 import { server } from '@/mocks/server'
@@ -12,6 +13,7 @@ beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
 afterEach(() => {
   server.resetHandlers()
   reset_reservas_fixtures()
+  reset_orcamentos_com_descontos()
   reset_perfil_state()
 })
 afterAll(() => server.close())

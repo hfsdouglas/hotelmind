@@ -274,3 +274,211 @@ describe('useDailyDiscount - reinício', () => {
     expect(result.current.net_total).toBe(600)
   })
 })
+
+describe('useDailyDiscount - seed de edição (options.initial)', () => {
+  const daily_seed = {
+    nights: [
+      { data: '2026-12-01', discount_percentage: 0, net_value: 200 },
+      { data: '2026-12-02', discount_percentage: 10, net_value: 180 },
+      { data: '2026-12-03', discount_percentage: 0, net_value: 200 },
+    ],
+    general: null,
+  }
+
+  function render_seeded(
+    initial: Parameters<typeof useDailyDiscount>[1] extends infer O
+      ? O extends { initial?: infer I }
+        ? I
+        : never
+      : never,
+    nights = three_nights_of_200
+  ) {
+    return renderHook(({ nights }) => useDailyDiscount(nights, { initial }), {
+      initialProps: { nights },
+    })
+  }
+
+  it('seeds the per-night percentages and net values from the saved discounts', () => {
+    const { result } = render_seeded(daily_seed)
+
+    expect(result.current.rows.map(l => l.discount_percentage)).toEqual([
+      0, 10, 0,
+    ])
+    expect(result.current.rows.map(l => l.net_value)).toEqual([200, 180, 200])
+    expect(result.current.total_discount).toBe(20)
+    expect(result.current.net_total).toBe(580)
+    expect(result.current.valid).toBe(true)
+  })
+
+  it('seeds a saved percentual general discount in the general field and on every night', () => {
+    const { result } = render_seeded({
+      nights: daily_seed.nights.map(n => ({
+        ...n,
+        discount_percentage: 8,
+        net_value: 184,
+      })),
+      general: { type: 'percentual', value: 8 },
+    })
+
+    expect(result.current.general_discount).toEqual({
+      type: 'percentual',
+      value: 8,
+    })
+    expect(result.current.rows.map(l => l.discount_percentage)).toEqual([
+      8, 8, 8,
+    ])
+    expect(result.current.net_total).toBe(552)
+  })
+
+  it('seeds a saved R$ general discount using cents = gross - net from the server', () => {
+    const { result } = render_seeded({
+      nights: [
+        { data: '2026-12-01', discount_percentage: 16.67, net_value: 166.67 },
+        { data: '2026-12-02', discount_percentage: 16.67, net_value: 166.67 },
+        { data: '2026-12-03', discount_percentage: 16.66, net_value: 166.66 },
+      ],
+      general: { type: 'valor', value: 100 },
+    })
+
+    expect(result.current.general_discount).toEqual({
+      type: 'valor',
+      value: 100,
+    })
+    expect(result.current.rows.map(l => l.net_value)).toEqual([
+      166.67, 166.67, 166.66,
+    ])
+    expect(result.current.total_discount).toBe(100)
+    expect(result.current.net_total).toBe(500)
+  })
+
+  it('uses the effective percentage of the saved R$ discount (not the max per night)', () => {
+    const { result } = render_seeded({
+      nights: [
+        { data: '2026-12-01', discount_percentage: 16.67, net_value: 166.67 },
+        { data: '2026-12-02', discount_percentage: 16.67, net_value: 166.67 },
+        { data: '2026-12-03', discount_percentage: 16.66, net_value: 166.66 },
+      ],
+      general: { type: 'valor', value: 100 },
+    })
+
+    expect(result.current.effective_percentage).toBe(16.67)
+  })
+
+  it('zeroes the discounts when the nights change to a different key', () => {
+    const { result, rerender } = render_seeded(daily_seed)
+
+    rerender({
+      nights: [
+        { data: '2026-12-01', gross_value: 200 },
+        { data: '2026-12-02', gross_value: 200 },
+        { data: '2026-12-03', gross_value: 200 },
+        { data: '2026-12-04', gross_value: 200 },
+      ],
+    })
+
+    expect(result.current.rows).toHaveLength(4)
+    expect(result.current.rows.map(l => l.discount_percentage)).toEqual([
+      0, 0, 0, 0,
+    ])
+    expect(result.current.total_discount).toBe(0)
+  })
+
+  it('re-applies the seed when the nights return to the saved key', () => {
+    const { result, rerender } = render_seeded(daily_seed)
+
+    rerender({ nights: [{ data: '2026-12-01', gross_value: 200 }] })
+    expect(result.current.total_discount).toBe(0)
+    rerender({ nights: three_nights_of_200 })
+
+    expect(result.current.rows.map(l => l.discount_percentage)).toEqual([
+      0, 10, 0,
+    ])
+  })
+})
+
+describe('useDailyDiscount - dirty e payload de edição', () => {
+  const seed = {
+    nights: [
+      { data: '2026-12-01', discount_percentage: 0, net_value: 200 },
+      { data: '2026-12-02', discount_percentage: 10, net_value: 180 },
+      { data: '2026-12-03', discount_percentage: 0, net_value: 200 },
+    ],
+    general: null,
+  }
+
+  function render_edit(initial = seed) {
+    return renderHook(({ nights }) => useDailyDiscount(nights, { initial }), {
+      initialProps: { nights: three_nights_of_200 },
+    })
+  }
+
+  it('starts pristine (dirty false) and sends no discount fields', () => {
+    const { result } = render_edit()
+
+    expect(result.current.dirty).toBe(false)
+    expect(result.current.buildPayload()).toEqual({})
+  })
+
+  it('becomes dirty after editing a night and sends the new daily discounts', () => {
+    const { result } = render_edit()
+
+    act(() => result.current.setDailyDiscount(1, 5))
+
+    expect(result.current.dirty).toBe(true)
+    expect(result.current.buildPayload()).toEqual({
+      daily_discounts: [{ data: '2026-12-02', discount_percentage: 5 }],
+    })
+  })
+
+  it('becomes dirty after editing the general discount and sends it', () => {
+    const { result } = render_edit()
+
+    act(() => result.current.setGeneralDiscount(8))
+
+    expect(result.current.dirty).toBe(true)
+    expect(result.current.buildPayload()).toEqual({
+      general_discount: { type: 'percentual', value: 8 },
+    })
+  })
+
+  it('sends daily_discounts [] and general_discount null when the user zeroes everything', () => {
+    const { result } = render_edit()
+
+    act(() => result.current.setDailyDiscount(1, 0))
+
+    expect(result.current.dirty).toBe(true)
+    expect(result.current.buildPayload()).toEqual({
+      daily_discounts: [],
+      general_discount: null,
+    })
+  })
+
+  it('sends [] / null after zeroing a saved general discount', () => {
+    const { result } = render_edit({
+      nights: seed.nights.map(n => ({
+        ...n,
+        discount_percentage: 10,
+        net_value: 180,
+      })),
+      general: { type: 'percentual', value: 10 },
+    })
+
+    act(() => result.current.setGeneralDiscount(0))
+
+    expect(result.current.buildPayload()).toEqual({
+      daily_discounts: [],
+      general_discount: null,
+    })
+  })
+
+  it('without initial, dirty starts false and zeroing keeps the creation payload {}', () => {
+    const { result } = render_hook()
+
+    expect(result.current.dirty).toBe(false)
+    act(() => result.current.setDailyDiscount(1, 10))
+    expect(result.current.dirty).toBe(true)
+    act(() => result.current.setDailyDiscount(1, 0))
+
+    expect(result.current.buildPayload()).toEqual({})
+  })
+})

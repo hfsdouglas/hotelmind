@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import {
+  type DailyDiscountOptions,
   type DiscountsPayload,
   type GrossNight,
   useDailyDiscount,
@@ -19,9 +20,12 @@ const MODAL_CLOSED: LimitModalState = { open: false, limit: 0, discount: 0 }
  * of the discount inputs above the user's limit opens the master authorization
  * modal; the resulting token travels with the submit payload.
  */
-export function useDiscountControl(nights: GrossNight[]) {
+export function useDiscountControl(
+  nights: GrossNight[],
+  options?: DailyDiscountOptions
+) {
   const policy = useDiscountPolicy()
-  const discount = useDailyDiscount(nights)
+  const discount = useDailyDiscount(nights, options)
   const [token, setToken] = useState<string | null>(null)
   const [authorizedUntil, setAuthorizedUntil] = useState(0)
   const [modal, setModal] = useState<LimitModalState>(MODAL_CLOSED)
@@ -39,7 +43,7 @@ export function useDiscountControl(nights: GrossNight[]) {
 
   /** Called when focus leaves every discount input. */
   function checkLimit() {
-    if (!discount.valid) return
+    if (!discount.valid || !discount.dirty) return
     if (!policy.exceedsLimit(effective)) return
     if (token && effective <= authorizedUntil) return
     openModal(effective)
@@ -69,7 +73,7 @@ export function useDiscountControl(nights: GrossNight[]) {
     const payload: DiscountsPayload & {
       discount_authorization_token?: string
     } = { ...discount.buildPayload() }
-    if (token && needsAuthorization) {
+    if (token && discount.dirty && needsAuthorization) {
       payload.discount_authorization_token = token
     }
     return payload

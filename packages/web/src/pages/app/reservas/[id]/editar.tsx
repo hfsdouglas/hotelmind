@@ -28,7 +28,6 @@ import {
   Mail,
   PawPrint,
   Phone,
-  Tag,
   User,
   Users,
   Utensils,
@@ -41,8 +40,11 @@ import { parceirosComerciaisService } from '@/api/parceiros_comerciais.service'
 import { regimesAlimentacaoService } from '@/api/regimes_alimentacao.service'
 import { reservasService } from '@/api/reservas.service'
 import { CrudFormLayout } from '@/components/forms/crud_form_layout'
+import { DailyDiscountSection } from '@/components/reservas/daily_discount_section'
 import { ModalConflitoReserva } from '@/components/reservas/modal_conflito_reserva'
+import { useDiscountControl } from '@/hooks/use_discount_control'
 import { usePageTitle } from '@/hooks/use_document_title'
+import { useEditDiscountNights } from '@/hooks/use_edit_discount_nights'
 import { mask_phone, unmask_phone, usePhoneMask } from '@/hooks/use_phone_mask'
 import {
   type EditarReservaFormData,
@@ -316,6 +318,40 @@ export function EditarReservaPage() {
     return TRANSIÇÕES_STATUS[reserva.status] || [reserva.status]
   }, [reserva])
 
+  // Until the form syncs with the saved reservation the pricing keys are the saved ones.
+  const pricing_changed = Boolean(
+    reserva &&
+      checkIn &&
+      (checkIn !== reserva.check_in.split('T')[0] ||
+        checkOut !== reserva.check_out.split('T')[0] ||
+        regimeId !== reserva.regime_alimentacao_id ||
+        quartoIdSelecionado !== reserva.quarto_id ||
+        (parceiroId || null) !== (reserva.parceiro_comercial_id || null))
+  )
+  const recalculated_nights = useMemo(
+    () =>
+      (quartoSelecionado?.nights ?? []).map(night => ({
+        data: night.data,
+        gross_value: Number(night.valor_diaria),
+        tarifario_nome: night.tarifario_nome,
+      })),
+    [quartoSelecionado]
+  )
+  const saved_nights = useMemo(
+    () => reserva?.detalhamento_diarias ?? [],
+    [reserva]
+  )
+  const { nights: discount_nights, initial } = useEditDiscountNights({
+    saved_nights,
+    discount_type: reserva?.discount_type ?? null,
+    discount_value:
+      reserva?.discount_value != null ? Number(reserva.discount_value) : null,
+    pricing_changed,
+    recalculated_nights,
+  })
+  const discountControl = useDiscountControl(discount_nights, { initial })
+  const coupon = watch('cupom_desconto') ?? ''
+
   const updateMutation = useMutation({
     mutationFn: (data: EditarReservaFormData) =>
       reservasService.update(reservaId, {
@@ -338,6 +374,7 @@ export function EditarReservaPage() {
         cupom_desconto: data.cupom_desconto?.trim() || null,
         status: data.status,
         observacoes: data.observacoes || null,
+        ...discountControl.buildPayload(),
       }),
     onSuccess: atualizada => {
       queryClient.invalidateQueries({ queryKey: ['reserva', reservaId] })
@@ -347,6 +384,13 @@ export function EditarReservaPage() {
     },
     // biome-ignore lint/suspicious/noExplicitAny: Axios error handling
     onError: (err: any) => {
+      if (
+        err.response?.status === 403 &&
+        err.response?.data?.code === 'DISCOUNT_LIMIT_EXCEEDED'
+      ) {
+        discountControl.reopenOnApiRefusal()
+        return
+      }
       if (err.response?.status === 409) {
         const conflitoData = err.response.data as ReservaConflitoErro
         setConflitoModal({
@@ -364,6 +408,7 @@ export function EditarReservaPage() {
   })
 
   const onSubmit = (data: EditarReservaFormData) => {
+    if (!discountControl.discount.valid) return
     updateMutation.mutate(data)
   }
 
@@ -671,28 +716,6 @@ export function EditarReservaPage() {
           )}
         </section>
 
-        {/* CUPOM DE DESCONTO */}
-        <section className="space-y-4">
-          <div className="flex items-center gap-2 pb-2 border-b border-border">
-            <Tag className="h-5 w-5 text-primary" />
-            <h2 className="text-lg font-semibold text-foreground">
-              Cupom de Desconto
-            </h2>
-          </div>
-          <div className="max-w-sm space-y-1.5">
-            <Label htmlFor="cupom_desconto">Código do cupom (opcional)</Label>
-            <div className="relative">
-              <Tag className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                id="cupom_desconto"
-                placeholder="Ex.: PROMO10"
-                className="h-9 pl-9 uppercase"
-                {...register('cupom_desconto')}
-              />
-            </div>
-          </div>
-        </section>
-
         {/* ACOMODAÇÃO HIERÁRQUICA (CATEGORIAS E NÚMERO DA SUÍTE) */}
         <section className="space-y-4">
           <div className="flex items-center justify-between pb-2 border-b border-border">
@@ -832,6 +855,15 @@ export function EditarReservaPage() {
             </span>
           )}
         </section>
+
+        {/* DAILY RATES AND DISCOUNTS */}
+        <DailyDiscountSection
+          control={discountControl}
+          coupon={coupon}
+          onChangeCoupon={value =>
+            setValue('cupom_desconto', value, { shouldValidate: true })
+          }
+        />
 
         {/* RESUMO PROVISÓRIO SE SELECIONADO */}
         {quartoSelecionado && regimeSelecionado && nights.length > 0 && (

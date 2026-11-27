@@ -456,7 +456,9 @@ describe('Orcamentos Admin Pages', () => {
         screen.getByText('Editar Orçamento - Marcos Paulo')
       ).toBeInTheDocument()
       expect(screen.getByText('Marcos Paulo')).toBeInTheDocument()
-      expect(screen.getByText('R$ 700,00')).toBeInTheDocument()
+      expect(
+        screen.getByText('Investimento Total').nextElementSibling
+      ).toHaveTextContent('R$ 700,00')
       expect(screen.getByText('Copiar Link')).toBeInTheDocument()
       expect(screen.getByText('Enviar E-mail')).toBeInTheDocument()
       expect(screen.getByText('Enviar WhatsApp')).toBeInTheDocument()
@@ -892,6 +894,417 @@ describe('NovoOrcamentoPage - pets, grid de diárias e descontos (spec 042)', ()
       await user.click(screen.getByLabelText('Nome Completo *'))
 
       expect(screen.queryByRole('dialog')).toBeNull()
+    })
+  })
+})
+
+describe('EditarOrcamentoPage - grid de diárias e descontos (edição)', () => {
+  const night = (
+    data: string,
+    discount_percentage: number,
+    net_value: string,
+    gross_value = '200.00'
+  ) => ({
+    data,
+    tarifario_id: 't-1',
+    tarifario_nome: 'Tarifa Fim de Ano',
+    valor_diaria: net_value,
+    gross_value,
+    discount_percentage,
+    net_value,
+  })
+
+  // 3 nights x 200,00 with 10% on the 2nd night: bruto 600,00, desconto 20,00.
+  const saved_daily = {
+    ...orcamento_pendente_fixture,
+    id: 'orc-edit',
+    categoria_quarto_id: 'cat-1',
+    regime_alimentacao_id: 'reg-1',
+    check_in: '2026-12-01',
+    check_out: '2026-12-04',
+    cupom_desconto: 'PROMO10',
+    gross_total: '600.00',
+    discount_total: '20.00',
+    discount_type: null,
+    discount_value: null,
+    discount_authorized_by_id: null,
+    valor_total: '580.00',
+    detalhamento_noites: [
+      night('2026-12-01', 0, '200.00'),
+      night('2026-12-02', 10, '180.00'),
+      night('2026-12-03', 0, '200.00'),
+    ],
+  }
+
+  // General R$ 100,00 (distributed): bruto 600,00, desconto 100,00.
+  const saved_general_value = {
+    ...saved_daily,
+    discount_total: '100.00',
+    discount_type: 'valor' as const,
+    discount_value: 100,
+    discount_authorized_by_id: 'master-1',
+    valor_total: '500.00',
+    detalhamento_noites: [
+      night('2026-12-01', 16.67, '166.67'),
+      night('2026-12-02', 16.67, '166.67'),
+      night('2026-12-03', 16.66, '166.66'),
+    ],
+  }
+
+  // 15% saved on the 2nd night (above a 10% user limit), authorized by a master.
+  const saved_above_limit = {
+    ...saved_daily,
+    discount_total: '30.00',
+    discount_authorized_by_id: 'master-1',
+    valor_total: '570.00',
+    detalhamento_noites: [
+      night('2026-12-01', 0, '200.00'),
+      night('2026-12-02', 15, '170.00'),
+      night('2026-12-03', 0, '200.00'),
+    ],
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(regimesAlimentacaoService.list).mockResolvedValue({
+      data: [
+        {
+          id: 'reg-1',
+          hotel_id: 'hotel-1',
+          titulo: 'Café da Manhã',
+          descricao: 'Incluso',
+          cor_pulseira: '#3B82F6',
+          ativo: true,
+          criado_em: '2026-01-01T00:00:00Z',
+          atualizado_em: '2026-01-01T00:00:00Z',
+        },
+      ],
+      meta: { total: 1, pagina: 1, limite: 10, ultima_pagina: 1 },
+    })
+    vi.mocked(categoriasQuartosService.list).mockResolvedValue({
+      data: [
+        {
+          id: 'cat-1',
+          hotel_id: 'hotel-1',
+          nome: 'Suíte Luxo',
+          status: 'S',
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-01T00:00:00Z',
+        },
+        {
+          id: 'cat-2',
+          hotel_id: 'hotel-1',
+          nome: 'Suíte Standard',
+          status: 'S',
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-01T00:00:00Z',
+        },
+      ],
+      meta: { total: 2, pagina: 1, limite: 10, ultima_pagina: 1 },
+    })
+    vi.mocked(parceirosComerciaisService.list).mockResolvedValue({
+      data: [],
+      meta: { total: 0, pagina: 1, limite: 10, ultima_pagina: 1 },
+    })
+    const datas = ['2026-12-01', '2026-12-02', '2026-12-03']
+    vi.mocked(tarifariosService.list).mockResolvedValue({
+      data: [
+        make_tarifario({
+          categoria_quarto_id: 'cat-1',
+          categoria_quarto_ids: ['cat-1'],
+          regime_alimentacao_id: 'reg-1',
+          nome: 'Tarifa Fim de Ano',
+          datas,
+          valor_diaria: '200.00',
+        }),
+        make_tarifario({
+          categoria_quarto_id: 'cat-2',
+          categoria_quarto_ids: ['cat-2'],
+          regime_alimentacao_id: 'reg-1',
+          nome: 'Tarifa Standard',
+          datas,
+          valor_diaria: '150.00',
+        }),
+      ],
+      meta: { total: 2, pagina: 1, limite: 250, ultima_pagina: 1 },
+    })
+  })
+
+  async function render_edit(
+    saved: typeof saved_daily,
+    policy: DiscountPolicySession = MASTER_POLICY
+  ) {
+    vi.mocked(orcamentosService.get).mockResolvedValue(saved as never)
+    vi.mocked(orcamentosService.update).mockResolvedValue(saved as never)
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <AuthSessionProvider policy={policy}>
+          <MemoryRouter
+            initialEntries={[`/reservas/orcamentos/${saved.id}/editar`]}
+          >
+            <Routes>
+              <Route
+                path="/reservas/orcamentos/:id/editar"
+                element={<EditarOrcamentoPage />}
+              />
+            </Routes>
+          </MemoryRouter>
+        </AuthSessionProvider>
+      </QueryClientProvider>
+    )
+    await screen.findByRole('table')
+  }
+
+  function discount_fields() {
+    return screen.getAllByLabelText(/^Desc\. \(%\)/)
+  }
+
+  async function save(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole('button', { name: 'Salvar' }))
+  }
+
+  function sent_payload() {
+    expect(orcamentosService.update).toHaveBeenCalledTimes(1)
+    return vi.mocked(orcamentosService.update).mock.calls[0][1] as Record<
+      string,
+      unknown
+    >
+  }
+
+  describe('prefill (CA01, CA02, RF10)', () => {
+    it('shows the saved gross, percentage and net per night and the net total', async () => {
+      await render_edit(saved_daily)
+
+      expect(discount_fields().map(f => (f as HTMLInputElement).value)).toEqual(
+        ['0', '10', '0']
+      )
+      expect(screen.getByText(/180,00/)).toBeInTheDocument()
+      expect(screen.getAllByText(/200,00/).length).toBeGreaterThanOrEqual(2)
+      expect(screen.getByText(/Total líquido/).textContent).toContain('580,00')
+    })
+
+    it('shows the saved R$ general discount with its type and the saved percentages', async () => {
+      await render_edit(saved_general_value)
+
+      expect(screen.getByLabelText('Desconto geral')).toHaveDisplayValue('100')
+      expect(discount_fields().map(f => (f as HTMLInputElement).value)).toEqual(
+        ['16.67', '16.67', '16.66']
+      )
+      expect(screen.getByText(/Total líquido/).textContent).toContain('500,00')
+    })
+
+    it('shows the saved coupon in a single coupon field (no duplicate)', async () => {
+      await render_edit(saved_daily)
+
+      const fields = screen.getAllByLabelText(/cupom de desconto/i)
+      expect(fields).toHaveLength(1)
+      expect(fields[0]).toHaveDisplayValue('PROMO10')
+    })
+
+    it('replaces the read-only nights list by the grid', async () => {
+      await render_edit(saved_daily)
+
+      expect(
+        screen.getByRole('heading', { name: 'Diárias' })
+      ).toBeInTheDocument()
+      expect(screen.getAllByRole('table')).toHaveLength(1)
+    })
+  })
+
+  describe('payload do PUT (CA04-CA08)', () => {
+    it('does not send discounts when the user only changes the lead name (CA04)', async () => {
+      const user = userEvent.setup()
+      await render_edit(saved_daily)
+
+      await user.clear(screen.getByLabelText(/Nome Completo/))
+      await user.type(screen.getByLabelText(/Nome Completo/), 'Renata Souza')
+      await save(user)
+
+      await waitFor(() => expect(orcamentosService.update).toHaveBeenCalled())
+      const payload = sent_payload()
+      expect(payload).not.toHaveProperty('general_discount')
+      expect(payload).not.toHaveProperty('daily_discounts')
+      expect(payload).not.toHaveProperty('discount_authorization_token')
+    })
+
+    it('sends the changed per-night percentage (CA05)', async () => {
+      const user = userEvent.setup()
+      await render_edit(saved_daily)
+
+      await user.clear(discount_fields()[1])
+      await user.type(discount_fields()[1], '5')
+      await save(user)
+
+      await waitFor(() => expect(orcamentosService.update).toHaveBeenCalled())
+      expect(sent_payload().daily_discounts).toEqual([
+        { data: '2026-12-02', discount_percentage: 5 },
+      ])
+    })
+
+    it('sends the general percentage discount (CA06)', async () => {
+      const user = userEvent.setup()
+      await render_edit(saved_daily)
+
+      await user.clear(screen.getByLabelText('Desconto geral'))
+      await user.type(screen.getByLabelText('Desconto geral'), '8')
+      await save(user)
+
+      await waitFor(() => expect(orcamentosService.update).toHaveBeenCalled())
+      expect(sent_payload().general_discount).toEqual({
+        type: 'percentual',
+        value: 8,
+      })
+    })
+
+    it('sends daily_discounts [] and general_discount null when everything is zeroed (CA07)', async () => {
+      const user = userEvent.setup()
+      await render_edit(saved_daily)
+
+      await user.clear(discount_fields()[1])
+      await user.type(discount_fields()[1], '0')
+      await save(user)
+
+      await waitFor(() => expect(orcamentosService.update).toHaveBeenCalled())
+      const payload = sent_payload()
+      expect(payload.daily_discounts).toEqual([])
+      expect(payload.general_discount).toBeNull()
+    })
+
+    it('recalculates the gross and zeroes the discounts when the suite changes (CA08)', async () => {
+      const user = userEvent.setup()
+      await render_edit(saved_daily)
+
+      await user.click(
+        await screen.findByRole('button', { name: /Suíte Standard/ })
+      )
+
+      await waitFor(() =>
+        expect(screen.getAllByText(/150,00/).length).toBeGreaterThanOrEqual(3)
+      )
+      expect(discount_fields().map(f => (f as HTMLInputElement).value)).toEqual(
+        ['0', '0', '0']
+      )
+      await save(user)
+      await waitFor(() => expect(orcamentosService.update).toHaveBeenCalled())
+      const payload = sent_payload()
+      expect(payload.categoria_quarto_id).toBe('cat-2')
+      expect(payload).not.toHaveProperty('daily_discounts')
+      expect(payload).not.toHaveProperty('general_discount')
+    })
+  })
+
+  describe('limite de desconto (CA09-CA11)', () => {
+    it('does not open the modal when leaving the grid without changes and saves without discounts (CA09)', async () => {
+      const user = userEvent.setup()
+      await render_edit(saved_above_limit, LIMIT_10_POLICY)
+
+      await user.click(discount_fields()[1])
+      await user.click(screen.getByLabelText(/Nome Completo/))
+
+      expect(screen.queryByRole('dialog')).toBeNull()
+      await save(user)
+      await waitFor(() => expect(orcamentosService.update).toHaveBeenCalled())
+      const payload = sent_payload()
+      expect(payload).not.toHaveProperty('daily_discounts')
+      expect(payload).not.toHaveProperty('discount_authorization_token')
+    })
+
+    it('opens the modal on blur after raising a discount above the limit, and cancel limits it (CA10)', async () => {
+      const user = userEvent.setup()
+      await render_edit(saved_above_limit, LIMIT_10_POLICY)
+
+      await user.clear(discount_fields()[0])
+      await user.type(discount_fields()[0], '25')
+      await user.click(screen.getByLabelText(/Nome Completo/))
+      const dialog = await screen.findByRole('dialog')
+      expect(within(dialog).getByText(/10%/)).toBeInTheDocument()
+      await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      expect(discount_fields()[0]).toHaveDisplayValue('10')
+    })
+
+    it('sends discount_authorization_token after the master confirms (CA10)', async () => {
+      const user = userEvent.setup()
+      await render_edit(saved_above_limit, LIMIT_10_POLICY)
+
+      await user.clear(discount_fields()[0])
+      await user.type(discount_fields()[0], '25')
+      await user.click(screen.getByLabelText(/Nome Completo/))
+      const dialog = await screen.findByRole('dialog')
+      await user.click(
+        within(dialog).getByRole('combobox', { name: /usuário master/i })
+      )
+      await user.click(
+        await screen.findByRole('option', { name: 'Maria Gerente' })
+      )
+      await user.type(
+        within(dialog).getByLabelText(/senha/i),
+        VALID_MASTER_PASSWORD
+      )
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Confirmar' })
+      )
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      await save(user)
+
+      await waitFor(() => expect(orcamentosService.update).toHaveBeenCalled())
+      expect(sent_payload().discount_authorization_token).toBe(
+        DISCOUNT_AUTHORIZATION_TOKEN
+      )
+    })
+
+    it('reopens the modal when the API answers 403 DISCOUNT_LIMIT_EXCEEDED (CA11)', async () => {
+      const user = userEvent.setup()
+      await render_edit(saved_daily, UNLIMITED_POLICY)
+      vi.mocked(orcamentosService.update).mockRejectedValue({
+        response: {
+          status: 403,
+          data: {
+            code: 'DISCOUNT_LIMIT_EXCEEDED',
+            message: 'Acima do limite.',
+          },
+        },
+      })
+
+      await user.clear(discount_fields()[0])
+      await user.type(discount_fields()[0], '50')
+      await save(user)
+
+      expect(
+        await screen.findByRole('combobox', { name: /usuário master/i })
+      ).toBeInTheDocument()
+    })
+  })
+
+  describe('validação (CA12)', () => {
+    it('blocks the submit and shows the message for a percentage above 100', async () => {
+      const user = userEvent.setup()
+      await render_edit(saved_daily)
+
+      await user.clear(discount_fields()[1])
+      await user.type(discount_fields()[1], '101')
+      await save(user)
+
+      expect(
+        await screen.findByText('O desconto deve estar entre 0 e 100.')
+      ).toBeInTheDocument()
+      expect(orcamentosService.update).not.toHaveBeenCalled()
+    })
+
+    it('blocks the submit while a general R$ discount exceeds the gross total', async () => {
+      const user = userEvent.setup()
+      await render_edit(saved_daily)
+
+      await user.click(screen.getByRole('button', { name: 'R$' }))
+      await user.clear(screen.getByLabelText('Desconto geral'))
+      await user.type(screen.getByLabelText('Desconto geral'), '600.01')
+      await save(user)
+
+      expect(
+        await screen.findByText('O desconto excede o valor bruto total.')
+      ).toBeInTheDocument()
+      expect(orcamentosService.update).not.toHaveBeenCalled()
     })
   })
 })

@@ -1,5 +1,11 @@
 import type { Hospede, QuartoDisponivel, Reserva } from '@hotelmind/contracts'
 import { HttpResponse, http } from 'msw'
+import {
+  apply_discount_body,
+  type DiscountBody,
+  has_discount_fields,
+  type MockNight,
+} from '../descontos/apply_discount_body'
 import { QUARTO_101_ID, QUARTO_102_ID } from '../quartos/quartos_handlers'
 import { REGIME_PENSAO_COMPLETA_ID } from '../regimes_alimentacao/regimes_alimentacao_handlers'
 
@@ -201,11 +207,91 @@ function criar_reservas_somente_detalhe(): Reserva[] {
 export const reservas_somente_detalhe: Reserva[] =
   criar_reservas_somente_detalhe()
 
+export const RESERVA_DESCONTOS_ID = 'reserva-descontos'
+export const RESERVA_ACIMA_LIMITE_ID = 'reserva-acima-limite'
+/** PUT with discounts and no authorization token answers 403 for this reservation. */
+export const RESERVA_SEM_TOKEN_ID = 'reserva-sem-token'
+
+function make_diaria(
+  data: string,
+  discount_percentage: number,
+  net_value: string
+): MockNight {
+  return {
+    data,
+    tarifario_id: 'tarifario-1',
+    tarifario_nome: 'Tarifa Fim de Ano',
+    valor_diaria: net_value,
+    gross_value: '300.00',
+    discount_percentage,
+    net_value,
+  }
+}
+
+function make_reserva_com_descontos(
+  id: string,
+  codigo: string,
+  overrides: Partial<Reserva>
+): Reserva {
+  const [base] = criar_fixtures_reservas()
+  return {
+    ...base,
+    id,
+    codigo,
+    titular_nome: 'Helena Duarte',
+    quarto_id: QUARTO_101_ID,
+    check_in: '2026-12-01',
+    check_out: '2026-12-04',
+    quantidade_adultos: 2,
+    token_fnrh: `fnrh-${id}`,
+    status: 'a_confirmar',
+    quarto: { id: QUARTO_101_ID, identificacao: '101', ...QUARTO_LUXO },
+    hospedes: [],
+    fichas_preenchidas: 0,
+    total_hospedes: 2,
+    cupom_desconto: 'VERAO10',
+    gross_total: '900.00',
+    discount_type: null,
+    discount_value: null,
+    discount_total: '30.00',
+    discount_authorized_by_id: null,
+    valor_total: '870.00',
+    detalhamento_diarias: [
+      make_diaria('2026-12-01', 0, '300.00'),
+      make_diaria('2026-12-02', 10, '270.00'),
+      make_diaria('2026-12-03', 0, '300.00'),
+    ],
+    ...overrides,
+  }
+}
+
+function criar_reservas_com_descontos(): Reserva[] {
+  return [
+    // 3 x 300,00, 10% on the 2nd night, coupon VERAO10.
+    make_reserva_com_descontos(RESERVA_DESCONTOS_ID, 'RES-0501', {}),
+    // 15% on the 2nd night, authorized by a master (above a 10% user limit).
+    make_reserva_com_descontos(RESERVA_ACIMA_LIMITE_ID, 'RES-0502', {
+      discount_total: '45.00',
+      discount_authorized_by_id: 'master-1',
+      valor_total: '855.00',
+      detalhamento_diarias: [
+        make_diaria('2026-12-01', 0, '300.00'),
+        make_diaria('2026-12-02', 15, '255.00'),
+        make_diaria('2026-12-03', 0, '300.00'),
+      ],
+    }),
+    make_reserva_com_descontos(RESERVA_SEM_TOKEN_ID, 'RES-0503', {}),
+  ]
+}
+
+let reservas_com_descontos: Reserva[] = criar_reservas_com_descontos()
+
 let reservas: Reserva[] = criar_fixtures_reservas()
 let ultimo_corpo: unknown = null
 
 export function reset_reservas_fixtures() {
   reservas = criar_fixtures_reservas()
+  reservas_com_descontos = criar_reservas_com_descontos()
   ultimo_corpo = null
 }
 
@@ -297,12 +383,62 @@ export const reservas_handlers = [
   http.get(`${BASE_URL}/reservas/:id`, ({ params }) => {
     const reserva =
       reservas.find(r => r.id === params.id) ??
-      reservas_somente_detalhe.find(r => r.id === params.id)
+      reservas_somente_detalhe.find(r => r.id === params.id) ??
+      reservas_com_descontos.find(r => r.id === params.id)
     if (!reserva) {
       return HttpResponse.json(
         { message: 'Reserva não encontrada.' },
         { status: 404 }
       )
+    }
+    return HttpResponse.json(reserva)
+  }),
+  http.put(`${BASE_URL}/reservas/:id`, async ({ params, request }) => {
+    const reserva =
+      reservas_com_descontos.find(r => r.id === params.id) ??
+      reservas.find(r => r.id === params.id)
+    if (!reserva) {
+      return HttpResponse.json(
+        { message: 'Reserva não encontrada.' },
+        { status: 404 }
+      )
+    }
+    const body = (await request.json()) as DiscountBody &
+      Partial<Pick<Reserva, 'titular_nome' | 'cupom_desconto'>>
+    if (has_discount_fields(body) && reserva.detalhamento_diarias.length > 0) {
+      const calculated = apply_discount_body(
+        reserva.detalhamento_diarias as MockNight[],
+        body
+      )
+      if (
+        params.id === RESERVA_SEM_TOKEN_ID &&
+        calculated.effective_percentage > 0 &&
+        !body.discount_authorization_token
+      ) {
+        return HttpResponse.json(
+          { code: 'DISCOUNT_LIMIT_EXCEEDED', message: 'Acima do limite.' },
+          { status: 403 }
+        )
+      }
+      Object.assign(reserva, {
+        detalhamento_diarias: calculated.nights,
+        gross_total: calculated.gross_total,
+        discount_total: calculated.discount_total,
+        valor_total: calculated.valor_total,
+        discount_type: calculated.discount_type,
+        discount_value: calculated.discount_value,
+        discount_authorized_by_id:
+          calculated.effective_percentage > 0 &&
+          body.discount_authorization_token
+            ? 'master-1'
+            : calculated.effective_percentage > 0
+              ? reserva.discount_authorized_by_id
+              : null,
+      })
+    }
+    if (body.titular_nome) reserva.titular_nome = body.titular_nome
+    if (body.cupom_desconto !== undefined) {
+      reserva.cupom_desconto = body.cupom_desconto
     }
     return HttpResponse.json(reserva)
   }),
