@@ -12,3 +12,4 @@ playwright-report
 
 # Claude Code local overrides
 .claude/settings.local.json
+graphify-out/
