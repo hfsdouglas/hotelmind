@@ -62,6 +62,7 @@ export const consultar_disponibilidade_query_schema = z.object({
   pessoas: z.coerce.number().int().min(1, 'Informe pelo menos 1 pessoa.'),
   parceiro_id: z.string().uuid().nullable().optional(),
   parceiro_comercial_id: z.string().uuid().nullable().optional(),
+  ignorar_reserva_id: z.string().uuid().optional(),
 })
 
 export const create_reserva_body_schema = z.object({

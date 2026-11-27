@@ -369,6 +369,132 @@ describe('Reservas Routes', () => {
     expect(list[0].valor_total).toBe('175.00')
   })
 
+  describe('GET /reservas/disponibilidade com ignorar_reserva_id', () => {
+    const OTHER_HOTEL_ID = 'hotel-res-outro-disp'
+
+    async function seed_cenario(hotel_id: string) {
+      const regime = await regimes_repo.create({
+        hotel_id,
+        titulo: 'Café da Manhã',
+        cor_pulseira: '#22c55e',
+        ativo: true,
+      })
+      const quartos = []
+      for (const identificacao of ['103', '102', '101']) {
+        quartos.push(
+          await quartos_repo.create({
+            hotel_id,
+            categoria_id: 'cat-suite',
+            identificacao,
+            limite_hospedes: 2,
+            camas: [{ tipo: 'casal', quantidade: 1 }],
+          })
+        )
+      }
+      await tarifarios_repo.create({
+        hotel_id,
+        categoria_quarto_ids: ['cat-suite'],
+        regime_alimentacao_id: regime.id,
+        nome: 'Tarifa Suíte',
+        valor_diaria: '200.00',
+        datas: ['2026-12-10', '2026-12-11'],
+        ativo: true,
+      })
+      const [, quarto_102] = quartos // seeded as 103, 102, 101
+      const reserva = await reservas_repo.create({
+        hotel_id,
+        codigo: `RES-${hotel_id}`,
+        titular_nome: 'Titular Atual',
+        quarto_id: quarto_102.id,
+        regime_alimentacao_id: regime.id,
+        check_in: '2026-12-10',
+        check_out: '2026-12-12',
+        quantidade_adultos: 2,
+        valor_total: '400.00',
+        detalhamento_diarias: [],
+        token_fnrh: `token-${hotel_id}-1234567890abcdef`,
+      })
+      return { regime, reserva }
+    }
+
+    function disponibilidade_url(regime_id: string, ignorar?: string) {
+      const base = `/reservas/disponibilidade?check_in=2026-12-10&check_out=2026-12-12&regime_alimentacao_id=${regime_id}&pessoas=2`
+      return ignorar ? `${base}&ignorar_reserva_id=${ignorar}` : base
+    }
+
+    it('retorna o quarto da reserva editada na ordem natural 101, 102, 103', async () => {
+      const token = make_token(app, HOTEL_ID)
+      const { regime, reserva } = await seed_cenario(HOTEL_ID)
+
+      const response = await app.inject({
+        method: 'GET',
+        url: disponibilidade_url(regime.id, reserva.id),
+        cookies: { token },
+      })
+
+      expect(response.statusCode).toBe(200)
+      expect(
+        response.json().map((q: { identificacao: string }) => q.identificacao)
+      ).toEqual(['101', '102', '103'])
+    })
+
+    it('sem ignorar_reserva_id mantém o quarto ocupado fora da lista', async () => {
+      const token = make_token(app, HOTEL_ID)
+      const { regime } = await seed_cenario(HOTEL_ID)
+
+      const response = await app.inject({
+        method: 'GET',
+        url: disponibilidade_url(regime.id),
+        cookies: { token },
+      })
+
+      expect(response.statusCode).toBe(200)
+      expect(
+        response.json().map((q: { identificacao: string }) => q.identificacao)
+      ).toEqual(['101', '103'])
+    })
+
+    it('rejeita ignorar_reserva_id que não é UUID com 400', async () => {
+      const token = make_token(app, HOTEL_ID)
+      const { regime } = await seed_cenario(HOTEL_ID)
+
+      const response = await app.inject({
+        method: 'GET',
+        url: disponibilidade_url(regime.id, 'nao-e-uuid'),
+        cookies: { token },
+      })
+
+      expect(response.statusCode).toBe(400)
+    })
+
+    it('ignorar reserva de outro hotel não libera nem expõe quartos alheios', async () => {
+      const token = make_token(app, HOTEL_ID)
+      const { regime } = await seed_cenario(HOTEL_ID)
+      const { reserva: reserva_outro_hotel } =
+        await seed_cenario(OTHER_HOTEL_ID)
+
+      const response = await app.inject({
+        method: 'GET',
+        url: disponibilidade_url(regime.id, reserva_outro_hotel.id),
+        cookies: { token },
+      })
+
+      expect(response.statusCode).toBe(200)
+      const list = response.json()
+      expect(
+        list.map((q: { identificacao: string }) => q.identificacao)
+      ).toEqual(['101', '103'])
+      const ids_outro_hotel = (
+        await quartos_repo.list(OTHER_HOTEL_ID, { pagina: 1, limite: 100 })
+      ).data.map(q => q.id)
+      expect(
+        list.some((q: { quarto_id: string }) =>
+          ids_outro_hotel.includes(q.quarto_id)
+        )
+      ).toBe(false)
+    })
+  })
+
   it('GET /reservas lista reservas do hotel com paginação e filtros', async () => {
     const token = make_token(app, HOTEL_ID)
 
