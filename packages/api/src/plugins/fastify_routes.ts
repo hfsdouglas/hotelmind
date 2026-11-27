@@ -4,6 +4,7 @@ import { auth_routes } from '@/routes/auth/web/auth_routes'
 import { categorias_quartos_routes } from '@/routes/categorias_quartos/categorias_quartos_routes'
 import { parceiros_comerciais_routes } from '@/routes/comercial/parceiros_routes'
 import { groups_routes } from '@/routes/groups/groups_routes'
+import { guests_routes } from '@/routes/guests/guests_routes'
 import { admin_hotels_routes } from '@/routes/hotels/admin/hotels_routes'
 import { hotel_configuracao_routes } from '@/routes/hotels/web/hotel_configuracao_routes'
 import { leads_routes } from '@/routes/leads/leads_routes'
@@ -41,4 +42,5 @@ export function setRoutes(app: FastifyTypedInstance) {
   app.register(parceiros_comerciais_routes)
   app.register(reservas_routes)
   app.register(reservas_publicas_routes)
+  app.register(guests_routes)
 }

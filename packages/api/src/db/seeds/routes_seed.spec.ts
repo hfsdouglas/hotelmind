@@ -3,7 +3,7 @@ import type { DB } from '@/lib/prisma'
 import { BASE_ROUTES, seedRoutes } from './routes_seed'
 
 describe('routes_seed', () => {
-  it('defines the menu as Dashboard, Reservas, Comercial, Usuários and Configurações, in order', () => {
+  it('defines the menu as Dashboard, Reservas, Recepção, Comercial, Usuários and Configurações, in order', () => {
     const item = (
       modulo: string,
       recurso: string,
@@ -22,6 +22,7 @@ describe('routes_seed', () => {
         10
       ),
       item('Reservas', 'Reservas', '/reservas', 'CalendarDays', 11),
+      item('Recepção', 'Hóspedes', '/recepcao/hospedes', 'Contact', 15),
       item('Comercial', 'Parceiros', '/comercial/parceiros', 'Handshake', 20),
       item('Comercial', 'Tarifários', '/tarifarios', 'CalendarRange', 21),
       item('Comercial', 'Orçamentos', '/reservas/orcamentos', 'Calculator', 22),

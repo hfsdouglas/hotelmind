@@ -487,7 +487,7 @@ export class PostgresReservaHospedeRepository
   async create_many(hospedes: CreateReservaHospedeData[]): Promise<void> {
     if (hospedes.length === 0) return
 
-    await this.prisma.hospede.createMany({
+    await this.prisma.reservaHospede.createMany({
       data: hospedes.map(h => ({
         reserva_id: h.reserva_id,
         posicao: h.posicao,
@@ -500,7 +500,7 @@ export class PostgresReservaHospedeRepository
   }
 
   async find_by_reserva_id(reserva_id: string): Promise<ReservaHospede[]> {
-    const rows = await this.prisma.hospede.findMany({
+    const rows = await this.prisma.reservaHospede.findMany({
       where: { reserva_id },
       include: { endereco: true },
       orderBy: { posicao: 'asc' },
@@ -512,7 +512,7 @@ export class PostgresReservaHospedeRepository
     reserva_id: string,
     posicao: number
   ): Promise<ReservaHospede | null> {
-    const row = await this.prisma.hospede.findUnique({
+    const row = await this.prisma.reservaHospede.findUnique({
       where: {
         reserva_id_posicao: {
           reserva_id,
@@ -542,7 +542,7 @@ export class PostgresReservaHospedeRepository
       data.cep !== undefined ||
       data.pais_residencia !== undefined
 
-    const updated = await this.prisma.hospede.update({
+    const updated = await this.prisma.reservaHospede.update({
       where: {
         reserva_id_posicao: {
           reserva_id,
@@ -638,7 +638,7 @@ export class PostgresReservaHospedeRepository
         )
       }
 
-      await this.prisma.hospede.deleteMany({
+      await this.prisma.reservaHospede.deleteMany({
         where: {
           reserva_id,
           posicao: { gt: nova_quantidade },

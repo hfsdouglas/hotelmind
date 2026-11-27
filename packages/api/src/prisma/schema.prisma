@@ -58,6 +58,7 @@ model Hotel {
   quartos            Quarto[]
   tarifarios         Tarifario[]
   regimes_alimentacao RegimeAlimentacao[]
+  hospedes           Hospede[]
   leads              Lead[]
   orcamentos         Orcamento[]
   parceiros          Parceiro[]
@@ -489,7 +490,7 @@ model Reserva {
   quarto                Quarto             @relation(fields: [quarto_id], references: [id], onDelete: Restrict)
   regime_alimentacao    RegimeAlimentacao  @relation(fields: [regime_alimentacao_id], references: [id], onDelete: Restrict)
   parceiro              Parceiro?          @relation(fields: [parceiro_id], references: [id], onDelete: SetNull)
-  hospedes              Hospede[]
+  hospedes              ReservaHospede[]
   logs                  ReservaLog[]
 
   @@unique([hotel_id, codigo])
@@ -502,35 +503,86 @@ model Reserva {
 }
 
 // -------------------------------------------------------------
-// 2. HOSPEDE & HOSPEDE_ENDERECO (SEM procedencia / proximo_destino)
+// 2. RESERVA_HOSPEDE & RESERVA_HOSPEDE_ENDERECO (FICHA FNRH POR RESERVA)
 // -------------------------------------------------------------
-model Hospede {
-  id                  String           @id @default(uuid())
+model ReservaHospede {
+  id                  String                  @id @default(uuid())
   reserva_id          String
+  hospede_id          String?
   posicao             Int
-  ficha_status        String           @default("pendente") @db.VarChar(12)
-  preenchido_por      String?          @db.VarChar(10)
+  ficha_status        String                  @default("pendente") @db.VarChar(12)
+  preenchido_por      String?                 @db.VarChar(10)
   preenchido_em       DateTime?
 
   // FNRH
-  nome_completo       String?          @db.VarChar(150)
-  nacionalidade       String?          @db.VarChar(60)
-  data_nascimento     DateTime?        @db.Date
-  sexo                String?          @db.VarChar(15)
-  profissao           String?          @db.VarChar(80)
-  tipo_documento      String?          @db.VarChar(15)
-  numero_documento    String?          @db.VarChar(30)
-  telefone            String?          @db.VarChar(30)
-  email               String?          @db.VarChar(150)
-  motivo_viagem       String?          @db.VarChar(30)
-  meio_transporte     String?          @db.VarChar(30)
+  nome_completo       String?                 @db.VarChar(150)
+  nacionalidade       String?                 @db.VarChar(60)
+  data_nascimento     DateTime?               @db.Date
+  sexo                String?                 @db.VarChar(15)
+  profissao           String?                 @db.VarChar(80)
+  tipo_documento      String?                 @db.VarChar(15)
+  numero_documento    String?                 @db.VarChar(30)
+  telefone            String?                 @db.VarChar(30)
+  email               String?                 @db.VarChar(150)
+  motivo_viagem       String?                 @db.VarChar(30)
+  meio_transporte     String?                 @db.VarChar(30)
   responsavel_posicao Int?
 
-  reserva             Reserva          @relation(fields: [reserva_id], references: [id], onDelete: Cascade)
-  endereco            HospedeEndereco?
+  reserva             Reserva                 @relation(fields: [reserva_id], references: [id], onDelete: Cascade)
+  hospede             Hospede?                @relation(fields: [hospede_id], references: [id], onDelete: Restrict)
+  endereco            ReservaHospedeEndereco?
 
   @@unique([reserva_id, posicao])
   @@index([reserva_id])
+  @@index([hospede_id])
+  @@map("reservas_hospedes")
+}
+
+model ReservaHospedeEndereco {
+  id                 String         @id @default(uuid())
+  reserva_hospede_id String         @unique
+  logradouro         String?        @db.VarChar(120)
+  numero_endereco    String?        @db.VarChar(20)
+  complemento        String?        @db.VarChar(50)
+  bairro             String?        @db.VarChar(60)
+  cidade             String?        @db.VarChar(60)
+  estado             String?        @db.VarChar(2)
+  cep                String?        @db.VarChar(10)
+  pais_residencia    String?        @db.VarChar(60)
+  created_at         DateTime       @default(now())
+  updated_at         DateTime       @updatedAt
+
+  reserva_hospede    ReservaHospede @relation(fields: [reserva_hospede_id], references: [id], onDelete: Cascade)
+
+  @@index([reserva_hospede_id])
+  @@map("reservas_hospedes_enderecos")
+}
+
+// -------------------------------------------------------------
+// 2.1 HOSPEDE & HOSPEDE_ENDERECO (CADASTRO DE HOSPEDES POR HOTEL)
+// -------------------------------------------------------------
+model Hospede {
+  id                String           @id @default(uuid())
+  hotel_id          String
+  nome_completo     String           @db.VarChar(150)
+  tipo_documento    String?          @db.VarChar(15)
+  numero_documento  String?          @db.VarChar(30)
+  data_nascimento   DateTime?        @db.Date
+  nacionalidade     String?          @db.VarChar(60)
+  sexo              String?          @db.VarChar(15)
+  profissao         String?          @db.VarChar(80)
+  telefone          String?          @db.VarChar(30)
+  email             String?          @db.VarChar(150)
+  created_at        DateTime         @default(now())
+  updated_at        DateTime         @updatedAt
+
+  hotel             Hotel            @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
+  endereco          HospedeEndereco?
+  reservas_hospedes ReservaHospede[]
+
+  @@unique([hotel_id, tipo_documento, numero_documento])
+  @@index([hotel_id])
+  @@index([hotel_id, nome_completo])
   @@map("hospedes")
 }
 
