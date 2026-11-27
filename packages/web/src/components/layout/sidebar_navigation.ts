@@ -3,6 +3,7 @@ import {
   Calculator,
   CalendarDays,
   CalendarRange,
+  Contact,
   Handshake,
   LayoutDashboard,
   Settings,
@@ -30,6 +31,7 @@ export const ICON_MAP: Record<string, ElementType> = {
   Shield,
   Calculator,
   Handshake,
+  Contact,
   Settings,
 }
 

@@ -33,6 +33,13 @@ export const BASE_ROUTES: RouteSeedItem[] = [
     ordem: 11,
   },
   {
+    modulo: 'Recepção',
+    recurso: 'Hóspedes',
+    rota: '/recepcao/hospedes',
+    icone: 'Contact',
+    ordem: 15,
+  },
+  {
     modulo: 'Comercial',
     recurso: 'Parceiros',
     rota: '/comercial/parceiros',

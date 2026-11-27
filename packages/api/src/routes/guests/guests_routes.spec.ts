@@ -1,0 +1,772 @@
+import fastifyCookie from '@fastify/cookie'
+import { fastifyJwt } from '@fastify/jwt'
+import { type FastifyInstance, fastify } from 'fastify'
+import {
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from 'fastify-type-provider-zod'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { InMemoryGuestRepository } from '@/core/repositories/guests/in-memory/in_memory_guest_repository'
+import authPlugin from '@/plugins/auth_plugin'
+import { guests_routes } from '@/routes/guests/guests_routes'
+
+const HOTEL_ID = 'hotel-001'
+const HOTEL_B_ID = 'hotel-002'
+const USER_ID = 'user-001'
+const TEST_SECRET = 'test-jwt-secret'
+const VALID_CPF = '52998224725'
+const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000'
+const NOT_FOUND = { message: 'Hóspede não encontrado.' }
+
+let guestRepo: InMemoryGuestRepository
+
+vi.mock('@/lib/prisma', () => ({ db: {} }))
+
+vi.mock(
+  '@/core/repositories/guests/implementation/postgres_guest_repository',
+  () => ({
+    // biome-ignore lint/complexity/useArrowFunction: constructor function
+    PostgresGuestRepository: vi.fn().mockImplementation(function () {
+      return guestRepo
+    }),
+  })
+)
+
+async function build_app(): Promise<FastifyInstance> {
+  const app = fastify().withTypeProvider<ZodTypeProvider>()
+  app.setValidatorCompiler(validatorCompiler)
+  app.setSerializerCompiler(serializerCompiler)
+
+  await app.register(fastifyCookie)
+  await app.register(fastifyJwt, {
+    secret: TEST_SECRET,
+    cookie: { cookieName: 'token', signed: false },
+  })
+  await app.register(authPlugin)
+  await app.register(guests_routes)
+  await app.ready()
+
+  return app
+}
+
+function make_token(app: FastifyInstance, hotelId = HOTEL_ID) {
+  return app.jwt.sign(
+    {
+      sub: USER_ID,
+      user: { hotelId, nomecompleto: 'Recepção', email: 'r@hotel.com' },
+    },
+    { expiresIn: '1h' }
+  )
+}
+
+const address = {
+  logradouro: 'Rua das Flores',
+  numero_endereco: '10',
+  complemento: null,
+  bairro: 'Centro',
+  cidade: 'São Paulo',
+  estado: 'SP',
+  cep: '01001000',
+  pais_residencia: 'Brasil',
+}
+
+describe('guests_routes', () => {
+  let app: FastifyInstance
+  let token: string
+
+  beforeEach(async () => {
+    guestRepo = new InMemoryGuestRepository()
+    app = await build_app()
+    token = make_token(app)
+  })
+
+  describe('authentication', () => {
+    it.each([
+      ['GET', '/guests'],
+      ['GET', `/guests/${UNKNOWN_ID}`],
+      ['POST', '/guests'],
+      ['PUT', `/guests/${UNKNOWN_ID}`],
+      ['DELETE', `/guests/${UNKNOWN_ID}`],
+    ] as const)('returns 401 on %s %s without JWT', async (method, url) => {
+      const res = await app.inject({
+        method,
+        url,
+        payload:
+          method === 'POST' || method === 'PUT'
+            ? { nome_completo: 'Maria Silva' }
+            : undefined,
+      })
+
+      expect(res.statusCode).toBe(401)
+    })
+  })
+
+  describe('GET /guests', () => {
+    it('returns the paginated list with the root contract meta', async () => {
+      await guestRepo.create(HOTEL_ID, { nome_completo: 'Maria Silva' })
+      await guestRepo.create(HOTEL_ID, { nome_completo: 'Ana Souza' })
+      await guestRepo.create(HOTEL_ID, { nome_completo: 'Carlos Pereira' })
+
+      const res = await app.inject({
+        method: 'GET',
+        url: '/guests?pagina=1&limite=2',
+        cookies: { token },
+      })
+
+      expect(res.statusCode).toBe(200)
+      const body = res.json()
+      expect(body.data).toHaveLength(2)
+      expect(body.meta).toEqual({
+        pagina: 1,
+        limite: 2,
+        total: 3,
+        ultima_pagina: 2,
+      })
+    })
+
+    it('defaults to pagina 1, limite 50 and nome_completo ascending', async () => {
+      await guestRepo.create(HOTEL_ID, { nome_completo: 'Maria Silva' })
+      await guestRepo.create(HOTEL_ID, { nome_completo: 'Ana Souza' })
+
+      const res = await app.inject({
+        method: 'GET',
+        url: '/guests',
+        cookies: { token },
+      })
+
+      expect(res.statusCode).toBe(200)
+      const body = res.json()
+      expect(body.meta.pagina).toBe(1)
+      expect(body.meta.limite).toBe(50)
+      expect(
+        body.data.map((g: { nome_completo: string }) => g.nome_completo)
+      ).toEqual(['Ana Souza', 'Maria Silva'])
+    })
+
+    it('lists only guests of the JWT hotel', async () => {
+      await guestRepo.create(HOTEL_ID, { nome_completo: 'Maria Silva' })
+      await guestRepo.create(HOTEL_B_ID, { nome_completo: 'Maria Outro Hotel' })
+
+      const res = await app.inject({
+        method: 'GET',
+        url: '/guests',
+        cookies: { token },
+      })
+
+      const body = res.json()
+      expect(
+        body.data.map((g: { nome_completo: string }) => g.nome_completo)
+      ).toEqual(['Maria Silva'])
+      expect(body.meta.total).toBe(1)
+    })
+
+    it('never finds another hotel guest through the search', async () => {
+      await guestRepo.create(HOTEL_B_ID, {
+        nome_completo: 'Maria Outro Hotel',
+        tipo_documento: 'cpf',
+        numero_documento: VALID_CPF,
+      })
+
+      const res = await app.inject({
+        method: 'GET',
+        url: `/guests?busca=${VALID_CPF}`,
+        cookies: { token },
+      })
+
+      expect(res.statusCode).toBe(200)
+      expect(res.json().data).toEqual([])
+      expect(res.json().meta.total).toBe(0)
+    })
+
+    it('searches case-insensitively', async () => {
+      await guestRepo.create(HOTEL_ID, {
+        nome_completo: 'Maria Silva',
+        email: 'maria@example.com',
+      })
+      await guestRepo.create(HOTEL_ID, { nome_completo: 'Ana Souza' })
+
+      const res = await app.inject({
+        method: 'GET',
+        url: '/guests?busca=MARIA%40EXAMPLE',
+        cookies: { token },
+      })
+
+      expect(res.json().data).toHaveLength(1)
+      expect(res.json().data[0].nome_completo).toBe('Maria Silva')
+    })
+
+    it('ignores hotel_id in the query string', async () => {
+      await guestRepo.create(HOTEL_B_ID, { nome_completo: 'Maria Outro Hotel' })
+
+      const res = await app.inject({
+        method: 'GET',
+        url: `/guests?hotel_id=${HOTEL_B_ID}`,
+        cookies: { token },
+      })
+
+      expect(res.json().data ?? []).toEqual([])
+    })
+
+    it.each([
+      ['an unsupported ordenar_por', 'ordenar_por=email'],
+      ['an invalid direcao', 'direcao=up'],
+      ['limite above 250', 'limite=251'],
+      ['pagina zero', 'pagina=0'],
+    ])('returns 400 for %s', async (_case, query) => {
+      const res = await app.inject({
+        method: 'GET',
+        url: `/guests?${query}`,
+        cookies: { token },
+      })
+
+      expect(res.statusCode).toBe(400)
+    })
+  })
+
+  describe('GET /guests/:id', () => {
+    it('returns the guest with its address', async () => {
+      const guest = await guestRepo.create(HOTEL_ID, {
+        nome_completo: 'Maria Silva',
+        endereco: address,
+      })
+
+      const res = await app.inject({
+        method: 'GET',
+        url: `/guests/${guest.id}`,
+        cookies: { token },
+      })
+
+      expect(res.statusCode).toBe(200)
+      expect(res.json()).toMatchObject({
+        id: guest.id,
+        nome_completo: 'Maria Silva',
+        endereco: address,
+      })
+    })
+
+    it('returns 404 for a guest of another hotel', async () => {
+      const other = await guestRepo.create(HOTEL_B_ID, {
+        nome_completo: 'Maria Outro Hotel',
+      })
+
+      const res = await app.inject({
+        method: 'GET',
+        url: `/guests/${other.id}`,
+        cookies: { token },
+      })
+
+      expect(res.statusCode).toBe(404)
+      expect(res.json()).toEqual(NOT_FOUND)
+    })
+
+    it('returns 404 for an unknown guest', async () => {
+      const res = await app.inject({
+        method: 'GET',
+        url: `/guests/${UNKNOWN_ID}`,
+        cookies: { token },
+      })
+
+      expect(res.statusCode).toBe(404)
+      expect(res.json()).toEqual(NOT_FOUND)
+    })
+  })
+
+  describe('POST /guests', () => {
+    it('creates the guest with address and returns 201', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/guests',
+        cookies: { token },
+        payload: {
+          nome_completo: 'Maria Silva',
+          tipo_documento: 'cpf',
+          numero_documento: '529.982.247-25',
+          data_nascimento: '1990-05-20',
+          email: 'maria@example.com',
+          endereco: address,
+        },
+      })
+
+      expect(res.statusCode).toBe(201)
+      const body = res.json()
+      expect(body).toMatchObject({
+        nome_completo: 'Maria Silva',
+        tipo_documento: 'cpf',
+        numero_documento: VALID_CPF,
+        data_nascimento: '1990-05-20',
+        email: 'maria@example.com',
+        endereco: address,
+      })
+      expect(body.id).toEqual(expect.any(String))
+      expect(await guestRepo.find_by_id(HOTEL_ID, body.id)).not.toBeNull()
+    })
+
+    it('creates a guest with only the full name', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/guests',
+        cookies: { token },
+        payload: { nome_completo: 'Ana Souza' },
+      })
+
+      expect(res.statusCode).toBe(201)
+      expect(res.json().endereco).toBeNull()
+    })
+
+    it('stores the guest in the JWT hotel even when the body sends hotel_id', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/guests',
+        cookies: { token },
+        payload: { nome_completo: 'Maria Silva', hotel_id: HOTEL_B_ID },
+      })
+
+      expect(res.statusCode).toBe(201)
+      const id = res.json().id
+      expect(await guestRepo.find_by_id(HOTEL_ID, id)).not.toBeNull()
+      expect(await guestRepo.find_by_id(HOTEL_B_ID, id)).toBeNull()
+    })
+
+    it.each([
+      ['nome_completo missing', {}],
+      ['nome_completo empty', { nome_completo: '' }],
+      [
+        'tipo_documento without numero',
+        { nome_completo: 'Maria Silva', tipo_documento: 'rg' },
+      ],
+      [
+        'numero without tipo_documento',
+        { nome_completo: 'Maria Silva', numero_documento: '123456' },
+      ],
+      [
+        'CPF with invalid check digit',
+        {
+          nome_completo: 'Maria Silva',
+          tipo_documento: 'cpf',
+          numero_documento: '52998224726',
+        },
+      ],
+      [
+        'data_nascimento in the future',
+        { nome_completo: 'Maria Silva', data_nascimento: '2999-01-01' },
+      ],
+      [
+        'data_nascimento not YYYY-MM-DD',
+        { nome_completo: 'Maria Silva', data_nascimento: '20/05/1990' },
+      ],
+      ['invalid email', { nome_completo: 'Maria Silva', email: 'maria@' }],
+      [
+        'estado with more than 2 letters',
+        {
+          nome_completo: 'Maria Silva',
+          endereco: { ...address, estado: 'São Paulo' },
+        },
+      ],
+    ])('returns 400 when %s and creates nothing', async (_case, payload) => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/guests',
+        cookies: { token },
+        payload,
+      })
+
+      expect(res.statusCode).toBe(400)
+      const list = await guestRepo.list(HOTEL_ID, { pagina: 1, limite: 50 })
+      expect(list.meta.total).toBe(0)
+    })
+
+    it('returns 409 for a document already registered in the same hotel', async () => {
+      await guestRepo.create(HOTEL_ID, {
+        nome_completo: 'Maria Silva',
+        tipo_documento: 'cpf',
+        numero_documento: VALID_CPF,
+      })
+
+      const res = await app.inject({
+        method: 'POST',
+        url: '/guests',
+        cookies: { token },
+        payload: {
+          nome_completo: 'Outra Maria',
+          tipo_documento: 'cpf',
+          numero_documento: '529.982.247-25',
+        },
+      })
+
+      expect(res.statusCode).toBe(409)
+      expect(res.json()).toEqual({
+        message: 'Já existe hóspede com este documento.',
+      })
+    })
+
+    it('returns 201 for a document registered only in another hotel', async () => {
+      await guestRepo.create(HOTEL_B_ID, {
+        nome_completo: 'Maria Outro Hotel',
+        tipo_documento: 'cpf',
+        numero_documento: VALID_CPF,
+      })
+
+      const res = await app.inject({
+        method: 'POST',
+        url: '/guests',
+        cookies: { token },
+        payload: {
+          nome_completo: 'Maria Silva',
+          tipo_documento: 'cpf',
+          numero_documento: VALID_CPF,
+        },
+      })
+
+      expect(res.statusCode).toBe(201)
+    })
+  })
+
+  describe('phone and CEP normalization (CA24)', () => {
+    it('stores a formatted Brazilian phone and CEP with digits only on POST', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/guests',
+        cookies: { token },
+        payload: {
+          nome_completo: 'Maria Silva',
+          telefone: '(37) 99999-0000',
+          endereco: { ...address, cep: '35500-000', pais_residencia: null },
+        },
+      })
+
+      expect(res.statusCode).toBe(201)
+      expect(res.json().telefone).toBe('37999990000')
+      expect(res.json().endereco.cep).toBe('35500000')
+      const stored = await guestRepo.find_by_id(HOTEL_ID, res.json().id)
+      expect(stored?.telefone).toBe('37999990000')
+      expect(stored?.endereco?.cep).toBe('35500000')
+    })
+
+    it('stores an international phone as + and digits', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/guests',
+        cookies: { token },
+        payload: { nome_completo: 'John Smith', telefone: '+1 (415) 555-0100' },
+      })
+
+      expect(res.statusCode).toBe(201)
+      expect(res.json().telefone).toBe('+14155550100')
+    })
+
+    it('keeps a foreign postal code as typed, only trimmed', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/guests',
+        cookies: { token },
+        payload: {
+          nome_completo: 'João Lisboa',
+          endereco: {
+            ...address,
+            cep: ' 1000-001 ',
+            pais_residencia: 'Portugal',
+          },
+        },
+      })
+
+      expect(res.statusCode).toBe(201)
+      expect(res.json().endereco.cep).toBe('1000-001')
+    })
+
+    it('normalizes phone and CEP on PUT', async () => {
+      const guest = await guestRepo.create(HOTEL_ID, {
+        nome_completo: 'Maria Silva',
+      })
+
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/guests/${guest.id}`,
+        cookies: { token },
+        payload: {
+          nome_completo: 'Maria Silva',
+          telefone: '(37) 3222-1111',
+          endereco: { ...address, cep: '35500-000', pais_residencia: 'Brasil' },
+        },
+      })
+
+      expect(res.statusCode).toBe(200)
+      expect(res.json().telefone).toBe('3732221111')
+      expect(res.json().endereco.cep).toBe('35500000')
+    })
+
+    it.each([
+      ['a Brazilian phone with 9 digits', { telefone: '(37) 9999-999' }],
+      ['an international phone with 7 digits', { telefone: '+1234567' }],
+      [
+        'an international phone with 16 digits',
+        { telefone: '+1234567890123456' },
+      ],
+      [
+        'a Brazilian CEP with 7 digits',
+        {
+          endereco: { ...address, cep: '3550-000', pais_residencia: 'Brasil' },
+        },
+      ],
+      [
+        'a foreign postal code with 11 characters',
+        {
+          endereco: {
+            ...address,
+            cep: 'SW1A 1AA 12',
+            pais_residencia: 'Reino Unido',
+          },
+        },
+      ],
+    ])('returns 400 on POST for %s and creates nothing', async (_case, extra) => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/guests',
+        cookies: { token },
+        payload: { nome_completo: 'Maria Silva', ...extra },
+      })
+
+      expect(res.statusCode).toBe(400)
+      const list = await guestRepo.list(HOTEL_ID, { pagina: 1, limite: 50 })
+      expect(list.meta.total).toBe(0)
+    })
+
+    it('returns 400 on PUT for an invalid Brazilian phone and keeps the guest', async () => {
+      const guest = await guestRepo.create(HOTEL_ID, {
+        nome_completo: 'Maria Silva',
+        telefone: '37999990000',
+      })
+
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/guests/${guest.id}`,
+        cookies: { token },
+        payload: { nome_completo: 'Maria Silva', telefone: '379999' },
+      })
+
+      expect(res.statusCode).toBe(400)
+      expect((await guestRepo.find_by_id(HOTEL_ID, guest.id))?.telefone).toBe(
+        '37999990000'
+      )
+    })
+  })
+
+  describe('PUT /guests/:id', () => {
+    it('updates the guest and returns 200', async () => {
+      const guest = await guestRepo.create(HOTEL_ID, {
+        nome_completo: 'Maria Silva',
+      })
+
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/guests/${guest.id}`,
+        cookies: { token },
+        payload: {
+          nome_completo: 'Maria Silva Santos',
+          telefone: '11999990001',
+        },
+      })
+
+      expect(res.statusCode).toBe(200)
+      expect(res.json()).toMatchObject({
+        id: guest.id,
+        nome_completo: 'Maria Silva Santos',
+        telefone: '11999990001',
+      })
+    })
+
+    it('removes the address when endereco is null', async () => {
+      const guest = await guestRepo.create(HOTEL_ID, {
+        nome_completo: 'Maria Silva',
+        endereco: address,
+      })
+
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/guests/${guest.id}`,
+        cookies: { token },
+        payload: { nome_completo: 'Maria Silva', endereco: null },
+      })
+
+      expect(res.statusCode).toBe(200)
+      expect(res.json().endereco).toBeNull()
+      expect(
+        (await guestRepo.find_by_id(HOTEL_ID, guest.id))?.endereco
+      ).toBeNull()
+    })
+
+    it('creates the address when sent as an object', async () => {
+      const guest = await guestRepo.create(HOTEL_ID, {
+        nome_completo: 'Maria Silva',
+      })
+
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/guests/${guest.id}`,
+        cookies: { token },
+        payload: { nome_completo: 'Maria Silva', endereco: address },
+      })
+
+      expect(res.statusCode).toBe(200)
+      expect(res.json().endereco).toMatchObject(address)
+    })
+
+    it('returns 404 for a guest of another hotel and keeps it unchanged', async () => {
+      const other = await guestRepo.create(HOTEL_B_ID, {
+        nome_completo: 'Maria Outro Hotel',
+      })
+
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/guests/${other.id}`,
+        cookies: { token },
+        payload: { nome_completo: 'Invasor' },
+      })
+
+      expect(res.statusCode).toBe(404)
+      expect(res.json()).toEqual(NOT_FOUND)
+      expect(
+        (await guestRepo.find_by_id(HOTEL_B_ID, other.id))?.nome_completo
+      ).toBe('Maria Outro Hotel')
+    })
+
+    it('returns 404 for an unknown guest', async () => {
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/guests/${UNKNOWN_ID}`,
+        cookies: { token },
+        payload: { nome_completo: 'Ninguém Aqui' },
+      })
+
+      expect(res.statusCode).toBe(404)
+      expect(res.json()).toEqual(NOT_FOUND)
+    })
+
+    it('returns 400 for an invalid body', async () => {
+      const guest = await guestRepo.create(HOTEL_ID, {
+        nome_completo: 'Maria Silva',
+      })
+
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/guests/${guest.id}`,
+        cookies: { token },
+        payload: { nome_completo: '' },
+      })
+
+      expect(res.statusCode).toBe(400)
+    })
+
+    it('returns 409 when the document belongs to another guest of the hotel', async () => {
+      await guestRepo.create(HOTEL_ID, {
+        nome_completo: 'Maria Silva',
+        tipo_documento: 'cpf',
+        numero_documento: VALID_CPF,
+      })
+      const ana = await guestRepo.create(HOTEL_ID, {
+        nome_completo: 'Ana Souza',
+      })
+
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/guests/${ana.id}`,
+        cookies: { token },
+        payload: {
+          nome_completo: 'Ana Souza',
+          tipo_documento: 'cpf',
+          numero_documento: VALID_CPF,
+        },
+      })
+
+      expect(res.statusCode).toBe(409)
+      expect(res.json()).toEqual({
+        message: 'Já existe hóspede com este documento.',
+      })
+    })
+
+    it('returns 200 when keeping its own document', async () => {
+      const maria = await guestRepo.create(HOTEL_ID, {
+        nome_completo: 'Maria Silva',
+        tipo_documento: 'cpf',
+        numero_documento: VALID_CPF,
+      })
+
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/guests/${maria.id}`,
+        cookies: { token },
+        payload: {
+          nome_completo: 'Maria Silva Santos',
+          tipo_documento: 'cpf',
+          numero_documento: VALID_CPF,
+        },
+      })
+
+      expect(res.statusCode).toBe(200)
+    })
+  })
+
+  describe('DELETE /guests/:id', () => {
+    it('deletes a guest without links and returns 204', async () => {
+      const guest = await guestRepo.create(HOTEL_ID, {
+        nome_completo: 'Maria Silva',
+        endereco: address,
+      })
+
+      const res = await app.inject({
+        method: 'DELETE',
+        url: `/guests/${guest.id}`,
+        cookies: { token },
+      })
+
+      expect(res.statusCode).toBe(204)
+      expect(await guestRepo.find_by_id(HOTEL_ID, guest.id)).toBeNull()
+    })
+
+    it('returns 409 with the link count when the guest has reservations', async () => {
+      const guest = await guestRepo.create(HOTEL_ID, {
+        nome_completo: 'Maria Silva',
+      })
+      guestRepo.set_reservation_links(guest.id, 3)
+
+      const res = await app.inject({
+        method: 'DELETE',
+        url: `/guests/${guest.id}`,
+        cookies: { token },
+      })
+
+      expect(res.statusCode).toBe(409)
+      expect(res.json()).toEqual({
+        message: 'Hóspede vinculado a 3 reserva(s); não pode ser excluído.',
+      })
+      expect(await guestRepo.find_by_id(HOTEL_ID, guest.id)).not.toBeNull()
+    })
+
+    it('returns 404 for a guest of another hotel and keeps it', async () => {
+      const other = await guestRepo.create(HOTEL_B_ID, {
+        nome_completo: 'Maria Outro Hotel',
+      })
+
+      const res = await app.inject({
+        method: 'DELETE',
+        url: `/guests/${other.id}`,
+        cookies: { token },
+      })
+
+      expect(res.statusCode).toBe(404)
+      expect(res.json()).toEqual(NOT_FOUND)
+      expect(await guestRepo.find_by_id(HOTEL_B_ID, other.id)).not.toBeNull()
+    })
+
+    it('returns 404 for an unknown guest', async () => {
+      const res = await app.inject({
+        method: 'DELETE',
+        url: `/guests/${UNKNOWN_ID}`,
+        cookies: { token },
+      })
+
+      expect(res.statusCode).toBe(404)
+      expect(res.json()).toEqual(NOT_FOUND)
+    })
+  })
+})
