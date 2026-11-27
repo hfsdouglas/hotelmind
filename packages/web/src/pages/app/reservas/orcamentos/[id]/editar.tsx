@@ -24,7 +24,6 @@ import {
   Mail,
   PawPrint,
   Phone,
-  Tag,
   User,
   Users,
   Utensils,
@@ -42,7 +41,11 @@ import { tarifariosService } from '@/api/tarifarios.service'
 import { CrudFormLayout, SaveButton } from '@/components/forms/crud_form_layout'
 import { ModalConverterOrcamento } from '@/components/orcamentos/modal_converter_orcamento'
 import { OrcamentoAcoesCompartilhamento } from '@/components/orcamentos/orcamento_acoes_compartilhamento'
+import { DailyDiscountSection } from '@/components/reservas/daily_discount_section'
+import type { GrossNight } from '@/hooks/use_daily_discount'
+import { useDiscountControl } from '@/hooks/use_discount_control'
 import { usePageTitle } from '@/hooks/use_document_title'
+import { useEditDiscountNights } from '@/hooks/use_edit_discount_nights'
 import { mask_phone, unmask_phone, usePhoneMask } from '@/hooks/use_phone_mask'
 
 const STATUS_EDITAVEIS = [
@@ -99,10 +102,12 @@ function calculateCategoryTariff(
   valorTotal: number
   menorDiaria: number
   motivoIncoberto?: string
+  nights: GrossNight[]
 } {
   if (nights.length === 0 || !regimeId || !categoriaId) {
-    return { coberto: false, valorTotal: 0, menorDiaria: 0 }
+    return { coberto: false, valorTotal: 0, menorDiaria: 0, nights: [] }
   }
+  const priced_nights: GrossNight[] = []
 
   let total = 0
   let menorDiaria = Infinity
@@ -141,13 +146,19 @@ function calculateCategoryTariff(
         valorTotal: 0,
         menorDiaria: 0,
         motivoIncoberto: motivo,
+        nights: [],
       }
     }
 
-    const menor = elegiveis.reduce((min, t) => {
-      const val = Number(t.valor_diaria)
-      return val < min ? val : min
-    }, Number(elegiveis[0].valor_diaria))
+    const cheapest_tariff = elegiveis.reduce((min, t) =>
+      Number(t.valor_diaria) < Number(min.valor_diaria) ? t : min
+    )
+    const menor = Number(cheapest_tariff.valor_diaria)
+    priced_nights.push({
+      data: night,
+      gross_value: menor,
+      tarifario_nome: cheapest_tariff.nome,
+    })
 
     total += menor
     if (menor < menorDiaria) menorDiaria = menor
@@ -157,6 +168,7 @@ function calculateCategoryTariff(
     coberto: true,
     valorTotal: total,
     menorDiaria: menorDiaria === Infinity ? 0 : menorDiaria,
+    nights: priced_nights,
   }
 }
 
@@ -329,6 +341,37 @@ export function EditarOrcamentoPage() {
   )
   const selectedRegime = regimes.find(r => r.id === watch_regime_id)
 
+  // Until the form syncs with the saved quote the pricing keys are the saved ones.
+  const pricing_changed = Boolean(
+    orcamento &&
+      watch_check_in &&
+      (watch_check_in !== orcamento.check_in ||
+        watch_check_out !== orcamento.check_out ||
+        watch_regime_id !== orcamento.regime_alimentacao_id ||
+        watch_categoria_id !== orcamento.categoria_quarto_id ||
+        (watch_parceiro_id || null) !== (orcamento.parceiro_id ?? null))
+  )
+  const recalculated_nights = useMemo(
+    () => selectedSuite?.nights ?? [],
+    [selectedSuite]
+  )
+  const saved_nights = useMemo(
+    () => orcamento?.detalhamento_noites ?? [],
+    [orcamento]
+  )
+  const { nights: discount_nights, initial } = useEditDiscountNights({
+    saved_nights,
+    discount_type: orcamento?.discount_type ?? null,
+    discount_value:
+      orcamento?.discount_value != null
+        ? Number(orcamento.discount_value)
+        : null,
+    pricing_changed,
+    recalculated_nights,
+  })
+  const discountControl = useDiscountControl(discount_nights, { initial })
+  const coupon = watch('cupom_desconto') ?? ''
+
   const mutation = useMutation({
     mutationFn: (data: EditOrcamentoFormData) => {
       const status_put =
@@ -351,6 +394,7 @@ export function EditarOrcamentoPage() {
         // (legado aprovado inalterado omite a situação).
         ...(status_put && { status: status_put }),
         observacoes: data.observacoes,
+        ...discountControl.buildPayload(),
         lead: {
           nome: data.lead_nome,
           telefone: unmask_phone(data.lead_telefone),
@@ -367,7 +411,16 @@ export function EditarOrcamentoPage() {
       }
       toast.success('Orçamento atualizado com sucesso!')
     },
-    onError: (error: { response?: { data?: { message?: string } } }) => {
+    onError: (error: {
+      response?: { status?: number; data?: { code?: string; message?: string } }
+    }) => {
+      if (
+        error.response?.status === 403 &&
+        error.response?.data?.code === 'DISCOUNT_LIMIT_EXCEEDED'
+      ) {
+        discountControl.reopenOnApiRefusal()
+        return
+      }
       const msg =
         error.response?.data?.message || 'Erro ao atualizar o orçamento.'
       toast.error(msg)
@@ -375,6 +428,7 @@ export function EditarOrcamentoPage() {
   })
 
   const onSubmit = handleSubmit(data => {
+    if (!discountControl.discount.valid) return
     if (
       data.status === 'aprovado' &&
       (orcamento?.status === 'cancelado' || orcamento?.status === 'expirado')
@@ -752,28 +806,6 @@ export function EditarOrcamentoPage() {
             )}
           </section>
 
-          {/* CUPOM DE DESCONTO */}
-          <section className="space-y-4">
-            <div className="flex items-center gap-2 pb-2 border-b">
-              <Tag className="h-5 w-5 text-primary" />
-              <h2 className="text-lg font-semibold text-foreground">
-                Cupom de Desconto
-              </h2>
-            </div>
-            <div className="max-w-sm space-y-1.5">
-              <Label htmlFor="cupom_desconto">Código do cupom (opcional)</Label>
-              <div className="relative">
-                <Tag className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="cupom_desconto"
-                  placeholder="Ex.: PROMO10"
-                  className="h-9 pl-9 uppercase"
-                  {...register('cupom_desconto')}
-                />
-              </div>
-            </div>
-          </section>
-
           {/* CARREGAMENTO DE SUÍTES DE ACORDO COM O TARIFÁRIO */}
           <section className="space-y-4">
             <div className="flex items-center gap-2 pb-2 border-b">
@@ -1015,32 +1047,14 @@ export function EditarOrcamentoPage() {
             </div>
           </section>
 
-          {/* DETALHAMENTO DAS DIÁRIAS ATUAIS */}
-          {orcamento.detalhamento_noites &&
-            orcamento.detalhamento_noites.length > 0 && (
-              <section className="space-y-4">
-                <div className="pb-2 border-b">
-                  <h2 className="text-base font-semibold">
-                    Detalhamento das Diárias
-                  </h2>
-                </div>
-                <div className="space-y-2">
-                  {orcamento.detalhamento_noites.map(noite => (
-                    <div
-                      key={noite.data}
-                      className="flex items-center justify-between rounded-md border p-2 text-xs"
-                    >
-                      <span className="font-medium">
-                        {formatarDataBR(noite.data)} - {noite.tarifario_nome}
-                      </span>
-                      <span className="font-bold text-foreground tabular-nums">
-                        {formatarMoeda(noite.valor_diaria)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
+          {/* DAILY RATES AND DISCOUNTS */}
+          <DailyDiscountSection
+            control={discountControl}
+            coupon={coupon}
+            onChangeCoupon={value =>
+              setValue('cupom_desconto', value, { shouldValidate: true })
+            }
+          />
         </div>
       </CrudFormLayout>
       <ModalConverterOrcamento

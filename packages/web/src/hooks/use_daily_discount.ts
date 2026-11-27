@@ -16,8 +16,18 @@ export interface DailyRow {
   net_value: number
 }
 
+/** Saved discounts used to pre-fill the edit pages. */
+export interface InitialDiscounts {
+  nights: { data: string; discount_percentage: number; net_value: number }[]
+  general: { type: GeneralDiscountType; value: number } | null
+}
+
+export interface DailyDiscountOptions {
+  initial?: InitialDiscounts
+}
+
 export interface DiscountsPayload {
-  general_discount?: { type: GeneralDiscountType; value: number }
+  general_discount?: { type: GeneralDiscountType; value: number } | null
   daily_discounts?: { data: string; discount_percentage: number }[]
 }
 
@@ -33,6 +43,8 @@ interface DiscountState {
   /** Last value typed in the general field (kept even when invalid). */
   typed_general: number | null
   origin: Origin
+  /** True once the user changed any discount since the (re)seed. */
+  dirty: boolean
 }
 
 const MSG_PERCENTAGE = 'O desconto deve estar entre 0 e 100.'
@@ -65,7 +77,30 @@ function nights_key(nights: GrossNight[]) {
   return nights.map(n => `${n.data}:${n.gross_value}`).join('|')
 }
 
-function initial_state(nights: GrossNight[]): DiscountState {
+function initial_state(
+  nights: GrossNight[],
+  seed?: InitialDiscounts
+): DiscountState {
+  if (seed) {
+    return {
+      key: nights_key(nights),
+      percentages: nights.map(
+        (_, i) => seed.nights[i]?.discount_percentage ?? 0
+      ),
+      discounts_cents: nights.map((n, i) => {
+        const saved = seed.nights[i]
+        if (!saved) return 0
+        return Math.max(
+          0,
+          to_cents_value(n.gross_value) - to_cents_value(saved.net_value)
+        )
+      }),
+      type: seed.general?.type ?? 'percentual',
+      typed_general: seed.general?.value ?? null,
+      origin: seed.general ? 'general' : 'daily',
+      dirty: false,
+    }
+  }
   return {
     key: nights_key(nights),
     percentages: nights.map(() => 0),
@@ -73,6 +108,7 @@ function initial_state(nights: GrossNight[]): DiscountState {
     type: 'percentual',
     typed_general: null,
     origin: null,
+    dirty: false,
   }
 }
 
@@ -87,15 +123,30 @@ function distribute_amount(grosses: number[], discount_total: number) {
   return shares
 }
 
-export function useDailyDiscount(nights: GrossNight[]) {
+export function useDailyDiscount(
+  nights: GrossNight[],
+  options?: DailyDiscountOptions
+) {
   const key = nights_key(nights)
+  const seed = options?.initial
+  // The seed belongs to the nights the page opened with; it is re-applied
+  // whenever the nights return to that key.
+  const [seed_key_state, setSeedKey] = useState<string | null>(null)
+  let seed_key = seed_key_state
+  if (seed_key === null && seed && nights.length > 0) {
+    // Saved nights arrived after mount (async page data).
+    seed_key = key
+    setSeedKey(key)
+  }
+  const seed_for = (current_key: string) =>
+    current_key === seed_key ? seed : undefined
   const [saved_state, setState] = useState<DiscountState>(() =>
-    initial_state(nights)
+    initial_state(nights, seed)
   )
 
   let state = saved_state
   if (saved_state.key !== key) {
-    state = initial_state(nights)
+    state = initial_state(nights, seed_for(key))
     setState(state)
   }
 
@@ -206,21 +257,27 @@ export function useDailyDiscount(nights: GrossNight[]) {
       ),
       typed_general: null,
       origin: 'daily',
+      dirty: true,
     }))
   }
 
   function setGeneralDiscount(value: number) {
-    setState(prev => apply_general(prev.type, value, prev))
+    setState(prev => ({
+      ...apply_general(prev.type, value, prev),
+      dirty: true,
+    }))
   }
 
   function toggleGeneralType(type: GeneralDiscountType) {
     setState(prev =>
-      type === prev.type ? prev : { ...prev, type, typed_general: null }
+      type === prev.type
+        ? prev
+        : { ...prev, type, typed_general: null, dirty: true }
     )
   }
 
   function reset() {
-    setState(initial_state(nights))
+    setState(initial_state(nights, seed_for(key)))
   }
 
   /** Clamps the offending discounts down to `limit` percent (modal cancelled). */
@@ -251,6 +308,15 @@ export function useDailyDiscount(nights: GrossNight[]) {
   }
 
   function buildPayload(): DiscountsPayload {
+    if (!seed) return build_discounts()
+    if (!state.dirty || !valid) return {}
+    const payload = build_discounts()
+    return payload.general_discount || payload.daily_discounts
+      ? payload
+      : { daily_discounts: [], general_discount: null }
+  }
+
+  function build_discounts(): DiscountsPayload {
     if (!valid) return {}
     if (state.origin === 'general') {
       return state.typed_general !== null && state.typed_general > 0
@@ -273,6 +339,7 @@ export function useDailyDiscount(nights: GrossNight[]) {
     general_discount,
     general_error,
     valid,
+    dirty: state.dirty,
     effective_percentage,
     setDailyDiscount,
     setGeneralDiscount,

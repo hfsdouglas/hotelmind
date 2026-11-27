@@ -6,6 +6,12 @@ import type {
   Reserva,
 } from '@hotelmind/contracts'
 import { HttpResponse, http } from 'msw'
+import {
+  apply_discount_body,
+  type DiscountBody,
+  has_discount_fields,
+  type MockNight,
+} from '../descontos/apply_discount_body'
 import { QUARTO_102_ID } from '../quartos/quartos_handlers'
 import { REGIME_PENSAO_COMPLETA_ID } from '../regimes_alimentacao/regimes_alimentacao_handlers'
 
@@ -162,6 +168,108 @@ export const orcamentos_fixtures: Orcamento[] = [
   orcamento_conflito_fixture,
 ]
 
+export const ORCAMENTO_DESCONTOS_ID = 'orc-descontos'
+export const ORCAMENTO_DESCONTO_GERAL_ID = 'orc-desconto-geral'
+export const ORCAMENTO_ACIMA_LIMITE_ID = 'orc-acima-limite'
+/** PUT with discounts and no authorization token answers 403 for this quote. */
+export const ORCAMENTO_SEM_TOKEN_ID = 'orc-sem-token'
+
+const CATEGORIA_LUXO_ID = 'categoria-1'
+
+function make_noite(
+  data: string,
+  discount_percentage: number,
+  net_value: string
+): MockNight {
+  return {
+    data,
+    tarifario_id: 'tarifario-1',
+    tarifario_nome: 'Tarifa Pensão Completa',
+    valor_diaria: net_value,
+    gross_value: '300.00',
+    discount_percentage,
+    net_value,
+  }
+}
+
+function make_orcamento_com_descontos(
+  id: string,
+  overrides: Partial<Orcamento>
+): Orcamento {
+  return {
+    ...orcamento_base,
+    id,
+    token_publico: `tok-${id}`,
+    categoria_quarto_id: CATEGORIA_LUXO_ID,
+    categoria_quarto: { id: CATEGORIA_LUXO_ID, nome: 'Suíte Luxo' },
+    quantidade_criancas: 0,
+    quantidade_pets: 0,
+    cupom_desconto: 'VERAO10',
+    gross_total: '900.00',
+    discount_type: null,
+    discount_value: null,
+    discount_total: '30.00',
+    discount_authorized_by_id: null,
+    valor_total: '870.00',
+    detalhamento_noites: [
+      make_noite('2026-12-01', 0, '300.00'),
+      make_noite('2026-12-02', 10, '270.00'),
+      make_noite('2026-12-03', 0, '300.00'),
+    ],
+    lead: {
+      id: `lead-${id}`,
+      nome: 'Patrícia Gomes',
+      telefone: '11999990000',
+      email: 'patricia@example.com',
+    },
+    ...overrides,
+  }
+}
+
+/** Saved quotes with discounts, reachable only by id (not listed). */
+function criar_orcamentos_com_descontos(): Orcamento[] {
+  return [
+    // 3 x 300,00, 10% on the 2nd night, coupon VERAO10.
+    make_orcamento_com_descontos(ORCAMENTO_DESCONTOS_ID, {}),
+    // General R$ 100,00 distributed over the nights.
+    make_orcamento_com_descontos(ORCAMENTO_DESCONTO_GERAL_ID, {
+      cupom_desconto: null,
+      discount_type: 'valor',
+      discount_value: 100,
+      discount_total: '100.00',
+      discount_authorized_by_id: 'master-1',
+      valor_total: '800.00',
+      detalhamento_noites: [
+        make_noite('2026-12-01', 11.11, '266.67'),
+        make_noite('2026-12-02', 11.11, '266.67'),
+        make_noite('2026-12-03', 11.11, '266.66'),
+      ],
+    }),
+    // 15% on the 2nd night, authorized by a master (above a 10% user limit).
+    make_orcamento_com_descontos(ORCAMENTO_ACIMA_LIMITE_ID, {
+      discount_total: '45.00',
+      discount_authorized_by_id: 'master-1',
+      valor_total: '855.00',
+      detalhamento_noites: [
+        make_noite('2026-12-01', 0, '300.00'),
+        make_noite('2026-12-02', 15, '255.00'),
+        make_noite('2026-12-03', 0, '300.00'),
+      ],
+    }),
+    make_orcamento_com_descontos(ORCAMENTO_SEM_TOKEN_ID, {}),
+  ]
+}
+
+let orcamentos_com_descontos: Orcamento[] = criar_orcamentos_com_descontos()
+
+export function reset_orcamentos_com_descontos() {
+  orcamentos_com_descontos = criar_orcamentos_com_descontos()
+}
+
+function find_orcamento_com_descontos(id: string | readonly string[]) {
+  return orcamentos_com_descontos.find(o => o.id === id)
+}
+
 export const reserva_convertida_fixture: Reserva = {
   id: 'res-42',
   hotel_id: 'hotel-1',
@@ -228,7 +336,47 @@ export const orcamentos_handlers = [
   http.post(`${BASE_URL}/orcamentos`, () =>
     HttpResponse.json(orcamento_pendente_fixture, { status: 201 })
   ),
-  http.put(`${BASE_URL}/orcamentos/:id`, ({ params }) => {
+  http.put(`${BASE_URL}/orcamentos/:id`, async ({ params, request }) => {
+    const com_descontos = find_orcamento_com_descontos(params.id as string)
+    if (com_descontos) {
+      const body = (await request.json()) as DiscountBody &
+        Partial<Pick<Orcamento, 'cupom_desconto' | 'observacoes' | 'status'>>
+      if (has_discount_fields(body)) {
+        const calculated = apply_discount_body(
+          com_descontos.detalhamento_noites as MockNight[],
+          body
+        )
+        if (
+          params.id === ORCAMENTO_SEM_TOKEN_ID &&
+          calculated.effective_percentage > 0 &&
+          !body.discount_authorization_token
+        ) {
+          return HttpResponse.json(
+            { code: 'DISCOUNT_LIMIT_EXCEEDED', message: 'Acima do limite.' },
+            { status: 403 }
+          )
+        }
+        Object.assign(com_descontos, {
+          detalhamento_noites: calculated.nights,
+          gross_total: calculated.gross_total,
+          discount_total: calculated.discount_total,
+          valor_total: calculated.valor_total,
+          discount_type: calculated.discount_type,
+          discount_value: calculated.discount_value,
+          discount_authorized_by_id:
+            calculated.effective_percentage > 0 &&
+            body.discount_authorization_token
+              ? 'master-1'
+              : calculated.effective_percentage > 0
+                ? com_descontos.discount_authorized_by_id
+                : null,
+        })
+      }
+      if (body.cupom_desconto !== undefined) {
+        com_descontos.cupom_desconto = body.cupom_desconto
+      }
+      return HttpResponse.json(com_descontos)
+    }
     const orcamento = orcamentos_fixtures.find(o => o.id === params.id)
     if (!orcamento) {
       return HttpResponse.json(
@@ -274,7 +422,9 @@ export const orcamentos_handlers = [
     return HttpResponse.json(orcamento_publico)
   }),
   http.get(`${BASE_URL}/orcamentos/:id`, ({ params }) => {
-    const orcamento = orcamentos_fixtures.find(o => o.id === params.id)
+    const orcamento =
+      orcamentos_fixtures.find(o => o.id === params.id) ??
+      find_orcamento_com_descontos(params.id as string)
     if (!orcamento) {
       return HttpResponse.json(
         { message: 'Orçamento não encontrado.' },

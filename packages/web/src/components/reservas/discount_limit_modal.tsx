@@ -96,6 +96,8 @@ export function DiscountLimitModal({
           className="space-y-4"
           onSubmit={event => {
             event.preventDefault()
+            // The dialog is portaled: stop the submit from reaching the page form.
+            event.stopPropagation()
             if (canConfirm) mutation.mutate()
           }}
         >
