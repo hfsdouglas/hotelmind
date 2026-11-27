@@ -77,16 +77,14 @@ describe('FiltroPeriodoCheckIn', () => {
   it('ao apagar e tirar o foco do grupo, o campo volta a exibir o período atual', async () => {
     const user = userEvent.setup()
     const { onChange } = renderizar({ check_in_de: '2026-12-01' })
-    const campo = screen.getAllByRole('textbox', {
-      name: /^Check-in( de| até)?$/,
-    })[0]
+    const campo = screen.getByRole('textbox', { name: 'Check-in de' })
 
     await user.clear(campo)
     await user.click(document.body)
 
-    expect(
-      screen.getAllByRole('textbox', { name: /^Check-in( de| até)?$/ })[0]
-    ).toHaveValue('01/12/2026')
+    expect(screen.getByRole('textbox', { name: 'Check-in de' })).toHaveValue(
+      '01/12/2026'
+    )
     expect(onChange).toHaveBeenCalledWith('check_in_de', '')
     expect(onChange).not.toHaveBeenCalledWith(
       'check_in_de',
@@ -97,9 +95,7 @@ describe('FiltroPeriodoCheckIn', () => {
   it('ao apagar e dar Tab, o foco vai ao botão do calendário sem remontar o campo', async () => {
     const user = userEvent.setup()
     renderizar({ check_in_de: '2026-12-01' })
-    const campo = screen.getAllByRole('textbox', {
-      name: /^Check-in( de| até)?$/,
-    })[0]
+    const campo = screen.getByRole('textbox', { name: 'Check-in de' })
     const botao = screen.getAllByRole('button', { name: 'Abrir calendário' })[0]
 
     await user.clear(campo)
@@ -115,9 +111,7 @@ describe('FiltroPeriodoCheckIn', () => {
   it('ao apagar e clicar no botão do calendário, o calendário abre', async () => {
     const user = userEvent.setup()
     renderizar({ check_in_de: '2026-12-01' })
-    const campo = screen.getAllByRole('textbox', {
-      name: /^Check-in( de| até)?$/,
-    })[0]
+    const campo = screen.getByRole('textbox', { name: 'Check-in de' })
 
     await user.clear(campo)
     await user.click(

@@ -33,18 +33,12 @@ function search_atual() {
   )
 }
 
-// O rótulo acessível atual do componente é "Check-in" (sem "de"/"até"); a regex
-// aceita os dois formatos. Os campos ficam sempre na ordem início, fim.
-function campos_periodo() {
-  return screen.getAllByRole('textbox', { name: /^Check-in( de| até)?$/ })
-}
-
 function campo_de() {
-  return campos_periodo()[0]
+  return screen.getByRole('textbox', { name: 'Check-in de' })
 }
 
 function campo_ate() {
-  return campos_periodo()[1]
+  return screen.getByRole('textbox', { name: 'Check-in até' })
 }
 
 async function digitar_data(campo: HTMLElement, ddmmaaaa: string) {

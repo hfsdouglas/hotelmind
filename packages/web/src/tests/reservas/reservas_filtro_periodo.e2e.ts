@@ -65,6 +65,7 @@ test.describe('US2 - escolher outro período', () => {
     page,
   }) => {
     await digitar(campo_de(page), '05122026')
+    await expect(page).toHaveURL(/check_in_de=2026-12-05/)
     await digitar(campo_ate(page), '10122026')
 
     await expect(linha(page, 'RES-0104')).toBeVisible()
@@ -85,7 +86,9 @@ test.describe('US2 - escolher outro período', () => {
 
   test('aplica a data escolhida pelo calendário', async ({ page }) => {
     await page.getByRole('button', { name: 'Abrir calendário' }).first().click()
-    await page.getByRole('gridcell', { name: '20', exact: true }).click()
+    await page
+      .getByRole('button', { name: /^domingo, 20 de dezembro de 2026/ })
+      .click()
 
     await expect(campo_de(page)).toHaveValue('20/12/2026')
     await expect(page).toHaveURL(/check_in_de=2026-12-20/)
@@ -97,6 +100,7 @@ test.describe('US2 - escolher outro período', () => {
     page,
   }) => {
     await digitar(campo_ate(page), '10122026')
+    await expect(page).toHaveURL(/check_in_ate=2026-12-10/)
     await digitar(campo_de(page), '15122026')
 
     await expect(campo_ate(page)).toHaveValue('15/12/2026')
