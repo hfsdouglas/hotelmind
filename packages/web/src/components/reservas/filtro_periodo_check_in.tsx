@@ -34,7 +34,7 @@ export function FiltroPeriodoCheckIn({
           htmlFor="filtro-check-in-de"
           className="absolute -top-4 left-0 text-xs text-muted-foreground"
         >
-          Check-in
+          Check-in de
         </Label>
         <DatePicker
           key={chaves.de}
@@ -50,7 +50,7 @@ export function FiltroPeriodoCheckIn({
           htmlFor="filtro-check-in-ate"
           className="absolute -top-4 left-0 text-xs text-muted-foreground"
         >
-          Check-in
+          Check-in até
         </Label>
         <DatePicker
           key={chaves.ate}
