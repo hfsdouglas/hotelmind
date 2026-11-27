@@ -4,6 +4,21 @@
       "Bash(pnpm exec vitest:*--watch*)",
       "Bash(pnpm test:watch:*)",
       "Bash(git push:*)"
+    ],
+    "allow": [
+      "mcp__codegraph__*"
+    ]
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "codegraph prompt-hook"
+          }
+        ]
+      }
     ]
   }
 }
