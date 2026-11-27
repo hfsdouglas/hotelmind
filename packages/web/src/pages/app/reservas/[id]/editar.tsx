@@ -878,8 +878,8 @@ export function EditarReservaPage() {
               <DollarSign className="h-5 w-5 text-primary" />
               <div>
                 <p className="font-bold text-foreground">
-                  Proposta selecionada: Suíte {quartoSelecionado.identificacao}{' '}
-                  ({quartoSelecionado.categoria_nome}) •{' '}
+                  Suíte {quartoSelecionado.identificacao} (
+                  {quartoSelecionado.categoria_nome}) •{' '}
                   {regimeSelecionado.titulo}
                 </p>
                 <p className="text-xs text-muted-foreground">
