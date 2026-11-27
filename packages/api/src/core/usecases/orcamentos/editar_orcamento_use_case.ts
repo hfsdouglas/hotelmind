@@ -111,11 +111,11 @@ export class EditarOrcamentoUseCase {
     }
 
     const needs_recalc =
-      input.check_in !== undefined ||
-      input.check_out !== undefined ||
-      input.regime_alimentacao_id !== undefined ||
-      input.categoria_quarto_id !== undefined ||
-      input.parceiro_id !== undefined
+      check_in !== existing.check_in ||
+      check_out !== existing.check_out ||
+      regime_id !== existing.regime_alimentacao_id ||
+      categoria_id !== existing.categoria_quarto_id ||
+      final_parceiro_id !== existing.parceiro_id
     const discounts_provided =
       input.general_discount !== undefined ||
       input.daily_discounts !== undefined

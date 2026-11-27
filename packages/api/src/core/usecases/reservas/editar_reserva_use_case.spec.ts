@@ -329,4 +329,74 @@ describe('EditarReservaUseCase - pets, descontos e limite (spec 042)', () => {
     ).rejects.toThrow(ReservaNotFoundError)
     expect(await stored_value()).toBe('750.00')
   })
+  describe('preservação e limpeza de descontos (edição)', () => {
+    it('preserves saved discounts, gross and authorizer when no discounts are sent', async () => {
+      const saved = await edit_with({
+        general_discount: { type: 'valor', value: 75 },
+        cupom_desconto: 'VERAO2026',
+      })
+
+      const updated = await edit_with({ titular_nome: 'Carlos Souza' })
+
+      expect(updated.titular_nome).toBe('Carlos Souza')
+      expect(updated.discount_type).toBe('valor')
+      expect(Number(updated.discount_value)).toBe(75)
+      expect(updated.discount_total).toBe(saved.discount_total)
+      expect(updated.valor_total).toBe('675.00')
+      expect(updated.detalhamento_diarias).toEqual(saved.detalhamento_diarias)
+    })
+
+    it('clears every discount when daily_discounts is [] and general_discount is null', async () => {
+      await edit_with({
+        general_discount: { type: 'percentual', value: 10 },
+      })
+
+      const updated = await edit_with({
+        daily_discounts: [],
+        general_discount: null,
+      })
+
+      expect(updated.discount_total).toBe('0.00')
+      expect(updated.discount_type).toBeNull()
+      expect(updated.discount_value).toBeNull()
+      expect(updated.valor_total).toBe('750.00')
+      expect(updated.discount_authorized_by_id).toBeNull()
+    })
+
+    it('returns OK for a saved discount above the user limit without a token when it is not changed', async () => {
+      const { token } = authorization.issue({
+        hotel_id: HOTEL,
+        requester_id: common_id,
+        master_id,
+      })
+      const saved = await edit_with(
+        {
+          general_discount: { type: 'percentual', value: 25 },
+          discount_authorization_token: token,
+        },
+        { user_id: common_id }
+      )
+      expect(saved.discount_authorized_by_id).toBe(master_id)
+
+      const updated = await edit_with(
+        { titular_nome: 'Carlos Souza' },
+        { user_id: common_id }
+      )
+
+      expect(updated.valor_total).toBe('562.50')
+      expect(updated.discount_authorized_by_id).toBe(master_id)
+    })
+
+    it('does not clear the discounts of hotel A when hotel B sends [] / null (tenant isolation)', async () => {
+      await edit_with({ general_discount: { type: 'valor', value: 75 } })
+
+      await expect(
+        edit_with(
+          { daily_discounts: [], general_discount: null },
+          { hotel_id: OTHER_HOTEL }
+        )
+      ).rejects.toThrow(ReservaNotFoundError)
+      expect(await stored_value()).toBe('675.00')
+    })
+  })
 })

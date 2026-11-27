@@ -237,7 +237,7 @@ export const reserva_response_schema = z.object({
   quantidade_criancas: z.number(),
   valor_total: z.string(),
   ...discount_totals_response_fields,
-  coupon_code: z.string().nullable(),
+  cupom_desconto: z.string().nullable(),
   detalhamento_diarias: z.array(daily_rate_response_schema),
   status: z.enum([
     'a_confirmar',

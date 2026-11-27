@@ -21,7 +21,7 @@ export function reserva_to_response(r: Reserva) {
     discount_type: r.discount_type,
     discount_value: r.discount_value,
     discount_total: r.discount_total,
-    coupon_code: r.coupon_code,
+    cupom_desconto: r.coupon_code,
     discount_authorized_by_id: r.discount_authorized_by_id,
     detalhamento_diarias: r.detalhamento_diarias.map(n => ({
       ...n,

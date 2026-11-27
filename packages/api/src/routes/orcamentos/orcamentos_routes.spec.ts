@@ -1048,6 +1048,87 @@ describe('Orcamentos Routes - descontos e limite (spec 042)', () => {
       expect(res.statusCode).toBe(400)
     })
 
+    it('keeps the saved discounts when the PUT resends the same pricing data and no discounts', async () => {
+      const id = (
+        await post_quote({
+          daily_discounts: [{ data: '2026-12-06', discount_percentage: 10 }],
+        })
+      ).json().id as string
+
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/orcamentos/${id}`,
+        cookies: { token: token_de(common_id) },
+        payload: {
+          regime_alimentacao_id: regime_id,
+          categoria_quarto_id: categoria_id,
+          check_in: '2026-12-05',
+          check_out: '2026-12-08',
+          quantidade_adultos: 3,
+        },
+      })
+
+      expect(res.statusCode).toBe(200)
+      expect(res.json().discount_total).toBe('20.00')
+      expect(res.json().valor_total).toBe('580.00')
+      expect(
+        Number(res.json().detalhamento_noites[1].discount_percentage)
+      ).toBe(10)
+    })
+
+    it('clears every discount with daily_discounts [] and general_discount null', async () => {
+      const id = (
+        await post_quote({
+          general_discount: { type: 'percentual', value: 10 },
+        })
+      ).json().id as string
+
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/orcamentos/${id}`,
+        cookies: { token: token_de(master_id) },
+        payload: { daily_discounts: [], general_discount: null },
+      })
+
+      expect(res.statusCode).toBe(200)
+      expect(res.json().discount_total).toBe('0.00')
+      expect(res.json().discount_type).toBeNull()
+      expect(res.json().valor_total).toBe('600.00')
+    })
+
+    it('returns 400 for a general_discount of an invalid type on edit', async () => {
+      const id = await create_quote_base()
+
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/orcamentos/${id}`,
+        cookies: { token: token_de(master_id) },
+        payload: { general_discount: { type: 'cupom', value: 10 } },
+      })
+
+      expect(res.statusCode).toBe(400)
+    })
+
+    it('does not let hotel B clear the discounts of a quote of hotel A (tenant isolation)', async () => {
+      const id = (
+        await post_quote({
+          general_discount: { type: 'percentual', value: 10 },
+        })
+      ).json().id as string
+
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/orcamentos/${id}`,
+        cookies: { token: token_de(master_id, OTHER_HOTEL) },
+        payload: { daily_discounts: [], general_discount: null },
+      })
+
+      expect(res.statusCode).toBe(404)
+      expect(
+        (await orcamentos_repo.find_by_id(id, HOTEL_ID))?.valor_total
+      ).toBe('540.00')
+    })
+
     it('returns 404 when hotel B tries to discount a quote of hotel A (tenant isolation)', async () => {
       const id = await create_quote_base()
 
