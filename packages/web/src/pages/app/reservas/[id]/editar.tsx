@@ -228,6 +228,7 @@ export function EditarReservaPage() {
         regimeId,
         totalPessoas,
         parceiroId,
+        reserva?.id,
       ],
       queryFn: () =>
         reservasService.disponibilidade({
@@ -236,6 +237,7 @@ export function EditarReservaPage() {
           regime_alimentacao_id: regimeId,
           pessoas: totalPessoas,
           parceiro_id: parceiroId || null,
+          ignorar_reserva_id: reserva?.id,
         }),
       enabled: podeConsultar,
     })
@@ -254,7 +256,11 @@ export function EditarReservaPage() {
           valor_total: reserva.valor_total,
         },
         ...disponiveis,
-      ]
+      ].sort((a, b) =>
+        a.identificacao.localeCompare(b.identificacao, undefined, {
+          numeric: true,
+        })
+      )
     }
     return disponiveis
   }, [disponiveis, reserva])
@@ -722,7 +728,7 @@ export function EditarReservaPage() {
             <div className="flex items-center gap-2">
               <BedDouble className="h-5 w-5 text-primary" />
               <h2 className="text-lg font-semibold text-foreground">
-                Acomodação (Suítes Disponíveis pelo Tarifário)
+                Acomodação
               </h2>
             </div>
             {carregandoDisponibilidade && (
