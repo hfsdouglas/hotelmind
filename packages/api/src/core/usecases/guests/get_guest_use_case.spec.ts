@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { GuestNotFoundError } from '@/core/errors/guest_errors'
+import { InMemoryGuestAddressRepository } from '@/core/repositories/guest_addresses/in-memory/in_memory_guest_address_repository'
 import { InMemoryGuestRepository } from '@/core/repositories/guests/in-memory/in_memory_guest_repository'
 import { GetGuestUseCase } from './get_guest_use_case'
 
@@ -19,17 +20,21 @@ const address = {
 
 describe('GetGuestUseCase', () => {
   let repo: InMemoryGuestRepository
+  let addresses: InMemoryGuestAddressRepository
   let sut: GetGuestUseCase
 
   beforeEach(() => {
     repo = new InMemoryGuestRepository()
-    sut = new GetGuestUseCase(repo)
+    addresses = new InMemoryGuestAddressRepository()
+    sut = new GetGuestUseCase(repo, addresses)
   })
 
   it('returns the guest of the hotel with its address', async () => {
-    const created = await repo.create(HOTEL_A, {
-      nome_completo: 'Maria Silva',
-      endereco: address,
+    const created = await repo.create(HOTEL_A, { nome_completo: 'Maria Silva' })
+    await addresses.create(HOTEL_A, created.id, {
+      ...address,
+      estrangeiro: false,
+      cmun: null,
     })
 
     const guest = await sut.execute(HOTEL_A, created.id)

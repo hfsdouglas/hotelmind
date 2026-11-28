@@ -1,42 +1,20 @@
-import type {
-  Guest,
-  GuestAddress,
-  GuestAddressInput,
-  GuestInput,
-  TipoDocumento,
-} from '@hotelmind/contracts'
-import type { HospedeEndereco, Prisma } from '@prisma/client'
+import type { TipoDocumento } from '@hotelmind/contracts'
+import type { Hospede, Prisma } from '@prisma/client'
 import { GuestDocumentConflictError } from '@/core/errors/guest_errors'
 import type {
   GuestPaginationInput,
+  GuestRecord,
+  GuestRecordInput,
   IGuestRepository,
 } from '@/core/repositories/guests/guest.repository'
 import type { PaginatedResult } from '@/core/repositories/pagination'
 import type { DB } from '@/lib/prisma'
 
-type GuestRow = Prisma.HospedeGetPayload<{ include: { endereco: true } }>
-
 function to_date_only(value: Date | null): string | null {
   return value ? value.toISOString().slice(0, 10) : null
 }
 
-function map_address(row: HospedeEndereco | null): GuestAddress | null {
-  if (!row) return null
-  return {
-    logradouro: row.logradouro,
-    numero_endereco: row.numero_endereco,
-    complemento: row.complemento,
-    bairro: row.bairro,
-    cidade: row.cidade,
-    estado: row.estado,
-    cep: row.cep,
-    pais_residencia: row.pais_residencia,
-    estrangeiro: row.estrangeiro,
-    cmun: row.cmun,
-  }
-}
-
-function map_guest_row(row: GuestRow): Guest {
+function map_guest_row(row: Hospede): GuestRecord {
   return {
     id: row.id,
     nome_completo: row.nome_completo,
@@ -48,13 +26,12 @@ function map_guest_row(row: GuestRow): Guest {
     profissao: row.profissao,
     telefone: row.telefone,
     email: row.email,
-    endereco: map_address(row.endereco),
     created_at: row.created_at.toISOString(),
     updated_at: row.updated_at.toISOString(),
   }
 }
 
-function to_scalar_data(data: GuestInput) {
+function to_scalar_data(data: GuestRecordInput) {
   return {
     nome_completo: data.nome_completo,
     tipo_documento: data.tipo_documento ?? null,
@@ -67,21 +44,6 @@ function to_scalar_data(data: GuestInput) {
     profissao: data.profissao ?? null,
     telefone: data.telefone ?? null,
     email: data.email ?? null,
-  }
-}
-
-function to_address_data(address: GuestAddressInput) {
-  return {
-    logradouro: address.logradouro ?? null,
-    numero_endereco: address.numero_endereco ?? null,
-    complemento: address.complemento ?? null,
-    bairro: address.bairro ?? null,
-    cidade: address.cidade ?? null,
-    estado: address.estado ?? null,
-    cep: address.cep ?? null,
-    pais_residencia: address.pais_residencia ?? null,
-    estrangeiro: address.estrangeiro ?? false,
-    cmun: address.cmun ?? null,
   }
 }
 
@@ -100,7 +62,7 @@ export class PostgresGuestRepository implements IGuestRepository {
   async list(
     hotel_id: string,
     pagination: GuestPaginationInput
-  ): Promise<PaginatedResult<Guest>> {
+  ): Promise<PaginatedResult<GuestRecord>> {
     const {
       pagina,
       limite,
@@ -123,7 +85,6 @@ export class PostgresGuestRepository implements IGuestRepository {
     const [rows, total] = await Promise.all([
       this.db.hospede.findMany({
         where,
-        include: { endereco: true },
         orderBy: [{ [ordenar_por]: direcao }, { id: 'asc' }],
         skip: (pagina - 1) * limite,
         take: limite,
@@ -142,10 +103,9 @@ export class PostgresGuestRepository implements IGuestRepository {
     }
   }
 
-  async find_by_id(hotel_id: string, id: string): Promise<Guest | null> {
+  async find_by_id(hotel_id: string, id: string): Promise<GuestRecord | null> {
     const row = await this.db.hospede.findFirst({
       where: { id, hotel_id },
-      include: { endereco: true },
     })
     return row ? map_guest_row(row) : null
   }
@@ -154,25 +114,20 @@ export class PostgresGuestRepository implements IGuestRepository {
     hotel_id: string,
     tipo_documento: TipoDocumento,
     numero_documento: string
-  ): Promise<Guest | null> {
+  ): Promise<GuestRecord | null> {
     const row = await this.db.hospede.findFirst({
       where: { hotel_id, tipo_documento, numero_documento },
-      include: { endereco: true },
     })
     return row ? map_guest_row(row) : null
   }
 
-  async create(hotel_id: string, data: GuestInput): Promise<Guest> {
+  async create(hotel_id: string, data: GuestRecordInput): Promise<GuestRecord> {
     try {
       const row = await this.db.hospede.create({
         data: {
           hotel_id,
           ...to_scalar_data(data),
-          ...(data.endereco
-            ? { endereco: { create: to_address_data(data.endereco) } }
-            : {}),
         },
-        include: { endereco: true },
       })
       return map_guest_row(row)
     } catch (err) {
@@ -184,8 +139,8 @@ export class PostgresGuestRepository implements IGuestRepository {
   async update(
     hotel_id: string,
     id: string,
-    data: GuestInput
-  ): Promise<Guest | null> {
+    data: GuestRecordInput
+  ): Promise<GuestRecord | null> {
     try {
       return await this.db.$transaction(async tx => {
         const { count } = await tx.hospede.updateMany({
@@ -194,22 +149,8 @@ export class PostgresGuestRepository implements IGuestRepository {
         })
         if (count === 0) return null
 
-        if (data.endereco) {
-          const address = to_address_data(data.endereco)
-          await tx.hospedeEndereco.upsert({
-            where: { hospede_id: id },
-            create: { hospede_id: id, ...address },
-            update: address,
-          })
-        } else {
-          await tx.hospedeEndereco.deleteMany({
-            where: { hospede_id: id, hospede: { hotel_id } },
-          })
-        }
-
         const row = await tx.hospede.findFirst({
           where: { id, hotel_id },
-          include: { endereco: true },
         })
         return row ? map_guest_row(row) : null
       })

@@ -3,6 +3,8 @@ import {
   ReservaTransicaoInvalidaError,
   ReservaValidationError,
 } from '@/core/errors/reserva_errors'
+import { InMemoryGuestAddressRepository } from '@/core/repositories/guest_addresses/in-memory/in_memory_guest_address_repository'
+import { InMemoryGuestRepository } from '@/core/repositories/guests/in-memory/in_memory_guest_repository'
 import { InMemoryQuartoRepository } from '@/core/repositories/quartos/in-memory/in_memory_quarto_repository'
 import { InMemoryRegimeAlimentacaoRepository } from '@/core/repositories/regimes_alimentacao/in-memory/in_memory_regime_alimentacao_repository'
 import {
@@ -10,6 +12,7 @@ import {
   InMemoryReservaRepository,
 } from '@/core/repositories/reservas/in-memory/in_memory_reserva_repository'
 import { InMemoryTarifarioRepository } from '@/core/repositories/tarifarios/in-memory/in_memory_tarifario_repository'
+import { FichaGuestAddressService } from '@/core/services/ficha_guest_address_service'
 import { AlterarStatusReservaUseCase } from './alterar_status_reserva_use_case'
 import { ConsultarDisponibilidadeUseCase } from './consultar_disponibilidade_use_case'
 import { EditarReservaUseCase } from './editar_reserva_use_case'
@@ -31,7 +34,8 @@ describe('Gerenciar Hospedes, Status e Edição da Reserva', () => {
   let regime_id: string
 
   beforeEach(async () => {
-    hospedes_repo = new InMemoryReservaHospedeRepository()
+    const guest_addresses = new InMemoryGuestAddressRepository()
+    hospedes_repo = new InMemoryReservaHospedeRepository(guest_addresses)
     reservas_repo = new InMemoryReservaRepository(hospedes_repo)
     quartos_repo = new InMemoryQuartoRepository()
     regimes_repo = new InMemoryRegimeAlimentacaoRepository()
@@ -45,7 +49,11 @@ describe('Gerenciar Hospedes, Status e Edição da Reserva', () => {
 
     salvar_ficha_use_case = new SalvarFichaHospedeUseCase(
       reservas_repo,
-      hospedes_repo
+      hospedes_repo,
+      new FichaGuestAddressService(
+        new InMemoryGuestRepository(),
+        guest_addresses
+      )
     )
     alterar_status_use_case = new AlterarStatusReservaUseCase(reservas_repo)
     editar_reserva_use_case = new EditarReservaUseCase(

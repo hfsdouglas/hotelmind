@@ -10,20 +10,30 @@ export interface GuestPaginationInput extends PaginationInput {
   ordenar_por?: GuestSortField
 }
 
+/** A guest without its address (the address lives in IGuestAddressRepository). */
+export type GuestRecord = Omit<Guest, 'endereco'>
+
+/** Guest scalar data; any `endereco` key is ignored. */
+export type GuestRecordInput = Omit<GuestInput, 'endereco'>
+
 export interface IGuestRepository {
   list(
     hotel_id: string,
     pagination: GuestPaginationInput
-  ): Promise<PaginatedResult<Guest>>
-  find_by_id(hotel_id: string, id: string): Promise<Guest | null>
+  ): Promise<PaginatedResult<GuestRecord>>
+  find_by_id(hotel_id: string, id: string): Promise<GuestRecord | null>
   find_by_document(
     hotel_id: string,
     tipo_documento: TipoDocumento,
     numero_documento: string
-  ): Promise<Guest | null>
-  create(hotel_id: string, data: GuestInput): Promise<Guest>
-  /** Full replace; `endereco` null/omitted removes the address. Null when not found in the hotel. */
-  update(hotel_id: string, id: string, data: GuestInput): Promise<Guest | null>
+  ): Promise<GuestRecord | null>
+  create(hotel_id: string, data: GuestRecordInput): Promise<GuestRecord>
+  /** Full replace of the scalar fields. Null when not found in the hotel. */
+  update(
+    hotel_id: string,
+    id: string,
+    data: GuestRecordInput
+  ): Promise<GuestRecord | null>
   delete(hotel_id: string, id: string): Promise<void>
   count_reservation_links(hotel_id: string, id: string): Promise<number>
 }

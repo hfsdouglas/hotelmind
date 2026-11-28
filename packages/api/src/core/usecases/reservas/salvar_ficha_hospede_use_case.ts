@@ -1,5 +1,4 @@
 import type { FichaStatus, SaveFichaPayload } from '@hotelmind/contracts'
-import { merge_address_cep } from '@/core/entities/address_cep'
 import type { ReservaHospede } from '@/core/entities/reserva_hospede'
 import {
   ReservaNotFoundError,
@@ -9,6 +8,10 @@ import type {
   IReservaHospedeRepository,
   IReservaRepository,
 } from '@/core/repositories/reservas/reserva_repository'
+import {
+  type FichaGuestAddressService,
+  omit_ficha_address,
+} from '@/core/services/ficha_guest_address_service'
 import { FnrhValidationService } from '@/core/services/fnrh_validation_service'
 
 export interface SalvarFichaHospedeInput {
@@ -22,6 +25,7 @@ export class SalvarFichaHospedeUseCase {
   constructor(
     private readonly reservas_repo: IReservaRepository,
     private readonly hospedes_repo: IReservaHospedeRepository,
+    private readonly address_service: FichaGuestAddressService,
     private readonly validation_service: FnrhValidationService = new FnrhValidationService()
   ) {}
 
@@ -39,7 +43,14 @@ export class SalvarFichaHospedeUseCase {
       )
     }
 
-    const address = await this.normalize_address(reserva_id, posicao, dados)
+    const current = await this.hospedes_repo.find_by_reserva_and_posicao(
+      reserva_id,
+      posicao
+    )
+    if (!current) {
+      throw new ReservaValidationError('Hóspede não encontrado.')
+    }
+    const address = this.address_service.merge(current, dados)
 
     let status_ficha: FichaStatus = 'rascunho'
     if (dados.concluir) {
@@ -47,9 +58,13 @@ export class SalvarFichaHospedeUseCase {
       status_ficha = 'preenchida'
     }
 
+    const hospede_id = address
+      ? await this.address_service.save(hotel_id, current, dados, address)
+      : undefined
+
     const updated = await this.hospedes_repo.update_ficha(reserva_id, posicao, {
-      ...dados,
-      ...address,
+      ...omit_ficha_address(dados),
+      hospede_id,
       ficha_status: status_ficha,
       preenchido_por: 'hotel',
       preenchido_em: new Date(),
@@ -60,46 +75,5 @@ export class SalvarFichaHospedeUseCase {
     }
 
     return updated
-  }
-
-  /** Validates CEP, flag and cmun before anything is written. */
-  private async normalize_address(
-    reserva_id: string,
-    posicao: number,
-    dados: SaveFichaPayload
-  ) {
-    const patch = {
-      cep: dados.cep,
-      estrangeiro: dados.endereco_estrangeiro,
-      cmun: dados.cmun,
-    }
-    if (
-      patch.cep === undefined &&
-      patch.estrangeiro === undefined &&
-      patch.cmun === undefined
-    ) {
-      return {}
-    }
-    const current = await this.hospedes_repo.find_by_reserva_and_posicao(
-      reserva_id,
-      posicao
-    )
-    const address = merge_address_cep(
-      patch,
-      current
-        ? {
-            cep: current.cep,
-            estrangeiro: current.endereco_estrangeiro,
-            cmun: current.cmun,
-          }
-        : null
-    )
-    return address
-      ? {
-          cep: address.cep,
-          endereco_estrangeiro: address.estrangeiro,
-          cmun: address.cmun,
-        }
-      : {}
   }
 }

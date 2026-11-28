@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { InMemoryGuestAddressRepository } from '@/core/repositories/guest_addresses/in-memory/in_memory_guest_address_repository'
 import { InMemoryGuestRepository } from '@/core/repositories/guests/in-memory/in_memory_guest_repository'
 import { ListGuestsUseCase } from './list_guests_use_case'
 
@@ -7,11 +8,13 @@ const HOTEL_B = 'hotel-b'
 
 describe('ListGuestsUseCase', () => {
   let repo: InMemoryGuestRepository
+  let addresses: InMemoryGuestAddressRepository
   let sut: ListGuestsUseCase
 
   beforeEach(async () => {
     repo = new InMemoryGuestRepository()
-    sut = new ListGuestsUseCase(repo)
+    addresses = new InMemoryGuestAddressRepository()
+    sut = new ListGuestsUseCase(repo, addresses)
 
     await repo.create(HOTEL_A, {
       nome_completo: 'Maria Silva',
@@ -54,6 +57,33 @@ describe('ListGuestsUseCase', () => {
 
     expect(result.data).toEqual([])
     expect(result.meta.total).toBe(0)
+  })
+
+  it('attaches each guest address and null for guests without one', async () => {
+    const { data: before } = await sut.execute(HOTEL_A, {
+      pagina: 1,
+      limite: 50,
+    })
+    const maria = before.find(g => g.nome_completo === 'Maria Silva')
+    await addresses.create(HOTEL_A, maria?.id ?? '', {
+      logradouro: 'Rua das Flores',
+      numero_endereco: '10',
+      complemento: null,
+      bairro: 'Centro',
+      cidade: 'São Paulo',
+      estado: 'SP',
+      cep: '01001000',
+      pais_residencia: 'Brasil',
+      estrangeiro: false,
+      cmun: '3550308',
+    })
+
+    const { data } = await sut.execute(HOTEL_A, { pagina: 1, limite: 50 })
+
+    expect(
+      data.find(g => g.nome_completo === 'Maria Silva')?.endereco
+    ).toMatchObject({ cidade: 'São Paulo', cmun: '3550308' })
+    expect(data.find(g => g.nome_completo === 'Ana Souza')?.endereco).toBeNull()
   })
 
   it('returns an empty page for a hotel without guests', async () => {

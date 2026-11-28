@@ -117,7 +117,23 @@ export interface CreateReservaHospedeData {
   email?: string | null
 }
 
-export interface UpdateFichaHospedeData extends Partial<FichaFnrh> {
+/** FNRH address keys: stored in the linked guest's address, not in the ficha. */
+export type FichaAddressField =
+  | 'logradouro'
+  | 'numero_endereco'
+  | 'complemento'
+  | 'bairro'
+  | 'cidade'
+  | 'estado'
+  | 'cep'
+  | 'endereco_estrangeiro'
+  | 'cmun'
+  | 'pais_residencia'
+
+export interface UpdateFichaHospedeData
+  extends Partial<Omit<FichaFnrh, FichaAddressField>> {
+  /** Links the ficha to a guest of the same hotel (never unlinks). */
+  hospede_id?: string
   ficha_status?: FichaStatus
   preenchido_por?: FichaPreenchidaPor | null
   preenchido_em?: Date | string | null

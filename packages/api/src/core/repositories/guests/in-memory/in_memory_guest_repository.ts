@@ -1,20 +1,19 @@
-import type { Guest, GuestInput, TipoDocumento } from '@hotelmind/contracts'
+import type { TipoDocumento } from '@hotelmind/contracts'
 import type {
   GuestPaginationInput,
+  GuestRecord,
+  GuestRecordInput,
   IGuestRepository,
 } from '@/core/repositories/guests/guest.repository'
 import type { PaginatedResult } from '@/core/repositories/pagination'
 
-type StoredGuest = Guest & { hotel_id: string }
+type StoredGuest = GuestRecord & { hotel_id: string }
 
-function to_guest({ hotel_id: _hotel_id, ...guest }: StoredGuest): Guest {
-  return {
-    ...guest,
-    endereco: guest.endereco ? { ...guest.endereco } : null,
-  }
+function to_guest({ hotel_id: _hotel_id, ...guest }: StoredGuest): GuestRecord {
+  return { ...guest }
 }
 
-function from_input(data: GuestInput) {
+function from_input(data: GuestRecordInput) {
   return {
     nome_completo: data.nome_completo,
     tipo_documento: data.tipo_documento ?? null,
@@ -25,13 +24,6 @@ function from_input(data: GuestInput) {
     profissao: data.profissao ?? null,
     telefone: data.telefone ?? null,
     email: data.email ?? null,
-    endereco: data.endereco
-      ? {
-          ...data.endereco,
-          estrangeiro: data.endereco.estrangeiro ?? false,
-          cmun: data.endereco.cmun ?? null,
-        }
-      : null,
   }
 }
 
@@ -54,7 +46,7 @@ export class InMemoryGuestRepository implements IGuestRepository {
   async list(
     hotel_id: string,
     pagination: GuestPaginationInput
-  ): Promise<PaginatedResult<Guest>> {
+  ): Promise<PaginatedResult<GuestRecord>> {
     const {
       pagina,
       limite,
@@ -93,7 +85,7 @@ export class InMemoryGuestRepository implements IGuestRepository {
     }
   }
 
-  async find_by_id(hotel_id: string, id: string): Promise<Guest | null> {
+  async find_by_id(hotel_id: string, id: string): Promise<GuestRecord | null> {
     const guest = this.guests.find(g => g.id === id && g.hotel_id === hotel_id)
     return guest ? to_guest(guest) : null
   }
@@ -102,7 +94,7 @@ export class InMemoryGuestRepository implements IGuestRepository {
     hotel_id: string,
     tipo_documento: TipoDocumento,
     numero_documento: string
-  ): Promise<Guest | null> {
+  ): Promise<GuestRecord | null> {
     const guest = this.guests.find(
       g =>
         g.hotel_id === hotel_id &&
@@ -112,7 +104,7 @@ export class InMemoryGuestRepository implements IGuestRepository {
     return guest ? to_guest(guest) : null
   }
 
-  async create(hotel_id: string, data: GuestInput): Promise<Guest> {
+  async create(hotel_id: string, data: GuestRecordInput): Promise<GuestRecord> {
     const now = new Date().toISOString()
     const guest: StoredGuest = {
       id: crypto.randomUUID(),
@@ -128,8 +120,8 @@ export class InMemoryGuestRepository implements IGuestRepository {
   async update(
     hotel_id: string,
     id: string,
-    data: GuestInput
-  ): Promise<Guest | null> {
+    data: GuestRecordInput
+  ): Promise<GuestRecord | null> {
     const index = this.guests.findIndex(
       g => g.id === id && g.hotel_id === hotel_id
     )

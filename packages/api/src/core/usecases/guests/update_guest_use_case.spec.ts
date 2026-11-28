@@ -4,6 +4,7 @@ import {
   GuestNotFoundError,
   GuestValidationError,
 } from '@/core/errors/guest_errors'
+import { InMemoryGuestAddressRepository } from '@/core/repositories/guest_addresses/in-memory/in_memory_guest_address_repository'
 import { InMemoryGuestRepository } from '@/core/repositories/guests/in-memory/in_memory_guest_repository'
 import { UpdateGuestUseCase } from './update_guest_use_case'
 
@@ -24,11 +25,13 @@ const address = {
 
 describe('UpdateGuestUseCase', () => {
   let repo: InMemoryGuestRepository
+  let addresses: InMemoryGuestAddressRepository
   let sut: UpdateGuestUseCase
 
   beforeEach(() => {
     repo = new InMemoryGuestRepository()
-    sut = new UpdateGuestUseCase(repo)
+    addresses = new InMemoryGuestAddressRepository()
+    sut = new UpdateGuestUseCase(repo, addresses)
   })
 
   it('replaces the guest data', async () => {
@@ -137,9 +140,11 @@ describe('UpdateGuestUseCase', () => {
   })
 
   it('updates the existing address', async () => {
-    const created = await repo.create(HOTEL_A, {
-      nome_completo: 'Maria Silva',
-      endereco: address,
+    const created = await repo.create(HOTEL_A, { nome_completo: 'Maria Silva' })
+    await addresses.create(HOTEL_A, created.id, {
+      ...address,
+      estrangeiro: false,
+      cmun: null,
     })
 
     const updated = await sut.execute(HOTEL_A, created.id, {
@@ -148,14 +153,17 @@ describe('UpdateGuestUseCase', () => {
     })
 
     expect(updated.endereco?.cidade).toBe('Campinas')
-    const stored = await repo.find_by_id(HOTEL_A, created.id)
-    expect(stored?.endereco?.cidade).toBe('Campinas')
+    expect(addresses.items).toHaveLength(1)
+    const stored = await addresses.find_by_guest_id(HOTEL_A, created.id)
+    expect(stored?.cidade).toBe('Campinas')
   })
 
   it('removes the address when endereco is null', async () => {
-    const created = await repo.create(HOTEL_A, {
-      nome_completo: 'Maria Silva',
-      endereco: address,
+    const created = await repo.create(HOTEL_A, { nome_completo: 'Maria Silva' })
+    await addresses.create(HOTEL_A, created.id, {
+      ...address,
+      estrangeiro: false,
+      cmun: null,
     })
 
     const updated = await sut.execute(HOTEL_A, created.id, {
@@ -164,7 +172,6 @@ describe('UpdateGuestUseCase', () => {
     })
 
     expect(updated.endereco).toBeNull()
-    const stored = await repo.find_by_id(HOTEL_A, created.id)
-    expect(stored?.endereco).toBeNull()
+    expect(await addresses.find_by_guest_id(HOTEL_A, created.id)).toBeNull()
   })
 })

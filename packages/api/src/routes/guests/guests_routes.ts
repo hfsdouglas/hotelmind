@@ -6,6 +6,7 @@ import {
   GuestNotFoundError,
   GuestValidationError,
 } from '@/core/errors/guest_errors'
+import { PostgresGuestAddressRepository } from '@/core/repositories/guest_addresses/implementation/postgres_guest_address_repository'
 import { PostgresGuestRepository } from '@/core/repositories/guests/implementation/postgres_guest_repository'
 import { CreateGuestUseCase } from '@/core/usecases/guests/create_guest_use_case'
 import { DeleteGuestUseCase } from '@/core/usecases/guests/delete_guest_use_case'
@@ -47,11 +48,12 @@ function guest_error_status(err: unknown): 400 | 404 | 409 | null {
 
 export async function guests_routes(app: FastifyTypedInstance) {
   const repository = new PostgresGuestRepository(db)
-  const list_use_case = new ListGuestsUseCase(repository)
-  const get_use_case = new GetGuestUseCase(repository)
-  const create_use_case = new CreateGuestUseCase(repository)
-  const update_use_case = new UpdateGuestUseCase(repository)
-  const delete_use_case = new DeleteGuestUseCase(repository)
+  const address_repository = new PostgresGuestAddressRepository(db)
+  const list_use_case = new ListGuestsUseCase(repository, address_repository)
+  const get_use_case = new GetGuestUseCase(repository, address_repository)
+  const create_use_case = new CreateGuestUseCase(repository, address_repository)
+  const update_use_case = new UpdateGuestUseCase(repository, address_repository)
+  const delete_use_case = new DeleteGuestUseCase(repository, address_repository)
 
   app.get(
     '/guests',

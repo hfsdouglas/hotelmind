@@ -6,12 +6,11 @@ import {
   CepServiceUnavailableError,
 } from '@/core/errors/cep_errors'
 import { FnrhLinkInvalidoError } from '@/core/errors/reserva_errors'
-import { InMemoryCepAddressRepository } from '@/core/repositories/ceps/in-memory/in_memory_cep_address_repository'
+import { InMemoryCepLookupRepository } from '@/core/repositories/guest_addresses/in-memory/in_memory_cep_lookup_repository'
 import {
   InMemoryReservaHospedeRepository,
   InMemoryReservaRepository,
 } from '@/core/repositories/reservas/in-memory/in_memory_reserva_repository'
-import { FakeCepProvider } from '@/core/services/in-memory/fake_cep_provider'
 import { LookupFnrhCepUseCase } from './lookup_fnrh_cep_use_case'
 
 const TOKEN = 'token-fnrh-cep-1234567890abcdef'
@@ -26,8 +25,7 @@ const PAULISTA = {
 
 describe('LookupFnrhCepUseCase', () => {
   let reservas_repo: InMemoryReservaRepository
-  let cep_repo: InMemoryCepAddressRepository
-  let provider: FakeCepProvider
+  let cep_repo: InMemoryCepLookupRepository
   let use_case: LookupFnrhCepUseCase
 
   async function seed_reserva(
@@ -63,53 +61,25 @@ describe('LookupFnrhCepUseCase', () => {
 
     const hospedes_repo = new InMemoryReservaHospedeRepository()
     reservas_repo = new InMemoryReservaRepository(hospedes_repo)
-    cep_repo = new InMemoryCepAddressRepository()
-    provider = new FakeCepProvider()
-    use_case = new LookupFnrhCepUseCase(reservas_repo, cep_repo, provider)
+    cep_repo = new InMemoryCepLookupRepository()
+    use_case = new LookupFnrhCepUseCase(reservas_repo, cep_repo)
   })
 
   afterEach(() => {
     vi.useRealTimers()
   })
 
-  it('returns the provider address for a valid token (CA04)', async () => {
+  it.each([
+    ['brasil_api'],
+    ['system'],
+  ] as const)('returns the address found with source "%s" for a valid token (CA04, CA05)', async source => {
     await seed_reserva()
-    cep_repo.items.push({
-      id: 'salvo',
-      hotel_id: 'hotel-a',
-      estrangeiro: false,
-      updated_at: new Date('2026-11-01T00:00:00.000Z'),
-      ...PAULISTA,
-      logradouro: 'Av. Paulista (salvo)',
-    })
-    provider.set_result(PAULISTA)
+    cep_repo.set_result({ ...PAULISTA, source })
 
     const result = await use_case.execute({ token: TOKEN, cep: '01310-930' })
 
-    expect(result).toStrictEqual({ ...PAULISTA, source: 'brasil_api' })
-    expect(provider.calls).toEqual(['01310930'])
-    expect(cep_repo.calls).toHaveLength(0)
-  })
-
-  it('falls back to saved addresses of any hotel when unavailable, returning only the 6 address keys plus source (CA05, CA06)', async () => {
-    await seed_reserva({ hotel_id: 'hotel-a' })
-    provider.set_unavailable()
-    cep_repo.items.push({
-      id: 'endereco-b',
-      tabela: 'parceiros_enderecos',
-      hotel_id: 'hotel-b',
-      parceiro_id: 'parceiro-b',
-      razao_social: 'Agência Hotel B Ltda',
-      numero: '1000',
-      complemento: 'Sala 12',
-      estrangeiro: false,
-      updated_at: new Date('2026-11-01T00:00:00.000Z'),
-      ...PAULISTA,
-    })
-
-    const result = await use_case.execute({ token: TOKEN, cep: '01310930' })
-
-    expect(result).toStrictEqual({ ...PAULISTA, source: 'system' })
+    expect(result).toStrictEqual({ ...PAULISTA, source })
+    expect(cep_repo.calls).toEqual(['01310930'])
   })
 
   it.each([
@@ -133,18 +103,11 @@ describe('LookupFnrhCepUseCase', () => {
     ],
   ])('throws FnrhLinkInvalidoError for %s and looks up nothing (CA10)', async (_case, arrange) => {
     await arrange(seed_reserva)
-    cep_repo.items.push({
-      id: 'e1',
-      hotel_id: 'hotel-a',
-      estrangeiro: false,
-      updated_at: new Date('2026-11-01T00:00:00.000Z'),
-      ...PAULISTA,
-    })
+    cep_repo.set_result({ ...PAULISTA, source: 'brasil_api' })
 
     await expect(
       use_case.execute({ token: TOKEN, cep: '01310930' })
     ).rejects.toThrow(FnrhLinkInvalidoError)
-    expect(provider.calls).toHaveLength(0)
     expect(cep_repo.calls).toHaveLength(0)
   })
 
@@ -154,22 +117,21 @@ describe('LookupFnrhCepUseCase', () => {
     await expect(
       use_case.execute({ token: TOKEN, cep: '123' })
     ).rejects.toThrow(CepInvalidError)
-    expect(provider.calls).toHaveLength(0)
+    expect(cep_repo.calls).toHaveLength(0)
   })
 
-  it('throws CepNotFoundError when the provider finds nothing, without the fallback (CA09)', async () => {
+  it('throws CepNotFoundError when the CEP does not exist (CA09)', async () => {
     await seed_reserva()
-    provider.set_result(null)
+    cep_repo.set_result(null)
 
     await expect(
       use_case.execute({ token: TOKEN, cep: '99999999' })
     ).rejects.toThrow(CepNotFoundError)
-    expect(cep_repo.calls).toHaveLength(0)
   })
 
-  it('throws CepServiceUnavailableError when unavailable and the fallback is empty (CA08)', async () => {
+  it('throws CepServiceUnavailableError when no address can be resolved (CA08)', async () => {
     await seed_reserva()
-    provider.set_unavailable()
+    cep_repo.set_unavailable()
 
     await expect(
       use_case.execute({ token: TOKEN, cep: '00000000' })

@@ -3,11 +3,14 @@ import {
   CepNotFoundError,
   CepServiceUnavailableError,
 } from '@/core/errors/cep_errors'
-import { PostgresCepAddressRepository } from '@/core/repositories/ceps/implementation/postgres_cep_address_repository'
+import {
+  CepLookupRepository,
+  GuestAddressRepository,
+  HotelAddressRepository,
+  PartnerAddressRepository,
+} from '@/core/repositories'
+import { CepFallbackService } from '@/core/services/cep_fallback_service'
 import { LookupCepUseCase } from '@/core/usecases/ceps/lookup_cep_use_case'
-import { BrasilApiCepProvider } from '@/lib/brasil_api/brasil_api_cep_provider'
-import { BrasilApiClient } from '@/lib/brasil_api/brasil_api_client'
-import { FetchHttpClient } from '@/lib/http/fetch_http_client'
 import { db } from '@/lib/prisma'
 import {
   cep_error_schema,
@@ -17,11 +20,14 @@ import {
 import type { FastifyTypedInstance } from '@/types/fastify'
 
 export async function ceps_routes(app: FastifyTypedInstance) {
-  const cep_repository = new PostgresCepAddressRepository(db)
-  const cep_provider = new BrasilApiCepProvider(
-    new BrasilApiClient(new FetchHttpClient())
+  const cep_lookup_repository = new CepLookupRepository(
+    new CepFallbackService([
+      new GuestAddressRepository(db),
+      new PartnerAddressRepository(db),
+      new HotelAddressRepository(db),
+    ])
   )
-  const lookup_cep_use_case = new LookupCepUseCase(cep_repository, cep_provider)
+  const lookup_cep_use_case = new LookupCepUseCase(cep_lookup_repository)
 
   app.get(
     '/ceps/:cep',

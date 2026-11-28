@@ -189,44 +189,50 @@ describe('Guest entity', () => {
     })
   })
 
-  describe('endereco.estado', () => {
-    const address = {
-      logradouro: 'Rua das Flores',
-      numero_endereco: '10',
-      complemento: null,
-      bairro: 'Centro',
-      cidade: 'São Paulo',
-      estado: 'SP',
-      cep: '01001-000',
-      pais_residencia: 'Brasil',
-    }
+  describe('endereco', () => {
+    it('normalizes the address through guest_address (details in guest_address.spec)', () => {
+      const guest = new Guest(
+        make_props({
+          endereco: {
+            logradouro: ' Rua das Flores ',
+            numero_endereco: '10',
+            complemento: null,
+            bairro: 'Centro',
+            cidade: 'São Paulo',
+            estado: 'sp',
+            cep: '01001-000',
+            pais_residencia: 'Brasil',
+          },
+        })
+      )
 
-    it('accepts an address with a 2-letter state', () => {
-      const guest = new Guest(make_props({ endereco: address }))
-      expect(guest.endereco?.estado).toBe('SP')
-      expect(guest.endereco?.cidade).toBe('São Paulo')
+      expect(guest.endereco).toMatchObject({
+        logradouro: 'Rua das Flores',
+        estado: 'SP',
+        cep: '01001000',
+        estrangeiro: false,
+        cmun: null,
+      })
     })
 
-    it('rejects a state with more than 2 letters', () => {
+    it('rejects an invalid address', () => {
       expect(
         () =>
           new Guest(
-            make_props({ endereco: { ...address, estado: 'São Paulo' } })
+            make_props({
+              endereco: {
+                logradouro: null,
+                numero_endereco: null,
+                complemento: null,
+                bairro: null,
+                cidade: null,
+                estado: 'São Paulo',
+                cep: null,
+                pais_residencia: null,
+              },
+            })
           )
       ).toThrow(GuestValidationError)
-    })
-
-    it('rejects a state with a single letter', () => {
-      expect(
-        () => new Guest(make_props({ endereco: { ...address, estado: 'S' } }))
-      ).toThrow(GuestValidationError)
-    })
-
-    it('accepts an address without state', () => {
-      const guest = new Guest(
-        make_props({ endereco: { ...address, estado: null } })
-      )
-      expect(guest.endereco?.estado).toBeNull()
     })
   })
 
@@ -260,111 +266,6 @@ describe('Guest entity', () => {
       expect(() => new Guest(make_props({ telefone }))).toThrow(
         new GuestValidationError('Telefone internacional inválido.')
       )
-    })
-  })
-
-  describe('endereco.cep normalization by the estrangeiro flag', () => {
-    const address = {
-      logradouro: null,
-      numero_endereco: null,
-      complemento: null,
-      bairro: null,
-      cidade: 'Oliveira',
-      estado: 'MG',
-      cep: '35500-000',
-      pais_residencia: null,
-      estrangeiro: false,
-      cmun: null,
-    }
-
-    it('stores a Brazilian CEP with digits only and keeps the 7-digit cmun', () => {
-      const guest = new Guest(
-        make_props({ endereco: { ...address, cmun: '3145604' } })
-      )
-
-      expect(guest.endereco?.cep).toBe('35500000')
-      expect(guest.endereco?.estrangeiro).toBe(false)
-      expect(guest.endereco?.cmun).toBe('3145604')
-    })
-
-    it('defaults estrangeiro to false and cmun to null when omitted', () => {
-      const { estrangeiro: _e, cmun: _c, ...legacy } = address
-      const guest = new Guest(make_props({ endereco: legacy as never }))
-
-      expect(guest.endereco?.estrangeiro).toBe(false)
-      expect(guest.endereco?.cmun).toBeNull()
-      expect(guest.endereco?.cep).toBe('35500000')
-    })
-
-    it('applies the 8-digit rule from the flag even when the country is foreign', () => {
-      expect(
-        () =>
-          new Guest(
-            make_props({
-              endereco: {
-                ...address,
-                cep: '1000-001',
-                pais_residencia: 'Portugal',
-                estrangeiro: false,
-              },
-            })
-          )
-      ).toThrow('CEP deve ter 8 dígitos.')
-    })
-
-    it('keeps a foreign postal code as typed when estrangeiro is true, even with country Brasil', () => {
-      const guest = new Guest(
-        make_props({
-          endereco: {
-            ...address,
-            cep: ' SW1A 1AA ',
-            pais_residencia: 'Brasil',
-            estrangeiro: true,
-          },
-        })
-      )
-
-      expect(guest.endereco?.cep).toBe('SW1A 1AA')
-      expect(guest.endereco?.estrangeiro).toBe(true)
-    })
-
-    it('stores cmun as null when estrangeiro is true', () => {
-      const guest = new Guest(
-        make_props({
-          endereco: {
-            ...address,
-            cep: 'SW1A 1AA',
-            estrangeiro: true,
-            cmun: '3550308',
-          },
-        })
-      )
-
-      expect(guest.endereco?.cmun).toBeNull()
-    })
-
-    it('rejects a Brazilian CEP without 8 digits', () => {
-      expect(
-        () =>
-          new Guest(make_props({ endereco: { ...address, cep: '3550-000' } }))
-      ).toThrow('CEP deve ter 8 dígitos.')
-    })
-
-    it('rejects a foreign postal code longer than 10 characters', () => {
-      expect(
-        () =>
-          new Guest(
-            make_props({
-              endereco: { ...address, cep: 'SW1A 1AA 12', estrangeiro: true },
-            })
-          )
-      ).toThrow('Código postal deve ter no máximo 10 caracteres.')
-    })
-
-    it('rejects a cmun outside ^\\d{7}$', () => {
-      expect(
-        () => new Guest(make_props({ endereco: { ...address, cmun: '31456' } }))
-      ).toThrow('Código IBGE do município inválido.')
     })
   })
 })

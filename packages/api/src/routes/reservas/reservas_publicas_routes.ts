@@ -10,19 +10,22 @@ import {
   ReservaValidationError,
 } from '@/core/errors/reserva_errors'
 import {
-  CepAddressRepository,
+  CepLookupRepository,
+  GuestAddressRepository,
+  GuestRepository,
+  HotelAddressRepository,
   HotelRepository,
   HotelTemaRepository,
+  PartnerAddressRepository,
   ReservaHospedeRepository,
   ReservaRepository,
 } from '@/core/repositories'
+import { CepFallbackService } from '@/core/services/cep_fallback_service'
+import { FichaGuestAddressService } from '@/core/services/ficha_guest_address_service'
 import { LookupFnrhCepUseCase } from '@/core/usecases/ceps/lookup_fnrh_cep_use_case'
 import { BuscarFnrhPublicaUseCase } from '@/core/usecases/reservas/buscar_fnrh_publica_use_case'
 import { EnviarFnrhUseCase } from '@/core/usecases/reservas/enviar_fnrh_use_case'
 import { SalvarFichaPublicaUseCase } from '@/core/usecases/reservas/salvar_ficha_publica_use_case'
-import { BrasilApiCepProvider } from '@/lib/brasil_api/brasil_api_cep_provider'
-import { BrasilApiClient } from '@/lib/brasil_api/brasil_api_client'
-import { FetchHttpClient } from '@/lib/http/fetch_http_client'
 import { db } from '@/lib/prisma'
 import {
   cep_error_schema,
@@ -44,9 +47,17 @@ export async function reservas_publicas_routes(app: FastifyTypedInstance) {
   const hospedes_repo = new ReservaHospedeRepository(db)
   const hotels_repo = new HotelRepository(db)
   const temas_repo = new HotelTemaRepository(db)
-  const cep_repository = new CepAddressRepository(db)
-  const cep_provider = new BrasilApiCepProvider(
-    new BrasilApiClient(new FetchHttpClient())
+  const guest_address_repo = new GuestAddressRepository(db)
+  const cep_lookup_repo = new CepLookupRepository(
+    new CepFallbackService([
+      guest_address_repo,
+      new PartnerAddressRepository(db),
+      new HotelAddressRepository(db),
+    ])
+  )
+  const ficha_address_service = new FichaGuestAddressService(
+    new GuestRepository(db),
+    guest_address_repo
   )
 
   const buscar_fnrh_use_case = new BuscarFnrhPublicaUseCase(
@@ -56,7 +67,8 @@ export async function reservas_publicas_routes(app: FastifyTypedInstance) {
   )
   const salvar_ficha_publica_use_case = new SalvarFichaPublicaUseCase(
     reservas_repo,
-    hospedes_repo
+    hospedes_repo,
+    ficha_address_service
   )
   const enviar_fnrh_use_case = new EnviarFnrhUseCase(
     reservas_repo,
@@ -64,8 +76,7 @@ export async function reservas_publicas_routes(app: FastifyTypedInstance) {
   )
   const lookup_fnrh_cep_use_case = new LookupFnrhCepUseCase(
     reservas_repo,
-    cep_repository,
-    cep_provider
+    cep_lookup_repo
   )
 
   // 1. Visualizar formulário público da FNRH

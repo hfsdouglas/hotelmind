@@ -1,8 +1,8 @@
 import { CepServiceUnavailableError } from '@/core/errors/cep_errors'
-import type { CepAddress, CepProvider } from '@/core/services/cep_provider'
+import type { CepAddress } from '@/core/repositories/guest_addresses/cep_lookup.repository'
 
-/** Test double of the CepProvider port: configurable result, records calls. */
-export class FakeCepProvider implements CepProvider {
+/** Test double of `fetch_cep` (BrasilAPI): configurable result, records calls. */
+export class FakeCepFetcher {
   calls: string[] = []
   private result: CepAddress | null = null
   private unavailable = false
@@ -16,7 +16,7 @@ export class FakeCepProvider implements CepProvider {
     this.unavailable = true
   }
 
-  async lookup(cep: string): Promise<CepAddress | null> {
+  async fetch(cep: string): Promise<CepAddress | null> {
     this.calls.push(cep)
     if (this.unavailable) throw new CepServiceUnavailableError()
     return this.result ? { ...this.result } : null

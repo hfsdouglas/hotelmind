@@ -9,6 +9,8 @@ import {
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { User } from '@/core/entities/user'
 import { InMemoryGroupRepository } from '@/core/repositories/groups/in-memory/in_memory_group_repository'
+import { InMemoryGuestAddressRepository } from '@/core/repositories/guest_addresses/in-memory/in_memory_guest_address_repository'
+import { InMemoryGuestRepository } from '@/core/repositories/guests/in-memory/in_memory_guest_repository'
 import { InMemoryHotelConfiguracaoRepository } from '@/core/repositories/hotels/in-memory/in_memory_hotel_configuracao_repository'
 import { InMemoryParceiroComercialRepository } from '@/core/repositories/parceiros_comerciais/in-memory/in_memory_parceiro_comercial_repository'
 import { InMemoryQuartoRepository } from '@/core/repositories/quartos/in-memory/in_memory_quarto_repository'
@@ -27,6 +29,8 @@ const TEST_SECRET = 'test-jwt-secret-reservas'
 
 let reservas_repo: InMemoryReservaRepository
 let hospedes_repo: InMemoryReservaHospedeRepository
+let guests_repo: InMemoryGuestRepository
+let guest_addresses: InMemoryGuestAddressRepository
 let quartos_repo: InMemoryQuartoRepository
 let regimes_repo: InMemoryRegimeAlimentacaoRepository
 let tarifarios_repo: InMemoryTarifarioRepository
@@ -36,6 +40,26 @@ let group_repo: InMemoryGroupRepository
 let user_repo: InMemoryUserRepository
 
 vi.mock('@/lib/prisma', () => ({ db: {} }))
+
+vi.mock(
+  '@/core/repositories/guests/implementation/postgres_guest_repository',
+  () => ({
+    // biome-ignore lint/complexity/useArrowFunction: constructor function for new operator
+    PostgresGuestRepository: vi.fn(function () {
+      return guests_repo
+    }),
+  })
+)
+
+vi.mock(
+  '@/core/repositories/guest_addresses/implementation/postgres_guest_address_repository',
+  () => ({
+    // biome-ignore lint/complexity/useArrowFunction: constructor function for new operator
+    PostgresGuestAddressRepository: vi.fn(function () {
+      return guest_addresses
+    }),
+  })
+)
 
 vi.mock(
   '@/core/repositories/reservas/implementation/postgres_reserva_repository',
@@ -156,7 +180,9 @@ describe('Reservas Routes', () => {
   let app: FastifyInstance
 
   beforeEach(async () => {
-    hospedes_repo = new InMemoryReservaHospedeRepository()
+    guests_repo = new InMemoryGuestRepository()
+    guest_addresses = new InMemoryGuestAddressRepository()
+    hospedes_repo = new InMemoryReservaHospedeRepository(guest_addresses)
     reservas_repo = new InMemoryReservaRepository(hospedes_repo)
     quartos_repo = new InMemoryQuartoRepository()
     regimes_repo = new InMemoryRegimeAlimentacaoRepository()
@@ -787,8 +813,25 @@ describe('Reservas Routes', () => {
       await hospedes_repo.create_many([
         { reserva_id: reserva.id, posicao: 1, nome_completo: null },
       ])
+      // The FNRH address lives in the linked guest's address.
+      const guest = await guests_repo.create(hotel_id, {
+        nome_completo: FICHA.nome_completo,
+      })
+      await guest_addresses.create(hotel_id, guest.id, {
+        logradouro: FICHA.logradouro,
+        numero_endereco: FICHA.numero_endereco,
+        complemento: FICHA.complemento,
+        bairro: FICHA.bairro,
+        cidade: FICHA.cidade,
+        estado: FICHA.estado,
+        cep: FICHA.cep,
+        pais_residencia: FICHA.pais_residencia,
+        estrangeiro: false,
+        cmun: null,
+      })
       await hospedes_repo.update_ficha(reserva.id, 1, {
         ...FICHA,
+        hospede_id: guest.id,
         ficha_status: 'preenchida',
       })
       return reserva
@@ -857,7 +900,9 @@ describe('Reservas Routes - endereço da ficha: endereco_estrangeiro e cmun', ()
   }
 
   beforeEach(async () => {
-    hospedes_repo = new InMemoryReservaHospedeRepository()
+    guests_repo = new InMemoryGuestRepository()
+    guest_addresses = new InMemoryGuestAddressRepository()
+    hospedes_repo = new InMemoryReservaHospedeRepository(guest_addresses)
     reservas_repo = new InMemoryReservaRepository(hospedes_repo)
     quartos_repo = new InMemoryQuartoRepository()
     regimes_repo = new InMemoryRegimeAlimentacaoRepository()
@@ -1051,7 +1096,9 @@ describe('Reservas Routes - descontos e limite (spec 042)', () => {
   }
 
   beforeEach(async () => {
-    hospedes_repo = new InMemoryReservaHospedeRepository()
+    guests_repo = new InMemoryGuestRepository()
+    guest_addresses = new InMemoryGuestAddressRepository()
+    hospedes_repo = new InMemoryReservaHospedeRepository(guest_addresses)
     reservas_repo = new InMemoryReservaRepository(hospedes_repo)
     quartos_repo = new InMemoryQuartoRepository()
     regimes_repo = new InMemoryRegimeAlimentacaoRepository()
