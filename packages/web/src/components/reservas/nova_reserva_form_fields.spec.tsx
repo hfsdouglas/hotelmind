@@ -94,7 +94,7 @@ describe('NovaReservaFormFields - structure', () => {
       'Período e Hóspedes',
       'Parceiro Comercial',
       'Regime de Alimentação',
-      'Acomodação (Suítes Disponíveis pelo Tarifário)',
+      'Acomodação',
       'Dados do Titular da Reserva',
     ]) {
       expect(screen.getByText(title)).toBeInTheDocument()
@@ -735,7 +735,7 @@ describe('NovaReservaFormFields - grid de diárias e desconto geral (spec 042)',
     await choose_suite(user)
 
     const acomodacao = screen.getByRole('heading', {
-      name: 'Acomodação (Suítes Disponíveis pelo Tarifário)',
+      name: 'Acomodação',
     })
     const dailyRates = screen.getByRole('heading', { name: 'Diárias' })
     expect(

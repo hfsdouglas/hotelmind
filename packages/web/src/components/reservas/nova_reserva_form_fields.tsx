@@ -521,7 +521,7 @@ export function NovaReservaFormFields({
             <div className="flex items-center gap-2">
               <BedDouble className="h-5 w-5 text-primary" />
               <h2 className="text-lg font-semibold text-foreground">
-                Acomodação (Suítes Disponíveis pelo Tarifário)
+                Acomodação
               </h2>
             </div>
             {carregandoDisponibilidade && (
