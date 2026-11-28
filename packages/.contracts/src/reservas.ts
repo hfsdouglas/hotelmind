@@ -103,6 +103,10 @@ export interface Reserva {
   token_fnrh: string
   token_fnrh_ativo: boolean
   fnrh_enviada_em: string | null
+  /** Instant the check-in was performed (ISO), set on the transition to `check_in`. */
+  check_in_realizado_em: string | null
+  /** Instant the check-out was performed (ISO), set on the transition to `check_out`. */
+  check_out_realizado_em: string | null
   fichas_preenchidas: number
   total_hospedes: number
   quantidade_pets?: number
