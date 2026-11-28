@@ -5,6 +5,7 @@ import { HttpResponse, http } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { useNovaReservaForm } from '@/hooks/use_nova_reserva_form'
 import { VALID_MASTER_PASSWORD } from '@/mocks/auth/discount_authorization_handlers'
+import { LOOKUP_SINGLE_PHONE } from '@/mocks/guests/guests_handlers'
 import { hotel_configuration_handler } from '@/mocks/hotel_configuracao/hotel_configuracao_handlers'
 import { QUARTO_101_ID, QUARTO_102_ID } from '@/mocks/quartos/quartos_handlers'
 import {
@@ -1006,5 +1007,163 @@ describe('NovaReservaFormFields - limite de desconto e modal master (spec 042)',
 
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(row_inputs()[0]).toHaveDisplayValue('90')
+  })
+})
+
+describe('NovaReservaFormFields - busca e vínculo de hóspede (RF01-RF05, CA01, CA03, CA04)', () => {
+  const lupa = () =>
+    screen.getByRole('button', { name: 'Buscar hóspede cadastrado' })
+
+  async function select_maria_in_dialog(
+    user: ReturnType<typeof userEvent.setup>
+  ) {
+    await user.click(lupa())
+    const dialog = await screen.findByRole('dialog', {
+      name: /buscar hóspede/i,
+    })
+    await user.type(
+      within(dialog).getByLabelText(/nome, telefone, cpf ou e-mail/i),
+      'maria'
+    )
+    await user.click(
+      await within(dialog).findByRole('button', { name: /selecionar/i })
+    )
+  }
+
+  it('renders the magnifier button next to "Nome Completo" (CA01)', () => {
+    render_fields()
+
+    expect(lupa()).toBeInTheDocument()
+  })
+
+  it('opens the "Buscar hóspede" dialog from the magnifier (CA01)', async () => {
+    const user = userEvent.setup()
+    render_fields()
+
+    await user.click(lupa())
+
+    expect(
+      await screen.findByRole('dialog', { name: /buscar hóspede/i })
+    ).toBeInTheDocument()
+  })
+
+  it('fills name, masked phone and e-mail and shows the linked indicator after selecting (CA03)', async () => {
+    const user = userEvent.setup()
+    render_fields()
+
+    await select_maria_in_dialog(user)
+
+    expect(screen.getByLabelText('Nome Completo *')).toHaveValue('Maria Silva')
+    expect(screen.getByLabelText('Celular / WhatsApp *')).toHaveValue(
+      '(11) 99999-0001'
+    )
+    expect(screen.getByLabelText('E-mail')).toHaveValue('maria@example.com')
+    expect(
+      screen.getByText(/cadastro vinculado: maria silva/i)
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('dialog', { name: /buscar hóspede/i })
+    ).not.toBeInTheDocument()
+  })
+
+  it('removes the indicator and keeps the fields on "Desvincular" (CA03)', async () => {
+    const user = userEvent.setup()
+    render_fields()
+    await select_maria_in_dialog(user)
+
+    await user.click(screen.getByRole('button', { name: /desvincular/i }))
+
+    expect(screen.queryByText(/cadastro vinculado/i)).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Nome Completo *')).toHaveValue('Maria Silva')
+  })
+
+  it('shows the phone spinner and autofills when 11 digits of a single guest are typed (CA04)', async () => {
+    let release: () => void = () => {}
+    const gate = new Promise<void>(resolve => {
+      release = resolve
+    })
+    server.use(
+      http.get(`${BASE_URL}/guests/lookup`, async ({ request }) => {
+        await gate
+        const telefone = new URL(request.url).searchParams.get('telefone')
+        return telefone === LOOKUP_SINGLE_PHONE
+          ? HttpResponse.json({
+              guest: {
+                id: 'guest-1',
+                nome_completo: 'Maria Silva',
+                tipo_documento: 'cpf',
+                numero_documento: '52998224725',
+                data_nascimento: null,
+                nacionalidade: null,
+                sexo: null,
+                profissao: null,
+                telefone: '11999990001',
+                email: 'maria@example.com',
+                endereco: null,
+                created_at: '2026-11-01T12:00:00.000Z',
+                updated_at: '2026-11-01T12:00:00.000Z',
+              },
+              ambiguous: false,
+            })
+          : HttpResponse.json({ guest: null, ambiguous: false })
+      })
+    )
+    const user = userEvent.setup()
+    render_fields()
+
+    await user.type(
+      screen.getByLabelText('Celular / WhatsApp *'),
+      '11999990001'
+    )
+
+    expect(
+      await screen.findByRole('status', { name: 'Buscando hóspede' })
+    ).toBeInTheDocument()
+    release()
+    expect(
+      await screen.findByText(/cadastro vinculado: maria silva/i)
+    ).toBeInTheDocument()
+    expect(screen.getByLabelText('Nome Completo *')).toHaveValue('Maria Silva')
+    expect(screen.getByLabelText('E-mail')).toHaveValue('maria@example.com')
+    expect(
+      screen.queryByRole('status', { name: 'Buscando hóspede' })
+    ).not.toBeInTheDocument()
+  })
+
+  it('does not change the fields for a phone without match (CA05)', async () => {
+    const user = userEvent.setup()
+    render_fields()
+    await user.type(screen.getByLabelText('Nome Completo *'), 'Digitado')
+
+    await user.type(
+      screen.getByLabelText('Celular / WhatsApp *'),
+      '11911112222'
+    )
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('status', { name: 'Buscando hóspede' })
+      ).not.toBeInTheDocument()
+    )
+    expect(screen.getByLabelText('Nome Completo *')).toHaveValue('Digitado')
+    expect(screen.queryByText(/cadastro vinculado/i)).not.toBeInTheDocument()
+  })
+
+  it('never links a guest of another hotel by phone (tenancy)', async () => {
+    const user = userEvent.setup()
+    render_fields()
+
+    await user.type(
+      screen.getByLabelText('Celular / WhatsApp *'),
+      '11977776666'
+    )
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('status', { name: 'Buscando hóspede' })
+      ).not.toBeInTheDocument()
+    )
+    expect(screen.queryByText(/cadastro vinculado/i)).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Nome Completo *')).toHaveValue('')
   })
 })

@@ -4,6 +4,7 @@ import type {
   GeneralDiscountInput,
 } from './discount.js'
 import type { PaginacaoMeta } from './grupos.js'
+import type { GuestSummary } from './guests.js'
 import type { HotelTemaPublico } from './hotel_configuracao.js'
 import type { CreateLeadPayload } from './leads.js'
 import type { ParceiroResumo } from './parceiros_comerciais.js'
@@ -29,6 +30,7 @@ export interface Orcamento {
   id: string
   hotel_id: string
   lead_id: string
+  hospede_id: string | null
   parceiro_id: string | null
   regime_alimentacao_id: string
   categoria_quarto_id: string
@@ -55,6 +57,7 @@ export interface Orcamento {
     telefone: string
     email: string
   }
+  hospede?: GuestSummary | null
   parceiro?: ParceiroResumo | null
   regime_alimentacao?: {
     id: string
@@ -124,6 +127,7 @@ export interface CreateOrcamentoPayload {
   discount_authorization_token?: string | null
   lead_id?: string
   lead?: CreateLeadPayload
+  hospede_id?: string | null
 }
 
 export interface UpdateOrcamentoPayload {
@@ -141,6 +145,8 @@ export interface UpdateOrcamentoPayload {
   daily_discounts?: DailyDiscountInput[]
   discount_authorization_token?: string | null
   status?: OrcamentoStatus
+  /** Absent keeps the link, `null` unlinks, a uuid links. */
+  hospede_id?: string | null
   lead?: {
     nome?: string
     telefone?: string

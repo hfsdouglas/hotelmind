@@ -125,13 +125,33 @@ async function build_app(): Promise<FastifyInstance> {
   return app
 }
 
+/** Complete public FNRH ficha (Rev. 2: every save validates the whole ficha). */
+const FICHA_PUBLICA = {
+  nome_completo: 'Marcos Braz Junior',
+  nacionalidade: 'Brasileira',
+  data_nascimento: '1985-05-20',
+  sexo: 'Masculino',
+  profissao: 'Engenheiro',
+  tipo_documento: 'rg',
+  numero_documento: '12345678',
+  logradouro: 'Avenida Paulista',
+  cidade: 'São Paulo',
+  estado: 'SP',
+  telefone: '11999998888',
+  motivo_viagem: 'Lazer',
+  meio_transporte: 'Avião',
+}
+
 describe('Reservas Públicas (FNRH) Routes', () => {
   let app: FastifyInstance
 
   beforeEach(async () => {
     guests_repo = new InMemoryGuestRepository()
     guest_addresses = new InMemoryGuestAddressRepository()
-    hospedes_repo = new InMemoryReservaHospedeRepository(guest_addresses)
+    hospedes_repo = new InMemoryReservaHospedeRepository(
+      guest_addresses,
+      guests_repo
+    )
     reservas_repo = new InMemoryReservaRepository(hospedes_repo)
     hotels_repo = new InMemoryHotelRepository()
     temas_repo = new InMemoryHotelTemaRepository()
@@ -142,32 +162,64 @@ describe('Reservas Públicas (FNRH) Routes', () => {
     app = await build_app()
   })
 
-  it('GET /reservas/publico/:token retorna visão pública sem autenticação', async () => {
-    const reserva = await reservas_repo.create({
+  async function seed_reserva_publica(
+    token = 'token-valido-1234567890abcdef',
+    quantidade_adultos = 2
+  ) {
+    return reservas_repo.create({
       hotel_id: HOTEL_ID,
-      codigo: 'RES-000001',
+      codigo: `RES-${reservas_repo.items.length + 1}`,
       titular_nome: 'Marcos Braz',
       quarto_id: 'q1',
       regime_alimentacao_id: 'r1',
       check_in: '2026-12-01',
-      check_out: '2026-12-10',
-      quantidade_adultos: 1,
+      check_out: '2099-12-10',
+      quantidade_adultos,
       quantidade_criancas: 0,
       valor_total: '500.00',
       detalhamento_diarias: [],
-      token_fnrh: 'token-valido-1234567890abcdef',
+      token_fnrh: token,
       token_fnrh_ativo: true,
       status: 'confirmada',
     })
+  }
 
-    await hospedes_repo.create_many([
-      {
-        reserva_id: reserva.id,
-        posicao: 1,
-        ficha_status: 'pendente',
-        nome_completo: 'Marcos Braz',
-      },
-    ])
+  /** Links a new guest of the hotel to a position (pivot row). */
+  async function link_guest(
+    reserva_id: string,
+    posicao: number,
+    data: {
+      nome_completo: string
+      tipo_documento?: 'rg'
+      numero_documento?: string
+    }
+  ) {
+    const guest = await guests_repo.create(HOTEL_ID, data)
+    await hospedes_repo.create({
+      hotel_id: HOTEL_ID,
+      reserva_id,
+      hospede_id: guest.id,
+      posicao,
+      ficha_status: 'pendente',
+      preenchido_por: null,
+      preenchido_em: null,
+    })
+    return guest
+  }
+
+  function put_ficha(token: string, posicao: number, payload: object) {
+    return app.inject({
+      method: 'PUT',
+      url: `/reservas/publico/${token}/hospedes/${posicao}`,
+      payload,
+    })
+  }
+
+  it('GET /reservas/publico/:token retorna visão pública sem autenticação', async () => {
+    const reserva = await seed_reserva_publica(
+      'token-valido-1234567890abcdef',
+      1
+    )
 
     const response = await app.inject({
       method: 'GET',
@@ -181,6 +233,36 @@ describe('Reservas Públicas (FNRH) Routes', () => {
     expect(body.hospedes).toHaveLength(1)
   })
 
+  it('GET /reservas/publico/:token devolve as posições vazias com id null e a vinculada com os dados do cadastro (Rev. 1, CA22)', async () => {
+    const reserva = await seed_reserva_publica()
+    const guest = await link_guest(reserva.id, 1, {
+      nome_completo: 'Marcos Braz',
+    })
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/reservas/publico/${reserva.token_fnrh}`,
+    })
+
+    expect(response.statusCode).toBe(200)
+    const { hospedes } = response.json()
+    expect(hospedes).toHaveLength(2)
+    expect(hospedes[0]).toMatchObject({
+      posicao: 1,
+      hospede_id: guest.id,
+      nome_completo: 'Marcos Braz',
+      ficha_status: 'pendente',
+    })
+    expect(hospedes[1]).toMatchObject({
+      posicao: 2,
+      id: null,
+      hospede_id: null,
+      ficha_status: 'pendente',
+      nome_completo: null,
+      endereco_estrangeiro: false,
+    })
+  })
+
   it('GET /reservas/publico/:token retorna 404 para token inexistente ou inativo', async () => {
     const response = await app.inject({
       method: 'GET',
@@ -191,45 +273,129 @@ describe('Reservas Públicas (FNRH) Routes', () => {
     expect(response.json()).toHaveProperty('message')
   })
 
-  it('PUT /reservas/publico/:token/hospedes/:posicao salva rascunho de ficha com sucesso', async () => {
-    const reserva = await reservas_repo.create({
-      hotel_id: HOTEL_ID,
-      codigo: 'RES-000001',
-      titular_nome: 'Marcos Braz',
-      quarto_id: 'q1',
-      regime_alimentacao_id: 'r1',
-      check_in: '2026-12-01',
-      check_out: '2026-12-10',
-      quantidade_adultos: 1,
-      quantidade_criancas: 0,
-      valor_total: '500.00',
-      detalhamento_diarias: [],
-      token_fnrh: 'token-valido-1234567890abcdef',
-      token_fnrh_ativo: true,
-      status: 'confirmada',
+  describe('PUT /reservas/publico/:token/hospedes/:posicao (Rev. 1/Rev. 2)', () => {
+    const TOKEN = 'token-valido-1234567890abcdef'
+
+    it('posição vazia: cria o hóspede e responde 200 com a ficha preenchida por cliente (CA19)', async () => {
+      await seed_reserva_publica(TOKEN)
+
+      const response = await put_ficha(TOKEN, 2, FICHA_PUBLICA)
+
+      expect(response.statusCode).toBe(200)
+      const body = response.json()
+      expect(body).toMatchObject({
+        posicao: 2,
+        nome_completo: 'Marcos Braz Junior',
+        ficha_status: 'preenchida',
+        preenchido_por: 'cliente',
+      })
+      expect(body.id).toEqual(expect.any(String))
+      const { data } = await guests_repo.list(HOTEL_ID, {
+        pagina: 1,
+        limite: 50,
+      })
+      expect(body.hospede_id).toBe(data[0].id)
     })
 
-    await hospedes_repo.create_many([
-      {
-        reserva_id: reserva.id,
-        posicao: 1,
-        ficha_status: 'pendente',
-      },
-    ])
+    it('posição vinculada: atualiza o cadastro do hóspede vinculado (CA20)', async () => {
+      const reserva = await seed_reserva_publica(TOKEN)
+      const guest = await link_guest(reserva.id, 1, {
+        nome_completo: 'Marcos Antigo',
+      })
 
-    const response = await app.inject({
-      method: 'PUT',
-      url: `/reservas/publico/${reserva.token_fnrh}/hospedes/1`,
-      payload: {
+      const response = await put_ficha(TOKEN, 1, FICHA_PUBLICA)
+
+      expect(response.statusCode).toBe(200)
+      expect(response.json().hospede_id).toBe(guest.id)
+      expect(await guests_repo.find_by_id(HOTEL_ID, guest.id)).toMatchObject({
+        nome_completo: 'Marcos Braz Junior',
+      })
+    })
+
+    it('ficha incompleta → 400 com as mensagens e nada é gravado (CA27)', async () => {
+      await seed_reserva_publica(TOKEN)
+
+      const response = await put_ficha(TOKEN, 1, {
         nome_completo: 'Marcos Braz Junior',
         nacionalidade: 'Brasileira',
-      },
+      })
+
+      expect(response.statusCode).toBe(400)
+      expect(response.json().message).toMatch(/obrigat/i)
+      expect(hospedes_repo.items).toHaveLength(0)
+      expect(guest_addresses.items).toHaveLength(0)
+      expect(
+        (await guests_repo.list(HOTEL_ID, { pagina: 1, limite: 50 })).meta.total
+      ).toBe(0)
     })
 
-    expect(response.statusCode).toBe(200)
-    const body = response.json()
-    expect(body.nome_completo).toBe('Marcos Braz Junior')
-    expect(body.ficha_status).toBe('rascunho')
+    it('aceita concluir no payload e o ignora (CA27)', async () => {
+      await seed_reserva_publica(TOKEN)
+
+      const response = await put_ficha(TOKEN, 1, {
+        ...FICHA_PUBLICA,
+        concluir: false,
+      })
+
+      expect(response.statusCode).toBe(200)
+      expect(response.json().ficha_status).toBe('preenchida')
+    })
+
+    it('responde 409 quando o hóspede já está em outra posição da reserva (CA21)', async () => {
+      const reserva = await seed_reserva_publica(TOKEN)
+      await link_guest(reserva.id, 1, {
+        nome_completo: 'Marcos Braz',
+        tipo_documento: 'rg',
+        numero_documento: '12345678',
+      })
+
+      const response = await put_ficha(TOKEN, 2, FICHA_PUBLICA)
+
+      expect(response.statusCode).toBe(409)
+      expect(response.json()).toEqual({
+        message: 'Este hóspede já está em outra posição da reserva.',
+      })
+      expect(hospedes_repo.items).toHaveLength(1)
+    })
+
+    it('responde 409 ao trocar o documento para o de outro hóspede do hotel (CA21)', async () => {
+      const reserva = await seed_reserva_publica(TOKEN)
+      await link_guest(reserva.id, 1, {
+        nome_completo: 'Marcos Antigo',
+        tipo_documento: 'rg',
+        numero_documento: '99999999',
+      })
+      await guests_repo.create(HOTEL_ID, {
+        nome_completo: 'Dono do Documento',
+        tipo_documento: 'rg',
+        numero_documento: '12345678',
+      })
+
+      const response = await put_ficha(TOKEN, 1, FICHA_PUBLICA)
+
+      expect(response.statusCode).toBe(409)
+      expect(response.json()).toEqual({
+        message: 'Já existe hóspede com este documento.',
+      })
+      expect(hospedes_repo.items[0].ficha_status).toBe('pendente')
+    })
+
+    it('isolamento: documento igual de outro hotel não é vinculado', async () => {
+      await seed_reserva_publica(TOKEN)
+      const de_outro = await guests_repo.create('hotel-outro', {
+        nome_completo: 'Outro Hotel',
+        tipo_documento: 'rg',
+        numero_documento: '12345678',
+      })
+
+      const response = await put_ficha(TOKEN, 1, FICHA_PUBLICA)
+
+      expect(response.statusCode).toBe(200)
+      expect(response.json().hospede_id).not.toBe(de_outro.id)
+      expect(
+        await guests_repo.find_by_id('hotel-outro', de_outro.id)
+      ).toMatchObject({ nome_completo: 'Outro Hotel' })
+    })
   })
 
   describe('tema do hotel em GET /reservas/publico/:token', () => {
@@ -274,9 +440,6 @@ describe('Reservas Públicas (FNRH) Routes', () => {
         token_fnrh_ativo: true,
         status: 'confirmada',
       })
-      await hospedes_repo.create_many([
-        { reserva_id: reserva.id, posicao: 1, ficha_status: 'pendente' },
-      ])
       return reserva
     }
 
@@ -387,9 +550,6 @@ describe('Reservas Públicas (FNRH) Routes', () => {
         token_fnrh_ativo: true,
         status: 'confirmada',
       })
-      await hospedes_repo.create_many([
-        { reserva_id: reserva.id, posicao: 1, ficha_status: 'pendente' },
-      ])
       return reserva
     }
 
@@ -400,11 +560,8 @@ describe('Reservas Públicas (FNRH) Routes', () => {
         method: 'PUT',
         url: `/reservas/publico/${TOKEN}/hospedes/1`,
         payload: {
-          nome_completo: 'Marcos Braz',
+          ...FICHA_PUBLICA,
           cep: '01310-930',
-          logradouro: 'Avenida Paulista',
-          cidade: 'São Paulo',
-          estado: 'SP',
           endereco_estrangeiro: false,
           cmun: '3550308',
         },
@@ -437,7 +594,11 @@ describe('Reservas Públicas (FNRH) Routes', () => {
         method: 'PUT',
         url: `/reservas/publico/${TOKEN}/hospedes/1`,
         payload: {
+          ...FICHA_PUBLICA,
           nome_completo: 'John Smith',
+          logradouro: undefined,
+          cidade: undefined,
+          estado: undefined,
           cep: 'SW1A 1AA',
           pais_residencia: 'Reino Unido',
           endereco_estrangeiro: true,
@@ -453,35 +614,35 @@ describe('Reservas Públicas (FNRH) Routes', () => {
       })
     })
 
-    it('responde 400 ao salvar endereço sem nome completo', async () => {
+    it('responde 400 ao salvar a ficha sem nome completo e não grava nada', async () => {
       await seed_reserva()
+      const { nome_completo: _omit, ...sem_nome } = FICHA_PUBLICA
 
       const response = await app.inject({
         method: 'PUT',
         url: `/reservas/publico/${TOKEN}/hospedes/1`,
-        payload: { cep: '01310930', cidade: 'São Paulo' },
+        payload: { ...sem_nome, cep: '01310930' },
       })
 
       expect(response.statusCode).toBe(400)
-      expect(response.json()).toMatchObject({
-        message: 'Informe o nome completo para salvar o endereço.',
-      })
       expect(guest_addresses.items).toHaveLength(0)
+      expect(hospedes_repo.items).toHaveLength(0)
     })
 
     it.each([
       ['CEP brasileiro com 7 dígitos', { cep: '0131093' }],
       ['cmun inválido', { cep: '01310930', cmun: '35503' }],
-    ])('responde 400 para %s (CA11)', async (_caso, payload) => {
+    ])('responde 400 para %s (CA11)', async (_caso, extra) => {
       await seed_reserva()
 
       const response = await app.inject({
         method: 'PUT',
         url: `/reservas/publico/${TOKEN}/hospedes/1`,
-        payload,
+        payload: { ...FICHA_PUBLICA, ...extra },
       })
 
       expect(response.statusCode).toBe(400)
+      expect(hospedes_repo.items).toHaveLength(0)
     })
   })
 

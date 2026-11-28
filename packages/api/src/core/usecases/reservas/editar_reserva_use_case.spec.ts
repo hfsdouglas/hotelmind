@@ -6,6 +6,7 @@ import {
 } from '@/core/errors/discount_errors'
 import { ReservaNotFoundError } from '@/core/errors/reserva_errors'
 import { InMemoryGroupRepository } from '@/core/repositories/groups/in-memory/in_memory_group_repository'
+import { InMemoryGuestRepository } from '@/core/repositories/guests/in-memory/in_memory_guest_repository'
 import { InMemoryHotelConfiguracaoRepository } from '@/core/repositories/hotels/in-memory/in_memory_hotel_configuracao_repository'
 import { InMemoryQuartoRepository } from '@/core/repositories/quartos/in-memory/in_memory_quarto_repository'
 import { InMemoryRegimeAlimentacaoRepository } from '@/core/repositories/regimes_alimentacao/in-memory/in_memory_regime_alimentacao_repository'
@@ -16,6 +17,7 @@ import {
 import { InMemoryTarifarioRepository } from '@/core/repositories/tarifarios/in-memory/in_memory_tarifario_repository'
 import { InMemoryUserRepository } from '@/core/repositories/users/in-memory/in_memory_user_repository'
 import { DiscountAuthorizationService } from '@/core/services/discount_authorization_service'
+import { ReservaStatusService } from '@/core/services/reserva_status_service'
 import { ResolveDiscountPolicyUseCase } from '@/core/usecases/auth/resolve_discount_policy_use_case'
 import { CriarReservaUseCase } from './criar_reserva_use_case'
 import { EditarReservaUseCase } from './editar_reserva_use_case'
@@ -56,7 +58,11 @@ describe('EditarReservaUseCase - pets, descontos e limite (spec 042)', () => {
   let unlimited_id: string
 
   beforeEach(async () => {
-    const hospedes_repo = new InMemoryReservaHospedeRepository()
+    const guests_repo = new InMemoryGuestRepository()
+    const hospedes_repo = new InMemoryReservaHospedeRepository(
+      undefined,
+      guests_repo
+    )
     reservas_repo = new InMemoryReservaRepository(hospedes_repo)
     const quartos_repo = new InMemoryQuartoRepository()
     const regimes_repo = new InMemoryRegimeAlimentacaoRepository()
@@ -112,7 +118,12 @@ describe('EditarReservaUseCase - pets, descontos e limite (spec 042)', () => {
       hospedes_repo,
       quartos_repo,
       regimes_repo,
-      tarifarios_repo
+      tarifarios_repo,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      guests_repo
     ).execute({
       hotel_id: HOTEL,
       titular_nome: 'Carlos Silva',

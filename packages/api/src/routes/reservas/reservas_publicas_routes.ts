@@ -5,8 +5,10 @@ import {
   CepNotFoundError,
   CepServiceUnavailableError,
 } from '@/core/errors/cep_errors'
+import { GuestDocumentConflictError } from '@/core/errors/guest_errors'
 import {
   FnrhLinkInvalidoError,
+  ReservaHospedeDuplicadoError,
   ReservaValidationError,
 } from '@/core/errors/reserva_errors'
 import {
@@ -21,12 +23,13 @@ import {
   ReservaRepository,
 } from '@/core/repositories'
 import { CepFallbackService } from '@/core/services/cep_fallback_service'
-import { FichaGuestAddressService } from '@/core/services/ficha_guest_address_service'
+import { FichaGuestService } from '@/core/services/ficha_guest_service'
 import { LookupFnrhCepUseCase } from '@/core/usecases/ceps/lookup_fnrh_cep_use_case'
 import { BuscarFnrhPublicaUseCase } from '@/core/usecases/reservas/buscar_fnrh_publica_use_case'
 import { EnviarFnrhUseCase } from '@/core/usecases/reservas/enviar_fnrh_use_case'
 import { SalvarFichaPublicaUseCase } from '@/core/usecases/reservas/salvar_ficha_publica_use_case'
 import { db } from '@/lib/prisma'
+import { hospede_to_response } from '@/routes/reservas/reserva_response'
 import {
   cep_error_schema,
   cep_lookup_response_schema,
@@ -55,7 +58,7 @@ export async function reservas_publicas_routes(app: FastifyTypedInstance) {
       new HotelAddressRepository(db),
     ])
   )
-  const ficha_address_service = new FichaGuestAddressService(
+  const ficha_guest_service = new FichaGuestService(
     new GuestRepository(db),
     guest_address_repo
   )
@@ -68,7 +71,7 @@ export async function reservas_publicas_routes(app: FastifyTypedInstance) {
   const salvar_ficha_publica_use_case = new SalvarFichaPublicaUseCase(
     reservas_repo,
     hospedes_repo,
-    ficha_address_service
+    ficha_guest_service
   )
   const enviar_fnrh_use_case = new EnviarFnrhUseCase(
     reservas_repo,
@@ -111,7 +114,7 @@ export async function reservas_publicas_routes(app: FastifyTypedInstance) {
     }
   )
 
-  // 2. Salvar ficha de hóspede (rascunho ou concluída)
+  // 2. Salvar ficha de hóspede (sempre validada por completo; vira preenchida)
   app.put(
     '/reservas/publico/:token/hospedes/:posicao',
     {
@@ -128,6 +131,7 @@ export async function reservas_publicas_routes(app: FastifyTypedInstance) {
         response: {
           200: hospede_response_schema,
           400: error_response_schema,
+          409: error_response_schema,
           404: error_response_schema,
         },
       },
@@ -139,37 +143,7 @@ export async function reservas_publicas_routes(app: FastifyTypedInstance) {
           posicao: request.params.posicao,
           dados: request.body,
         })
-        return reply.status(200).send({
-          id: hospede.id,
-          posicao: hospede.posicao,
-          ficha_status: hospede.ficha_status,
-          preenchido_por: hospede.preenchido_por,
-          preenchido_em: hospede.preenchido_em
-            ? hospede.preenchido_em.toISOString()
-            : null,
-          nome_completo: hospede.nome_completo,
-          nacionalidade: hospede.nacionalidade,
-          data_nascimento: hospede.data_nascimento,
-          sexo: hospede.sexo,
-          profissao: hospede.profissao,
-          tipo_documento: hospede.tipo_documento,
-          numero_documento: hospede.numero_documento,
-          logradouro: hospede.logradouro,
-          numero_endereco: hospede.numero_endereco,
-          complemento: hospede.complemento,
-          bairro: hospede.bairro,
-          cidade: hospede.cidade,
-          estado: hospede.estado,
-          cep: hospede.cep,
-          endereco_estrangeiro: hospede.endereco_estrangeiro,
-          cmun: hospede.cmun,
-          pais_residencia: hospede.pais_residencia,
-          telefone: hospede.telefone,
-          email: hospede.email,
-          motivo_viagem: hospede.motivo_viagem,
-          meio_transporte: hospede.meio_transporte,
-          responsavel_posicao: hospede.responsavel_posicao,
-        })
+        return reply.status(200).send(hospede_to_response(hospede))
       } catch (err) {
         if (err instanceof FnrhLinkInvalidoError) {
           return reply.status(404).send({ message: err.message })
@@ -179,6 +153,12 @@ export async function reservas_publicas_routes(app: FastifyTypedInstance) {
           err instanceof AddressValidationError
         ) {
           return reply.status(400).send({ message: err.message })
+        }
+        if (
+          err instanceof ReservaHospedeDuplicadoError ||
+          err instanceof GuestDocumentConflictError
+        ) {
+          return reply.status(409).send({ message: err.message })
         }
         throw err
       }

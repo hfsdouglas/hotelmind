@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
+import { RESERVA_CONVERTIDA_ID } from '../../mocks/reservas/reservas_handlers'
 import { login_as_staff } from '../utils/login_as_staff'
 
 test.describe('Converter orçamento em reserva (web)', () => {
@@ -33,6 +34,32 @@ test.describe('Converter orçamento em reserva (web)', () => {
         page.getByText('Reserva RES-0042 criada a partir do orçamento.')
       ).toBeVisible()
       await expect(modal).toBeHidden()
+    })
+  })
+
+  test.describe('Rev. 1: titular sincronizado com o cadastro (CA15, CA24)', () => {
+    test('converte e a reserva mostra o titular "Preenchido via sistema" e as demais posições pendentes', async ({
+      page,
+    }) => {
+      await aprovar_na_edicao(page, /Renata Vasconcellos/)
+      const modal = page.getByRole('dialog')
+      await modal.getByRole('combobox', { name: /Suíte/ }).click()
+      await page.getByRole('option', { name: /^101 / }).click()
+      await modal.getByRole('button', { name: 'Confirmar conversão' }).click()
+      await expect(
+        page.getByText('Reserva RES-0042 criada a partir do orçamento.')
+      ).toBeVisible()
+
+      await page.goto(`/reservas/${RESERVA_CONVERTIDA_ID}`)
+
+      await expect(page.getByText('Hóspedes da Reserva (3)')).toBeVisible()
+      await expect(page.getByText('Preenchido via sistema')).toBeVisible()
+      await expect(page.getByText('Hóspede 2', { exact: true })).toBeVisible()
+      await expect(page.getByText('Hóspede 3', { exact: true })).toBeVisible()
+      await expect(page.getByText('Aguardando preenchimento')).toHaveCount(2)
+      await expect(
+        page.getByText('0 de 3 ficha(s) preenchida(s)')
+      ).toBeVisible()
     })
   })
 

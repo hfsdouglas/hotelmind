@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { discountFormFields } from '@/schemas/discount/discount.schema'
 
-export const novaReservaFormSchema = z.object({
+const reservaFormBaseSchema = z.object({
   check_in: z.string().min(10, 'Selecione a data de check-in.'),
   check_out: z.string().min(10, 'Selecione a data de check-out.'),
   quantidade_adultos: z.coerce.number().int().min(1, 'Mínimo de 1 adulto.'),
@@ -28,9 +28,15 @@ export const novaReservaFormSchema = z.object({
   observacoes: z.string().trim().max(2000).optional().or(z.literal('')),
 })
 
+export const novaReservaFormSchema = reservaFormBaseSchema.extend({
+  // Registered guest linked to the holder (position 1). Not `uuid()` on
+  // purpose: the API validates it; mocks use non-uuid ids.
+  hospede_id: z.string().nullable().optional(),
+})
+
 export type NovaReservaFormData = z.infer<typeof novaReservaFormSchema>
 
-export const editarReservaFormSchema = novaReservaFormSchema.extend({
+export const editarReservaFormSchema = reservaFormBaseSchema.extend({
   status: z
     .enum([
       'a_confirmar',

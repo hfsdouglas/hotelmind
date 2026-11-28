@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { ReservaValidationError } from '@/core/errors/reserva_errors'
 import { TarifarioSemCoberturaError } from '@/core/errors/tarifario_errors'
+import { InMemoryGuestRepository } from '@/core/repositories/guests/in-memory/in_memory_guest_repository'
 import { InMemoryParceiroComercialRepository } from '@/core/repositories/parceiros_comerciais/in-memory/in_memory_parceiro_comercial_repository'
 import { InMemoryQuartoRepository } from '@/core/repositories/quartos/in-memory/in_memory_quarto_repository'
 import { InMemoryRegimeAlimentacaoRepository } from '@/core/repositories/regimes_alimentacao/in-memory/in_memory_regime_alimentacao_repository'
@@ -30,7 +31,8 @@ describe('Parceiro Comercial na Reserva (US3)', () => {
   let regime_id: string
 
   beforeEach(async () => {
-    hospedes_repo = new InMemoryReservaHospedeRepository()
+    const guests_repo = new InMemoryGuestRepository()
+    hospedes_repo = new InMemoryReservaHospedeRepository(undefined, guests_repo)
     reservas_repo = new InMemoryReservaRepository(hospedes_repo)
     quartos_repo = new InMemoryQuartoRepository()
     regimes_repo = new InMemoryRegimeAlimentacaoRepository()
@@ -51,7 +53,9 @@ describe('Parceiro Comercial na Reserva (US3)', () => {
       tarifarios_repo,
       parceiros_repo,
       undefined,
-      disponibilidade_use_case
+      disponibilidade_use_case,
+      undefined,
+      guests_repo
     )
 
     editar_use_case = new EditarReservaUseCase(

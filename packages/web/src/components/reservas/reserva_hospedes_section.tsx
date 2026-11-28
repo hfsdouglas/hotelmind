@@ -60,7 +60,7 @@ export function ReservaHospedesSection({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           {hospedes?.map(h => (
             <div
-              key={h.id}
+              key={h.posicao}
               className="p-4 rounded-lg border border-border bg-background flex flex-col justify-between space-y-3"
             >
               <div className="space-y-2">
@@ -81,16 +81,12 @@ export function ReservaHospedesSection({
                     className={`text-xs shrink-0 ${
                       h.ficha_status === 'preenchida'
                         ? 'bg-emerald-500/10 text-emerald-700 border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-800'
-                        : h.ficha_status === 'rascunho'
-                          ? 'bg-sky-500/10 text-sky-700 border-sky-300 dark:bg-sky-500/15 dark:text-sky-400 dark:border-sky-800'
-                          : 'bg-amber-500/10 text-amber-700 border-amber-300 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-800'
+                        : 'bg-amber-500/10 text-amber-700 border-amber-300 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-800'
                     }`}
                   >
                     {h.ficha_status === 'preenchida'
                       ? 'Preenchida'
-                      : h.ficha_status === 'rascunho'
-                        ? 'Rascunho'
-                        : 'Pendente'}
+                      : 'Pendente'}
                   </Badge>
                 </div>
 

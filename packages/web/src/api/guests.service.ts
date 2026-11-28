@@ -1,4 +1,10 @@
-import type { Guest, GuestInput, PaginatedResponse } from '@hotelmind/contracts'
+import type {
+  Guest,
+  GuestInput,
+  GuestLookupParams,
+  GuestLookupResult,
+  PaginatedResponse,
+} from '@hotelmind/contracts'
 import { api } from '@/lib/axios'
 
 export interface GuestListParams {
@@ -12,6 +18,9 @@ export interface GuestListParams {
 export const guestsService = {
   list: (params: GuestListParams) =>
     api.get<PaginatedResponse<Guest>>('/guests', { params }).then(r => r.data),
+
+  lookup: (params: GuestLookupParams) =>
+    api.get<GuestLookupResult>('/guests/lookup', { params }).then(r => r.data),
 
   get: (id: string) => api.get<Guest>(`/guests/${id}`).then(r => r.data),
 

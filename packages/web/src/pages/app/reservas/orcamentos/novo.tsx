@@ -38,10 +38,14 @@ import { parceirosComerciaisService } from '@/api/parceiros_comerciais.service'
 import { regimesAlimentacaoService } from '@/api/regimes_alimentacao.service'
 import { tarifariosService } from '@/api/tarifarios.service'
 import { CrudFormLayout } from '@/components/forms/crud_form_layout'
+import { ContactLookupSpinner } from '@/components/guests/contact_lookup_spinner'
+import { GuestSearchButton } from '@/components/guests/guest_search_button'
+import { LinkedGuestIndicator } from '@/components/guests/linked_guest_indicator'
 import { DailyDiscountSection } from '@/components/reservas/daily_discount_section'
 import type { GrossNight } from '@/hooks/use_daily_discount'
 import { useDiscountControl } from '@/hooks/use_discount_control'
 import { usePageTitle } from '@/hooks/use_document_title'
+import { useGuestLinkForm } from '@/hooks/use_guest_link_form'
 import { useHotelConfiguracao } from '@/hooks/use_hotel_configuracao'
 import { unmask_phone, usePhoneMask } from '@/hooks/use_phone_mask'
 import {
@@ -184,8 +188,19 @@ export function NovoOrcamentoPage() {
       lead_nome: '',
       lead_telefone: '',
       lead_email: '',
+      hospede_id: null,
       cupom_desconto: '',
       observacoes: '',
+    },
+  })
+
+  const guestLink = useGuestLinkForm({
+    setValue,
+    fields: {
+      nome: 'lead_nome',
+      telefone: 'lead_telefone',
+      email: 'lead_email',
+      hospede_id: 'hospede_id',
     },
   })
 
@@ -328,6 +343,7 @@ export function NovoOrcamentoPage() {
           telefone: unmask_phone(data.lead_telefone),
           email: data.lead_email,
         },
+        ...(data.hospede_id ? { hospede_id: data.hospede_id } : {}),
       }),
     onSuccess: novo => {
       queryClient.invalidateQueries({ queryKey: ['orcamentos'] })
@@ -382,14 +398,17 @@ export function NovoOrcamentoPage() {
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <Label htmlFor="lead_nome">Nome Completo *</Label>
-              <div className="relative mt-1">
-                <User className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="lead_nome"
-                  className="pl-9"
-                  placeholder="Nome do contato"
-                  {...register('lead_nome')}
-                />
+              <div className="mt-1 flex gap-2">
+                <div className="relative flex-1">
+                  <User className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="lead_nome"
+                    className="pl-9"
+                    placeholder="Nome do contato"
+                    {...register('lead_nome')}
+                  />
+                </div>
+                <GuestSearchButton onSelect={guestLink.select_guest} />
               </div>
               {errors.lead_nome && (
                 <span className="text-xs text-destructive">
@@ -404,7 +423,7 @@ export function NovoOrcamentoPage() {
                 <Phone className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="lead_telefone"
-                  className="pl-9"
+                  className="pl-9 pr-9"
                   placeholder="(00) 00000-0000"
                   inputMode="tel"
                   {...register('lead_telefone', {
@@ -416,9 +435,12 @@ export function NovoOrcamentoPage() {
                           shouldValidate: true,
                         }
                       )
+                      guestLink.phone_handlers.onChange(e)
                     },
+                    onBlur: e => guestLink.phone_handlers.onBlur(e),
                   })}
                 />
+                {guestLink.is_phone_loading && <ContactLookupSpinner />}
               </div>
               {errors.lead_telefone && (
                 <span className="text-xs text-destructive">
@@ -434,10 +456,13 @@ export function NovoOrcamentoPage() {
                 <Input
                   id="lead_email"
                   type="email"
-                  className="pl-9"
+                  className="pl-9 pr-9"
                   placeholder="contato@exemplo.com"
-                  {...register('lead_email')}
+                  {...register('lead_email', {
+                    onChange: e => guestLink.email_handlers.onChange(e),
+                  })}
                 />
+                {guestLink.is_email_loading && <ContactLookupSpinner />}
               </div>
               {errors.lead_email && (
                 <span className="text-xs text-destructive">
@@ -445,6 +470,15 @@ export function NovoOrcamentoPage() {
                 </span>
               )}
             </div>
+
+            {guestLink.linked_guest && (
+              <div className="sm:col-span-3">
+                <LinkedGuestIndicator
+                  guest={guestLink.linked_guest}
+                  onUnlink={guestLink.unlink}
+                />
+              </div>
+            )}
           </div>
         </section>
 

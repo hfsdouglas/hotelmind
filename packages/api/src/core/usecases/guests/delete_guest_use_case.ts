@@ -1,4 +1,5 @@
 import {
+  GuestLinkedToQuotesError,
   GuestLinkedToReservationsError,
   GuestNotFoundError,
 } from '@/core/errors/guest_errors'
@@ -20,6 +21,12 @@ export class DeleteGuestUseCase {
       id
     )
     if (links > 0) throw new GuestLinkedToReservationsError(links)
+
+    const quote_links = await this.guest_repository.count_quote_links(
+      hotel_id,
+      id
+    )
+    if (quote_links > 0) throw new GuestLinkedToQuotesError(quote_links)
 
     await this.address_repository.delete(hotel_id, id)
     await this.guest_repository.delete(hotel_id, id)

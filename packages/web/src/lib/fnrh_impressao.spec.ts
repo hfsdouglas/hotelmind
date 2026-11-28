@@ -21,6 +21,7 @@ function make_hospede(
 ): Hospede {
   return {
     id: `hospede-${posicao}`,
+    hospede_id: null,
     posicao,
     ficha_status: 'pendente',
     preenchido_por: null,

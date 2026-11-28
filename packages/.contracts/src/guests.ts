@@ -48,3 +48,18 @@ export type GuestInput = { nome_completo: string } & {
 } & {
   endereco?: GuestAddressInput | null
 }
+
+/** Exact contact lookup: exactly one of `telefone` or `email`. */
+export type GuestLookupParams = { telefone: string } | { email: string }
+
+/** `guest` is set only on a single match; `ambiguous` is true on 2+ matches. */
+export interface GuestLookupResult {
+  guest: Guest | null
+  ambiguous: boolean
+}
+
+/** Minimal guest reference linked to another resource. */
+export interface GuestSummary {
+  id: string
+  nome_completo: string
+}

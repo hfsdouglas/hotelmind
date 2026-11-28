@@ -102,7 +102,7 @@ describe('ModalEditarFichaFnrh', () => {
     expect(screen.queryByRole('button', { name: /rascunho/i })).toBeNull()
   })
 
-  it('salva a ficha com a posicao do hospede e concluir verdadeiro', async () => {
+  it('salva a ficha com a posicao do hospede sem enviar concluir (Rev. 2, RF28)', async () => {
     const user = userEvent.setup()
     const { onSubmit } = setup()
 
@@ -116,8 +116,39 @@ describe('ModalEditarFichaFnrh', () => {
     expect(arg.data).toMatchObject({
       nome_completo: 'Ana Souza',
       profissao: 'Médica',
-      concluir: true,
     })
+    expect(arg.data).not.toHaveProperty('concluir')
+  })
+
+  it('abre e salva a ficha de uma posição vazia (id null) pela posição (Rev. 1, CA24)', async () => {
+    const user = userEvent.setup()
+    const { onSubmit } = setup({
+      hospede: makeHospede({
+        id: null,
+        hospede_id: null,
+        posicao: 2,
+        nome_completo: null,
+        cidade: null,
+        estado: null,
+        logradouro: null,
+        numero_endereco: null,
+        bairro: null,
+        cep: null,
+      }),
+    })
+
+    expect(
+      screen.getByRole('dialog', { name: 'Ficha FNRH - Hóspede 2' })
+    ).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Nome Completo *'), 'Beto Lima')
+    await user.click(screen.getByRole('button', { name: 'Salvar Ficha' }))
+
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+    expect(onSubmit.mock.calls[0][0].posicao).toBe(2)
+    expect(onSubmit.mock.calls[0][0].data).toMatchObject({
+      nome_completo: 'Beto Lima',
+    })
+    expect(onSubmit.mock.calls[0][0].data).not.toHaveProperty('concluir')
   })
 
   it('desabilita o botao e mostra Salvando enquanto pendente', () => {

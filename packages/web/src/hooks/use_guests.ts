@@ -11,6 +11,32 @@ export function api_error_message(error: unknown, fallback: string): string {
   return typeof message === 'string' && message ? message : fallback
 }
 
+/** Minimum term length for the guest search (RF02). */
+export const GUEST_SEARCH_MIN_LENGTH = 2
+/** Maximum results listed by the guest search (RF02). */
+export const GUEST_SEARCH_LIMIT = 10
+
+/**
+ * Searches the hotel guests by name, phone, CPF or e-mail (`GET /guests`).
+ * Idle below 2 characters; returns the guests of the first page (up to 10).
+ */
+export function useGuestSearch(busca: string) {
+  const term = busca.trim()
+  return useQuery({
+    queryKey: [GUESTS_QUERY_KEY, 'search', term],
+    queryFn: () =>
+      guestsService.list({
+        busca: term,
+        limite: GUEST_SEARCH_LIMIT,
+        pagina: 1,
+      }),
+    select: page => page.data,
+    enabled: term.length >= GUEST_SEARCH_MIN_LENGTH,
+    staleTime: 30_000,
+    retry: false,
+  })
+}
+
 export function useGuest(id: string | undefined) {
   return useQuery({
     queryKey: [GUESTS_QUERY_KEY, id],

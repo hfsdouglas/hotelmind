@@ -68,10 +68,11 @@ function make_reserva(overrides: Partial<Reserva> = {}): Reserva {
 function make_hospede(
   posicao: number,
   nome_completo: string | null,
-  ficha_status: 'pendente' | 'rascunho' | 'preenchida' = 'pendente'
+  ficha_status: 'pendente' | 'preenchida' = 'pendente'
 ) {
   return {
     id: `h-${posicao}`,
+    hospede_id: null,
     posicao,
     ficha_status,
     preenchido_por: null,
@@ -171,7 +172,7 @@ describe('map_reserva_to_calendario', () => {
     const result = map_reserva_to_calendario(
       make_reserva({
         hospedes: [
-          make_hospede(2, 'Carlos Lima', 'rascunho'),
+          make_hospede(2, 'Carlos Lima', 'preenchida'),
           make_hospede(1, '', 'pendente'),
         ],
       }),
@@ -180,7 +181,27 @@ describe('map_reserva_to_calendario', () => {
 
     expect(result.hospedes).toEqual([
       { posicao: 1, nome: null, ficha_status: 'pendente' },
-      { posicao: 2, nome: 'Carlos Lima', ficha_status: 'rascunho' },
+      { posicao: 2, nome: 'Carlos Lima', ficha_status: 'preenchida' },
+    ])
+  })
+
+  it('mapeia as posições virtuais (id null) como pendentes (Rev. 1, CA24)', () => {
+    const result = map_reserva_to_calendario(
+      make_reserva({
+        hospedes: [
+          {
+            ...make_hospede(1, 'Ana Souza', 'pendente'),
+            preenchido_por: 'sistema',
+          },
+          { ...make_hospede(2, null, 'pendente'), id: null, hospede_id: null },
+        ] as never,
+      }),
+      make_quarto()
+    )
+
+    expect(result.hospedes).toEqual([
+      { posicao: 1, nome: 'Ana Souza', ficha_status: 'pendente' },
+      { posicao: 2, nome: null, ficha_status: 'pendente' },
     ])
   })
 

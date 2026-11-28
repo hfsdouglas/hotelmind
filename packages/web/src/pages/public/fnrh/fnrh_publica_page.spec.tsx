@@ -62,6 +62,7 @@ describe('FnrhPublicaPage', () => {
       hospedes: [
         {
           id: 'h1',
+          hospede_id: null,
           posicao: 1,
           ficha_status: 'preenchida',
           preenchido_por: 'cliente',
@@ -91,6 +92,7 @@ describe('FnrhPublicaPage', () => {
         },
         {
           id: 'h2',
+          hospede_id: null,
           posicao: 2,
           ficha_status: 'pendente',
           preenchido_por: null,
@@ -530,5 +532,145 @@ describe('FnrhPublicaPage: consulta de CEP pela rota pública', () => {
     expect(await cep_input()).toHaveValue('01310-930')
     expect(estrangeiro()).not.toBeChecked()
     expect(cep_lookup_requests).toHaveLength(0)
+  })
+})
+
+describe('FnrhPublicaPage: Rev. 1/Rev. 2 (posições virtuais, sem rascunho e sem concluir)', () => {
+  const TOKEN = 'token-publico-rev1'
+
+  function make_hospede(overrides: Partial<Hospede> = {}): Hospede {
+    return {
+      id: 'h1',
+      hospede_id: 'guest-1',
+      posicao: 1,
+      ficha_status: 'pendente',
+      preenchido_por: 'sistema',
+      preenchido_em: '2026-11-01T12:00:00Z',
+      nome_completo: 'Mariana Ximenes',
+      nacionalidade: 'Brasileira',
+      data_nascimento: '1985-04-26',
+      sexo: 'F',
+      profissao: 'Atriz',
+      tipo_documento: 'cpf',
+      numero_documento: '12345678909',
+      logradouro: 'Av Atlantica',
+      numero_endereco: '1000',
+      complemento: null,
+      bairro: 'Copacabana',
+      cidade: 'Rio de Janeiro',
+      estado: 'RJ',
+      cep: '22000000',
+      pais_residencia: 'Brasil',
+      endereco_estrangeiro: false,
+      cmun: null,
+      telefone: '21988889999',
+      email: 'mariana@example.com',
+      motivo_viagem: 'Lazer / Férias',
+      meio_transporte: 'Avião',
+      responsavel_posicao: null,
+      ...overrides,
+    } as Hospede
+  }
+
+  const vazia = (posicao: number) =>
+    make_hospede({
+      id: null,
+      hospede_id: null,
+      posicao,
+      preenchido_por: null,
+      preenchido_em: null,
+      nome_completo: null,
+      nacionalidade: null,
+      data_nascimento: null,
+      sexo: null,
+      profissao: null,
+      tipo_documento: null,
+      numero_documento: null,
+      logradouro: null,
+      numero_endereco: null,
+      bairro: null,
+      cidade: null,
+      estado: null,
+      cep: null,
+      pais_residencia: null,
+      telefone: null,
+      email: null,
+      motivo_viagem: null,
+      meio_transporte: null,
+    } as unknown as Partial<Hospede>)
+
+  function render_page(hospedes: Hospede[]) {
+    vi.mocked(reservasService.getFnrhPublica).mockResolvedValue({
+      hotel_nome: 'Hotel Fazenda das Palmeiras',
+      titular_nome: 'Mariana Ximenes',
+      check_in: '2026-12-10',
+      check_out: '2026-12-15',
+      quarto_identificacao: '201',
+      total_hospedes: hospedes.length,
+      fnrh_enviada_em: null,
+      hospedes,
+      tema: null,
+    } as FnrhPublicaView)
+    vi.mocked(reservasService.salvarFichaPublica).mockImplementation(
+      async (_token, posicao, dados) =>
+        ({
+          ...make_hospede(),
+          ...dados,
+          id: `h${posicao}`,
+          posicao,
+          ficha_status: 'preenchida',
+          preenchido_por: 'cliente',
+        }) as never
+    )
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={[`/fnrh/${TOKEN}`]}>
+          <Routes>
+            <Route path="/fnrh/:token" element={<FnrhPublicaPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    )
+    return { user: userEvent.setup(), error }
+  }
+
+  beforeEach(() => vi.clearAllMocks())
+  afterEach(() => vi.restoreAllMocks())
+
+  it('lista as posições vazias (id null) com o rótulo "Hóspede N" e "Pendente" (CA24)', async () => {
+    const { error } = render_page([make_hospede(), vazia(2), vazia(3)])
+
+    expect(await screen.findByText('Hóspede 2')).toBeInTheDocument()
+    expect(screen.getByText('Hóspede 3')).toBeInTheDocument()
+    expect(screen.getAllByText('Pendente').length).toBeGreaterThanOrEqual(2)
+    expect(error.mock.calls.some(call => String(call[0]).includes('key'))).toBe(
+      false
+    )
+  })
+
+  it('mostra só "Pendente"/"Preenchida": um status legado "rascunho" aparece como Pendente (CA28)', async () => {
+    render_page([
+      make_hospede({ ficha_status: 'rascunho' as Hospede['ficha_status'] }),
+    ])
+
+    expect(await screen.findByText('Pendente')).toBeInTheDocument()
+    expect(screen.queryByText('Rascunho')).not.toBeInTheDocument()
+  })
+
+  it('salva a ficha do titular sem enviar concluir (RF28, CA28)', async () => {
+    const { user } = render_page([make_hospede()])
+
+    await user.click(
+      await screen.findByRole('button', { name: /salvar ficha/i })
+    )
+
+    await waitFor(() =>
+      expect(reservasService.salvarFichaPublica).toHaveBeenCalledTimes(1)
+    )
+    const [, posicao, dados] = vi.mocked(reservasService.salvarFichaPublica)
+      .mock.calls[0]
+    expect(posicao).toBe(1)
+    expect(dados).not.toHaveProperty('concluir')
   })
 })

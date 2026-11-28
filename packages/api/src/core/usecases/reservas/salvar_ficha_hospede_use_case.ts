@@ -1,6 +1,7 @@
-import type { FichaStatus, SaveFichaPayload } from '@hotelmind/contracts'
+import type { SaveFichaPayload } from '@hotelmind/contracts'
 import type { ReservaHospede } from '@/core/entities/reserva_hospede'
 import {
+  ReservaHospedeDuplicadoError,
   ReservaNotFoundError,
   ReservaValidationError,
 } from '@/core/errors/reserva_errors'
@@ -8,10 +9,7 @@ import type {
   IReservaHospedeRepository,
   IReservaRepository,
 } from '@/core/repositories/reservas/reserva_repository'
-import {
-  type FichaGuestAddressService,
-  omit_ficha_address,
-} from '@/core/services/ficha_guest_address_service'
+import type { FichaGuestService } from '@/core/services/ficha_guest_service'
 import { FnrhValidationService } from '@/core/services/fnrh_validation_service'
 
 export interface SalvarFichaHospedeInput {
@@ -25,7 +23,7 @@ export class SalvarFichaHospedeUseCase {
   constructor(
     private readonly reservas_repo: IReservaRepository,
     private readonly hospedes_repo: IReservaHospedeRepository,
-    private readonly address_service: FichaGuestAddressService,
+    private readonly ficha_guest_service: FichaGuestService,
     private readonly validation_service: FnrhValidationService = new FnrhValidationService()
   ) {}
 
@@ -44,36 +42,37 @@ export class SalvarFichaHospedeUseCase {
     }
 
     const current = await this.hospedes_repo.find_by_reserva_and_posicao(
-      reserva_id,
+      hotel_id,
+      reserva.id,
       posicao
     )
-    if (!current) {
-      throw new ReservaValidationError('Hóspede não encontrado.')
+
+    // Resolve o cadastro e valida a ficha completa (cadastro atual + payload)
+    // antes de qualquer escrita (RF21, RF28).
+    const plan = await this.ficha_guest_service.plan(hotel_id, current, dados)
+    this.validation_service.validar_e_lancar(plan.merged)
+
+    if (plan.guest_id) {
+      const rows = await this.hospedes_repo.find_by_reserva_id(
+        hotel_id,
+        reserva.id
+      )
+      const occupied = rows.some(
+        row => row.posicao !== posicao && row.hospede_id === plan.guest_id
+      )
+      if (occupied) throw new ReservaHospedeDuplicadoError()
     }
-    const address = this.address_service.merge(current, dados)
 
-    let status_ficha: FichaStatus = 'rascunho'
-    if (dados.concluir) {
-      this.validation_service.validar_e_lancar(dados)
-      status_ficha = 'preenchida'
-    }
+    const hospede_id = await this.ficha_guest_service.apply(plan)
 
-    const hospede_id = address
-      ? await this.address_service.save(hotel_id, current, dados, address)
-      : undefined
-
-    const updated = await this.hospedes_repo.update_ficha(reserva_id, posicao, {
-      ...omit_ficha_address(dados),
+    return this.hospedes_repo.upsert_ficha(hotel_id, reserva.id, posicao, {
       hospede_id,
-      ficha_status: status_ficha,
+      ficha_status: 'preenchida',
       preenchido_por: 'hotel',
       preenchido_em: new Date(),
+      motivo_viagem: plan.merged.motivo_viagem ?? null,
+      meio_transporte: plan.merged.meio_transporte ?? null,
+      responsavel_posicao: plan.merged.responsavel_posicao ?? null,
     })
-
-    if (!updated) {
-      throw new ReservaValidationError('Hóspede não encontrado.')
-    }
-
-    return updated
   }
 }

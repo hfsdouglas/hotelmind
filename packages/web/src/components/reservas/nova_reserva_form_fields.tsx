@@ -27,8 +27,12 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Controller } from 'react-hook-form'
+import { ContactLookupSpinner } from '@/components/guests/contact_lookup_spinner'
+import { GuestSearchButton } from '@/components/guests/guest_search_button'
+import { LinkedGuestIndicator } from '@/components/guests/linked_guest_indicator'
 import { DailyDiscountSection } from '@/components/reservas/daily_discount_section'
 import { ModalConflitoReserva } from '@/components/reservas/modal_conflito_reserva'
+import { useGuestLinkForm } from '@/hooks/use_guest_link_form'
 import { useHotelConfiguracao } from '@/hooks/use_hotel_configuracao'
 import type { useNovaReservaForm } from '@/hooks/use_nova_reserva_form'
 import { useNovaReservaOpcoes } from '@/hooks/use_nova_reserva_opcoes'
@@ -99,6 +103,16 @@ export function NovaReservaFormFields({
     setValue,
     formState: { errors },
   } = form
+
+  const guestLink = useGuestLinkForm({
+    setValue,
+    fields: {
+      nome: 'titular_nome',
+      telefone: 'titular_telefone',
+      email: 'titular_email',
+      hospede_id: 'hospede_id',
+    },
+  })
 
   const checkIn = watch('check_in')
   const checkOut = watch('check_out')
@@ -742,14 +756,17 @@ export function NovaReservaFormFields({
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <Label htmlFor="titular_nome">Nome Completo *</Label>
-              <div className="relative mt-1">
-                <User className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="titular_nome"
-                  className="pl-9 h-9"
-                  placeholder="Nome completo do responsável"
-                  {...register('titular_nome')}
-                />
+              <div className="mt-1 flex gap-2">
+                <div className="relative flex-1">
+                  <User className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="titular_nome"
+                    className="pl-9 h-9"
+                    placeholder="Nome completo do responsável"
+                    {...register('titular_nome')}
+                  />
+                </div>
+                <GuestSearchButton onSelect={guestLink.select_guest} />
               </div>
               {errors.titular_nome && (
                 <span className="text-xs text-destructive">
@@ -764,9 +781,10 @@ export function NovaReservaFormFields({
                 <Phone className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="titular_telefone"
-                  className="pl-9 h-9"
+                  className="pl-9 pr-9 h-9"
                   placeholder="(00) 00000-0000"
                   inputMode="tel"
+                  aria-busy={guestLink.is_phone_loading || undefined}
                   {...register('titular_telefone', {
                     onChange: e => {
                       setValue(
@@ -776,9 +794,12 @@ export function NovaReservaFormFields({
                           shouldValidate: true,
                         }
                       )
+                      guestLink.phone_handlers.onChange(e)
                     },
+                    onBlur: e => guestLink.phone_handlers.onBlur(e),
                   })}
                 />
+                {guestLink.is_phone_loading && <ContactLookupSpinner />}
               </div>
               {errors.titular_telefone && (
                 <span className="text-xs text-destructive">
@@ -794,10 +815,14 @@ export function NovaReservaFormFields({
                 <Input
                   id="titular_email"
                   type="email"
-                  className="pl-9 h-9"
+                  className="pl-9 pr-9 h-9"
                   placeholder="cliente@exemplo.com"
-                  {...register('titular_email')}
+                  aria-busy={guestLink.is_email_loading || undefined}
+                  {...register('titular_email', {
+                    onChange: e => guestLink.email_handlers.onChange(e),
+                  })}
                 />
+                {guestLink.is_email_loading && <ContactLookupSpinner />}
               </div>
               {errors.titular_email && (
                 <span className="text-xs text-destructive">
@@ -805,6 +830,15 @@ export function NovaReservaFormFields({
                 </span>
               )}
             </div>
+
+            {guestLink.linked_guest && (
+              <div className="sm:col-span-3">
+                <LinkedGuestIndicator
+                  guest={guestLink.linked_guest}
+                  onUnlink={guestLink.unlink}
+                />
+              </div>
+            )}
 
             <div className="sm:col-span-3 space-y-1.5">
               <Label htmlFor="observacoes">

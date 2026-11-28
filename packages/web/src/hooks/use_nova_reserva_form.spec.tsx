@@ -333,3 +333,51 @@ describe('useNovaReservaForm - conflict alternatives', () => {
     expect(result.current.conflito.open).toBe(false)
   })
 })
+
+describe('useNovaReservaForm - hospede_id (RF04, RF11)', () => {
+  it('starts without a linked guest', () => {
+    const { result } = render_form()
+
+    expect(result.current.form.getValues('hospede_id') ?? null).toBeNull()
+  })
+
+  it('sends hospede_id when a guest is linked', async () => {
+    const captured = capture_post_body()
+    const { result, onSuccess } = render_form()
+    fill_valid_form(result, { hospede_id: 'guest-1' })
+
+    await act(async () => {
+      await result.current.onSubmit()
+    })
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+    expect(captured.body?.hospede_id).toBe('guest-1')
+  })
+
+  it('omits hospede_id when no guest is linked (CA03)', async () => {
+    const captured = capture_post_body()
+    const { result, onSuccess } = render_form()
+    fill_valid_form(result, { hospede_id: null })
+
+    await act(async () => {
+      await result.current.onSubmit()
+    })
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+    expect(captured.body).not.toHaveProperty('hospede_id')
+  })
+
+  it('shows the API message when the linked guest is not found (RF13)', async () => {
+    const { result, onSuccess } = render_form()
+    fill_valid_form(result, { hospede_id: 'guest-hotel-b' })
+
+    await act(async () => {
+      await result.current.onSubmit()
+    })
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Hóspede não encontrado.')
+    )
+    expect(onSuccess).not.toHaveBeenCalled()
+  })
+})

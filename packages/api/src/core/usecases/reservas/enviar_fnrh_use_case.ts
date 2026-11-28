@@ -1,3 +1,4 @@
+import { Reserva } from '@/core/entities/reserva'
 import {
   FnrhLinkInvalidoError,
   ReservaValidationError,
@@ -30,8 +31,13 @@ export class EnviarFnrhUseCase {
       throw new FnrhLinkInvalidoError()
     }
 
-    const hospedes = await this.hospedes_repo.find_by_reserva_id(reserva.id)
-    const pendentes = hospedes.filter(h => h.ficha_status !== 'preenchida')
+    const hospedes = await this.hospedes_repo.find_by_reserva_id(
+      reserva.hotel_id,
+      reserva.id
+    )
+    // Positions without a pivot row are virtual and count as pending (RF17).
+    const positions = new Reserva({ ...reserva, hospedes }).guest_positions
+    const pendentes = positions.filter(h => h.ficha_status !== 'preenchida')
 
     if (pendentes.length > 0) {
       const posicoes = pendentes.map(h => h.posicao).join(', ')

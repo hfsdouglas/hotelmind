@@ -1,4 +1,39 @@
 import type { Reserva } from '@/core/entities/reserva'
+import type { ReservaHospede } from '@/core/entities/reserva_hospede'
+
+/** A guest position (pivot row or virtual) as the HTTP `Hospede` shape. */
+export function hospede_to_response(h: ReservaHospede) {
+  return {
+    id: h.id,
+    hospede_id: h.hospede_id,
+    posicao: h.posicao,
+    ficha_status: h.ficha_status,
+    preenchido_por: h.preenchido_por,
+    preenchido_em: h.preenchido_em ? h.preenchido_em.toISOString() : null,
+    nome_completo: h.nome_completo,
+    nacionalidade: h.nacionalidade,
+    data_nascimento: h.data_nascimento,
+    sexo: h.sexo,
+    profissao: h.profissao,
+    tipo_documento: h.tipo_documento,
+    numero_documento: h.numero_documento,
+    logradouro: h.logradouro,
+    numero_endereco: h.numero_endereco,
+    complemento: h.complemento,
+    bairro: h.bairro,
+    cidade: h.cidade,
+    estado: h.estado,
+    cep: h.cep,
+    endereco_estrangeiro: h.endereco_estrangeiro,
+    cmun: h.cmun,
+    pais_residencia: h.pais_residencia,
+    telefone: h.telefone,
+    email: h.email,
+    motivo_viagem: h.motivo_viagem,
+    meio_transporte: h.meio_transporte,
+    responsavel_posicao: h.responsavel_posicao,
+  }
+}
 
 export function reserva_to_response(r: Reserva) {
   return {
@@ -41,35 +76,7 @@ export function reserva_to_response(r: Reserva) {
     regime_alimentacao: r.regime_alimentacao,
     parceiro: r.parceiro ?? r.parceiro_comercial,
     parceiro_comercial: r.parceiro ?? r.parceiro_comercial,
-    hospedes: r.hospedes?.map(h => ({
-      id: h.id,
-      posicao: h.posicao,
-      ficha_status: h.ficha_status,
-      preenchido_por: h.preenchido_por,
-      preenchido_em: h.preenchido_em ? h.preenchido_em.toISOString() : null,
-      nome_completo: h.nome_completo,
-      nacionalidade: h.nacionalidade,
-      data_nascimento: h.data_nascimento,
-      sexo: h.sexo,
-      profissao: h.profissao,
-      tipo_documento: h.tipo_documento,
-      numero_documento: h.numero_documento,
-      logradouro: h.logradouro,
-      numero_endereco: h.numero_endereco,
-      complemento: h.complemento,
-      bairro: h.bairro,
-      cidade: h.cidade,
-      estado: h.estado,
-      cep: h.cep,
-      endereco_estrangeiro: h.endereco_estrangeiro,
-      cmun: h.cmun,
-      pais_residencia: h.pais_residencia,
-      telefone: h.telefone,
-      email: h.email,
-      motivo_viagem: h.motivo_viagem,
-      meio_transporte: h.meio_transporte,
-      responsavel_posicao: h.responsavel_posicao,
-    })),
+    hospedes: r.guest_positions.map(hospede_to_response),
     criado_em: r.created_at.toISOString(),
     atualizado_em: r.updated_at.toISOString(),
   }

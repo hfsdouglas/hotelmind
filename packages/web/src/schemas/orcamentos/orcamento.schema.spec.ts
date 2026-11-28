@@ -71,3 +71,32 @@ describe('orcamentoFormSchema - descontos (spec 042)', () => {
     ).toBe(false)
   })
 })
+
+describe('orcamentoFormSchema - hospede_id (RF09)', () => {
+  it('keeps the linked hospede_id in the parsed data', () => {
+    const result = orcamentoFormSchema.safeParse({
+      ...base,
+      hospede_id: 'guest-1',
+    })
+
+    expect(result.success).toBe(true)
+    expect(result.data?.hospede_id).toBe('guest-1')
+  })
+
+  it('keeps hospede_id null (unlink on edit)', () => {
+    const result = orcamentoFormSchema.safeParse({ ...base, hospede_id: null })
+
+    expect(result.success).toBe(true)
+    expect(result.data).toHaveProperty('hospede_id', null)
+  })
+
+  it('still requires the lead fields with a linked guest (RF10)', () => {
+    const result = orcamentoFormSchema.safeParse({
+      ...base,
+      lead_nome: '',
+      hospede_id: 'guest-1',
+    })
+
+    expect(result.success).toBe(false)
+  })
+})

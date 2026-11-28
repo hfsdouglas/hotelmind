@@ -1,185 +1,200 @@
 import { randomUUID } from 'node:crypto'
-import type { ReservaListParams, ReservaStatus } from '@hotelmind/contracts'
+import type {
+  FichaFnrh,
+  FichaPreenchidaPor,
+  FichaStatus,
+  ReservaListParams,
+  ReservaStatus,
+} from '@hotelmind/contracts'
 import { Reserva } from '@/core/entities/reserva'
 import { ReservaHospede } from '@/core/entities/reserva_hospede'
 import { OrcamentoNaoConversivelError } from '@/core/errors/orcamento_errors'
-import { ReservaValidationError } from '@/core/errors/reserva_errors'
 import type { InMemoryGuestAddressRepository } from '@/core/repositories/guest_addresses/in-memory/in_memory_guest_address_repository'
+import { InMemoryGuestRepository } from '@/core/repositories/guests/in-memory/in_memory_guest_repository'
 import type { PaginatedResult } from '@/core/repositories/pagination'
 import type {
   CreateReservaData,
   CreateReservaHospedeData,
   IReservaHospedeRepository,
   IReservaRepository,
-  UpdateFichaHospedeData,
   UpdateReservaData,
+  UpsertFichaData,
 } from '@/core/repositories/reservas/reserva_repository'
 import { computeObjectSha256 } from '@/core/utils/canonical_hash'
 import { extract_hotel_prefix } from '@/core/utils/hotel_code'
 
+/** A stored pivot row: only the link, the ficha state and the stay data. */
+export interface StoredReservaHospede {
+  id: string
+  hotel_id: string
+  reserva_id: string
+  hospede_id: string
+  posicao: number
+  ficha_status: FichaStatus
+  preenchido_por: FichaPreenchidaPor | null
+  preenchido_em: Date | null
+  motivo_viagem: string | null
+  meio_transporte: string | null
+  responsavel_posicao: number | null
+}
+
 export class InMemoryReservaHospedeRepository
   implements IReservaHospedeRepository
 {
-  /** Fichas as stored: no address (it lives in the linked guest's address). */
-  public items: ReservaHospede[] = []
+  /** Pivot rows as stored (no personal data: it lives in the guest record). */
+  public items: StoredReservaHospede[] = []
 
-  /** Joins the linked guest address, like the Prisma include does. */
+  /**
+   * Reads compose each row with the guest record and address, like the
+   * Prisma include. Use cases must receive the same `guests` instance.
+   */
   constructor(
-    private readonly guest_addresses?: InMemoryGuestAddressRepository
+    private readonly guest_addresses?: InMemoryGuestAddressRepository,
+    private readonly guests: InMemoryGuestRepository = new InMemoryGuestRepository()
   ) {}
 
-  private with_address(ficha: ReservaHospede): ReservaHospede {
-    const address = ficha.hospede_id
-      ? (this.guest_addresses?.get(ficha.hospede_id) ?? null)
-      : null
-    if (!address) return ficha
-    return new ReservaHospede({
-      ...ficha,
-      logradouro: address.logradouro,
-      numero_endereco: address.numero_endereco,
-      complemento: address.complemento,
-      bairro: address.bairro,
-      cidade: address.cidade,
-      estado: address.estado,
-      cep: address.cep,
-      endereco_estrangeiro: address.estrangeiro,
-      cmun: address.cmun,
-      pais_residencia: address.pais_residencia,
-    })
-  }
-
-  async create_many(hospedes: CreateReservaHospedeData[]): Promise<void> {
-    for (const h of hospedes) {
-      const entity = new ReservaHospede({
-        id: randomUUID(),
-        reserva_id: h.reserva_id,
-        posicao: h.posicao,
-        ficha_status: h.ficha_status ?? 'pendente',
-        nome_completo: h.nome_completo,
-        telefone: h.telefone,
-        email: h.email,
-      })
-      this.items.push(entity)
+  async find_guest_ficha(
+    hotel_id: string,
+    hospede_id: string
+  ): Promise<Partial<FichaFnrh> | null> {
+    const guest = await this.guests.find_by_id(hotel_id, hospede_id)
+    if (!guest) return null
+    const address = this.guest_addresses?.get(hospede_id) ?? null
+    return {
+      nome_completo: guest.nome_completo,
+      nacionalidade: guest.nacionalidade,
+      data_nascimento: guest.data_nascimento,
+      sexo: guest.sexo,
+      profissao: guest.profissao,
+      tipo_documento: guest.tipo_documento,
+      numero_documento: guest.numero_documento,
+      telefone: guest.telefone,
+      email: guest.email,
+      logradouro: address?.logradouro ?? null,
+      numero_endereco: address?.numero_endereco ?? null,
+      complemento: address?.complemento ?? null,
+      bairro: address?.bairro ?? null,
+      cidade: address?.cidade ?? null,
+      estado: address?.estado ?? null,
+      cep: address?.cep ?? null,
+      endereco_estrangeiro: address?.estrangeiro ?? false,
+      cmun: address?.cmun ?? null,
+      pais_residencia: address?.pais_residencia ?? null,
     }
   }
 
-  async find_by_reserva_id(reserva_id: string): Promise<ReservaHospede[]> {
-    return this.items
-      .filter(h => h.reserva_id === reserva_id)
+  private async compose(row: StoredReservaHospede): Promise<ReservaHospede> {
+    const ficha = await this.find_guest_ficha(row.hotel_id, row.hospede_id)
+    return new ReservaHospede({
+      ...ficha,
+      id: row.id,
+      reserva_id: row.reserva_id,
+      hospede_id: row.hospede_id,
+      posicao: row.posicao,
+      ficha_status: row.ficha_status,
+      preenchido_por: row.preenchido_por,
+      preenchido_em: row.preenchido_em,
+      motivo_viagem: row.motivo_viagem,
+      meio_transporte: row.meio_transporte,
+      responsavel_posicao: row.responsavel_posicao,
+    })
+  }
+
+  async create(data: CreateReservaHospedeData): Promise<ReservaHospede> {
+    const row: StoredReservaHospede = {
+      id: randomUUID(),
+      hotel_id: data.hotel_id,
+      reserva_id: data.reserva_id,
+      hospede_id: data.hospede_id,
+      posicao: data.posicao,
+      ficha_status: data.ficha_status,
+      preenchido_por: data.preenchido_por,
+      preenchido_em: data.preenchido_em,
+      motivo_viagem: data.motivo_viagem ?? null,
+      meio_transporte: data.meio_transporte ?? null,
+      responsavel_posicao: data.responsavel_posicao ?? null,
+    }
+    this.items.push(row)
+    return this.compose(row)
+  }
+
+  async find_by_reserva_id(
+    hotel_id: string,
+    reserva_id: string
+  ): Promise<ReservaHospede[]> {
+    const rows = this.items
+      .filter(h => h.hotel_id === hotel_id && h.reserva_id === reserva_id)
       .sort((a, b) => a.posicao - b.posicao)
-      .map(h => this.with_address(h))
+    return Promise.all(rows.map(row => this.compose(row)))
   }
 
   async find_by_reserva_and_posicao(
+    hotel_id: string,
     reserva_id: string,
     posicao: number
   ): Promise<ReservaHospede | null> {
-    const item = this.items.find(
-      h => h.reserva_id === reserva_id && h.posicao === posicao
+    const row = this.items.find(
+      h =>
+        h.hotel_id === hotel_id &&
+        h.reserva_id === reserva_id &&
+        h.posicao === posicao
     )
-    return item ? this.with_address(item) : null
+    return row ? this.compose(row) : null
   }
 
-  async update_ficha(
+  async upsert_ficha(
+    hotel_id: string,
     reserva_id: string,
     posicao: number,
-    data: UpdateFichaHospedeData
-  ): Promise<ReservaHospede | null> {
+    data: UpsertFichaData
+  ): Promise<ReservaHospede> {
     const index = this.items.findIndex(
-      h => h.reserva_id === reserva_id && h.posicao === posicao
+      h =>
+        h.hotel_id === hotel_id &&
+        h.reserva_id === reserva_id &&
+        h.posicao === posicao
     )
-    if (index === -1) return null
-
-    const current = this.items[index]
-    const updated = new ReservaHospede({
-      id: current.id,
-      reserva_id: current.reserva_id,
-      hospede_id: data.hospede_id ?? current.hospede_id,
-      posicao: current.posicao,
-      ficha_status: data.ficha_status ?? current.ficha_status,
-      preenchido_por:
-        data.preenchido_por !== undefined
-          ? data.preenchido_por
-          : current.preenchido_por,
-      preenchido_em:
-        data.preenchido_em !== undefined
-          ? data.preenchido_em
-          : current.preenchido_em,
-      nome_completo:
-        data.nome_completo !== undefined
-          ? data.nome_completo
-          : current.nome_completo,
-      nacionalidade:
-        data.nacionalidade !== undefined
-          ? data.nacionalidade
-          : current.nacionalidade,
-      data_nascimento:
-        data.data_nascimento !== undefined
-          ? data.data_nascimento
-          : current.data_nascimento,
-      sexo: data.sexo !== undefined ? data.sexo : current.sexo,
-      profissao:
-        data.profissao !== undefined ? data.profissao : current.profissao,
-      tipo_documento:
-        data.tipo_documento !== undefined
-          ? data.tipo_documento
-          : current.tipo_documento,
-      numero_documento:
-        data.numero_documento !== undefined
-          ? data.numero_documento
-          : current.numero_documento,
-      telefone: data.telefone !== undefined ? data.telefone : current.telefone,
-      email: data.email !== undefined ? data.email : current.email,
+    const current = index === -1 ? null : this.items[index]
+    const row: StoredReservaHospede = {
+      id: current?.id ?? randomUUID(),
+      hotel_id,
+      reserva_id,
+      hospede_id: data.hospede_id,
+      posicao,
+      ficha_status: data.ficha_status,
+      preenchido_por: data.preenchido_por,
+      preenchido_em: data.preenchido_em,
       motivo_viagem:
         data.motivo_viagem !== undefined
           ? data.motivo_viagem
-          : current.motivo_viagem,
+          : (current?.motivo_viagem ?? null),
       meio_transporte:
         data.meio_transporte !== undefined
           ? data.meio_transporte
-          : current.meio_transporte,
+          : (current?.meio_transporte ?? null),
       responsavel_posicao:
         data.responsavel_posicao !== undefined
           ? data.responsavel_posicao
-          : current.responsavel_posicao,
-    })
-
-    this.items[index] = updated
-    return this.with_address(updated)
+          : (current?.responsavel_posicao ?? null),
+    }
+    if (index === -1) this.items.push(row)
+    else this.items[index] = row
+    return this.compose(row)
   }
 
-  async adjust_positions(
+  async remove_above(
+    hotel_id: string,
     reserva_id: string,
-    nova_quantidade: number
+    total: number
   ): Promise<void> {
-    const hospedes = await this.find_by_reserva_id(reserva_id)
-    const atual = hospedes.length
-
-    if (nova_quantidade === atual) return
-
-    if (nova_quantidade > atual) {
-      const novos: CreateReservaHospedeData[] = []
-      for (let p = atual + 1; p <= nova_quantidade; p++) {
-        novos.push({
-          reserva_id,
-          posicao: p,
-          ficha_status: 'pendente',
-        })
-      }
-      await this.create_many(novos)
-    } else {
-      // Reduzir: só remover da última para a primeira se não estiver preenchida
-      const a_remover = hospedes.slice(nova_quantidade)
-      const preenchidas = a_remover.filter(h => h.ficha_status === 'preenchida')
-      if (preenchidas.length > 0) {
-        throw new ReservaValidationError(
-          `Não é possível reduzir a quantidade de pessoas pois as posições (${preenchidas.map(h => h.posicao).join(', ')}) contêm fichas já preenchidas.`
+    this.items = this.items.filter(
+      h =>
+        !(
+          h.hotel_id === hotel_id &&
+          h.reserva_id === reserva_id &&
+          h.posicao > total
         )
-      }
-      this.items = this.items.filter(
-        h => !(h.reserva_id === reserva_id && h.posicao > nova_quantidade)
-      )
-    }
+    )
   }
 }
 
@@ -261,6 +276,14 @@ export class InMemoryReservaRepository implements IReservaRepository {
     })
 
     this.items.push(reserva)
+    if (data.titular && this.hospedes_repo) {
+      await this.hospedes_repo.create({
+        ...data.titular,
+        hotel_id: reserva.hotel_id,
+        reserva_id: reserva.id,
+        posicao: 1,
+      })
+    }
     return reserva
   }
 
@@ -355,7 +378,10 @@ export class InMemoryReservaRepository implements IReservaRepository {
     if (!item) return null
 
     if (this.hospedes_repo) {
-      const hospedes = await this.hospedes_repo.find_by_reserva_id(item.id)
+      const hospedes = await this.hospedes_repo.find_by_reserva_id(
+        item.hotel_id,
+        item.id
+      )
       return new Reserva({
         ...item,
         hospedes,
@@ -369,7 +395,10 @@ export class InMemoryReservaRepository implements IReservaRepository {
     if (!item) return null
 
     if (this.hospedes_repo) {
-      const hospedes = await this.hospedes_repo.find_by_reserva_id(item.id)
+      const hospedes = await this.hospedes_repo.find_by_reserva_id(
+        item.hotel_id,
+        item.id
+      )
       return new Reserva({
         ...item,
         hospedes,
@@ -455,11 +484,26 @@ export class InMemoryReservaRepository implements IReservaRepository {
 
     if (params.busca) {
       const q = params.busca.toLowerCase().trim()
-      filtered = filtered.filter(r => {
-        if (r.codigo.toLowerCase().includes(q)) return true
-        if (r.titular_nome.toLowerCase().includes(q)) return true
-        return false
-      })
+      // Like Postgres: código, titular or the name of any linked guest
+      // (pivot → guest record).
+      const guest_matches = new Set<string>()
+      if (this.hospedes_repo) {
+        for (const r of filtered) {
+          const rows = await this.hospedes_repo.find_by_reserva_id(
+            r.hotel_id,
+            r.id
+          )
+          if (rows.some(h => h.nome_completo?.toLowerCase().includes(q))) {
+            guest_matches.add(r.id)
+          }
+        }
+      }
+      filtered = filtered.filter(
+        r =>
+          r.codigo.toLowerCase().includes(q) ||
+          r.titular_nome.toLowerCase().includes(q) ||
+          guest_matches.has(r.id)
+      )
     }
 
     filtered.sort((a, b) => b.created_at.getTime() - a.created_at.getTime())
@@ -472,7 +516,10 @@ export class InMemoryReservaRepository implements IReservaRepository {
     const enriched = await Promise.all(
       paginated.map(async item => {
         if (this.hospedes_repo) {
-          const hospedes = await this.hospedes_repo.find_by_reserva_id(item.id)
+          const hospedes = await this.hospedes_repo.find_by_reserva_id(
+            item.hotel_id,
+            item.id
+          )
           return new Reserva({
             ...item,
             hospedes,

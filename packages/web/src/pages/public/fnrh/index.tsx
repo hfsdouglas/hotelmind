@@ -197,7 +197,6 @@ export function FnrhPublicaPage() {
         cep: normalize_cep(dados.cep, endereco_estrangeiro),
         endereco_estrangeiro,
         cmun: endereco_estrangeiro ? null : (dados.cmun ?? null),
-        concluir: true,
       })
     },
     onSuccess: (hospedeAtualizado, variables) => {
@@ -472,9 +471,7 @@ export function FnrhPublicaPage() {
                 className={`border transition-all duration-200 overflow-hidden ${
                   h.ficha_status === 'preenchida'
                     ? 'border-emerald-300 dark:border-emerald-800 shadow-xs'
-                    : h.ficha_status === 'rascunho'
-                      ? 'border-sky-300 dark:border-sky-800 shadow-xs'
-                      : 'border-border shadow-xs'
+                    : 'border-border shadow-xs'
                 }`}
               >
                 {/* Header do Card (Clicável para expandir/recolher) */}
@@ -488,9 +485,7 @@ export function FnrhPublicaPage() {
                       className={`h-8 w-8 rounded-full flex items-center justify-center font-bold text-xs ${
                         h.ficha_status === 'preenchida'
                           ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
-                          : h.ficha_status === 'rascunho'
-                            ? 'bg-sky-500/20 text-sky-700 dark:text-sky-300'
-                            : 'bg-muted text-muted-foreground'
+                          : 'bg-muted text-muted-foreground'
                       }`}
                     >
                       {h.posicao}
@@ -526,16 +521,12 @@ export function FnrhPublicaPage() {
                       className={`text-[11px] ${
                         h.ficha_status === 'preenchida'
                           ? 'bg-emerald-500/10 text-emerald-700 border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-800'
-                          : h.ficha_status === 'rascunho'
-                            ? 'bg-sky-500/10 text-sky-700 border-sky-300 dark:bg-sky-500/15 dark:text-sky-400 dark:border-sky-800'
-                            : 'bg-amber-500/10 text-amber-700 border-amber-300 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-800'
+                          : 'bg-amber-500/10 text-amber-700 border-amber-300 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-800'
                       }`}
                     >
                       {h.ficha_status === 'preenchida'
                         ? 'Preenchida'
-                        : h.ficha_status === 'rascunho'
-                          ? 'Rascunho'
-                          : 'Pendente'}
+                        : 'Pendente'}
                     </Badge>
                     {isExpanded ? (
                       <ChevronUp className="h-4 w-4 text-muted-foreground" />

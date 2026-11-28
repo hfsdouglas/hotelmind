@@ -137,7 +137,8 @@ export function montar_fichas_impressao(reserva: Reserva): FichaImpressao[] {
     const eh_cpf = hospede.tipo_documento === 'cpf'
     const numero_documento = aparar(hospede.numero_documento)
     return {
-      chave: hospede.id,
+      // Virtual positions (Rev. 1) have id null: fall back to the position.
+      chave: hospede.id ?? `posicao-${hospede.posicao}`,
       ordem: indice + 1,
       total: hospedes.length,
       nome: aparar(hospede.nome_completo),

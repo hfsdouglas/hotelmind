@@ -6,6 +6,7 @@ import {
   ReservaConflitoError,
   ReservaValidationError,
 } from '@/core/errors/reserva_errors'
+import type { IGuestRepository } from '@/core/repositories/guests/guest.repository'
 import type { IParceiroComercialRepository } from '@/core/repositories/parceiros_comerciais/parceiro_comercial_repository'
 import type { IQuartoRepository } from '@/core/repositories/quartos/quarto.repository'
 import type { IRegimeAlimentacaoRepository } from '@/core/repositories/regimes_alimentacao/regime_alimentacao.repository'
@@ -18,7 +19,9 @@ import {
   type DiscountDeps,
   DiscountRequestService,
 } from '@/core/services/discount_request_service'
+import { find_linked_guest } from '@/core/services/linked_guest_service'
 import { TarifarioPricingService } from '@/core/services/tarifario_pricing_service'
+import { TitularGuestService } from '@/core/services/titular_guest_service'
 import { ConsultarDisponibilidadeUseCase } from '@/core/usecases/reservas/consultar_disponibilidade_use_case'
 
 export interface CriarReservaInput extends CreateReservaPayload {
@@ -41,10 +44,14 @@ export class CriarReservaUseCase {
       tarifarios_repo,
       pricing_service
     ),
-    discounts?: DiscountDeps
+    discounts?: DiscountDeps,
+    private readonly guests_repo?: IGuestRepository
   ) {
     this.discount_request = new DiscountRequestService(discounts)
+    this.titular_service = new TitularGuestService(guests_repo, hospedes_repo)
   }
+
+  private readonly titular_service: TitularGuestService
 
   private readonly discount_request: DiscountRequestService
 
@@ -64,6 +71,19 @@ export class CriarReservaUseCase {
       observacoes,
       user_id,
     } = input
+
+    // 0. Titular: hóspede vinculado do mesmo hotel e dados válidos para o
+    // cadastro, antes de qualquer escrita (RF13, RF18)
+    if (input.hospede_id) {
+      await find_linked_guest(this.guests_repo, hotel_id, input.hospede_id)
+    }
+    const titular_input = {
+      hospede_id: input.hospede_id,
+      nome: titular_nome,
+      telefone: titular_telefone,
+      email: titular_email,
+    }
+    this.titular_service.validate(titular_input)
 
     await this.discount_request.validate_pets(hotel_id, input.quantidade_pets)
 
@@ -176,7 +196,13 @@ export class CriarReservaUseCase {
     const codigo = await this.reservas_repo.gerar_proximo_codigo(hotel_id)
     const token_fnrh = randomBytes(24).toString('base64url')
 
-    // 8. Criar reserva
+    // 8. Sincronizar o titular com o cadastro (vincula ou cria) e criar reserva
+    // Titular resolvido (vinculado ou criado) e a linha da posição 1 montada
+    // antes de qualquer escrita da reserva; reserva + pivô gravadas juntas (RNF06).
+    const titular = await this.titular_service.position(
+      hotel_id,
+      await this.titular_service.resolve(hotel_id, titular_input)
+    )
     const reserva = await this.reservas_repo.create({
       hotel_id,
       codigo,
@@ -206,21 +232,8 @@ export class CriarReservaUseCase {
       token_fnrh,
       token_fnrh_ativo: true,
       observacoes,
+      titular,
     })
-
-    // 9. Criar posições de hóspedes
-    const hospedes_para_criar = []
-    for (let p = 1; p <= total_pessoas; p++) {
-      hospedes_para_criar.push({
-        reserva_id: reserva.id,
-        posicao: p,
-        ficha_status: 'pendente' as const,
-        nome_completo: p === 1 ? titular_nome : null,
-        telefone: p === 1 ? (reserva.titular_telefone ?? null) : null,
-        email: p === 1 ? (reserva.titular_email ?? null) : null,
-      })
-    }
-    await this.hospedes_repo.create_many(hospedes_para_criar)
 
     // 10. Registrar histórico de status
     await this.reservas_repo.create_status_historico(
@@ -230,7 +243,10 @@ export class CriarReservaUseCase {
       user_id
     )
 
-    const hospedes = await this.hospedes_repo.find_by_reserva_id(reserva.id)
+    const hospedes = await this.hospedes_repo.find_by_reserva_id(
+      hotel_id,
+      reserva.id
+    )
     return new Reserva({
       ...reserva,
       hospedes,

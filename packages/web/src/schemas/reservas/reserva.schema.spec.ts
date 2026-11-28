@@ -99,3 +99,29 @@ describe('novaReservaFormSchema - descontos (spec 042)', () => {
     expect(result.data?.discount_authorization_token).toBe('token-abc')
   })
 })
+
+describe('novaReservaFormSchema - hospede_id (RF04, RF11)', () => {
+  it('keeps the linked hospede_id in the parsed data', () => {
+    const result = novaReservaFormSchema.safeParse({
+      ...base,
+      hospede_id: 'guest-1',
+    })
+
+    expect(result.success).toBe(true)
+    expect(result.data?.hospede_id).toBe('guest-1')
+  })
+
+  it('accepts hospede_id null (unlinked)', () => {
+    const result = novaReservaFormSchema.safeParse({
+      ...base,
+      hospede_id: null,
+    })
+
+    expect(result.success).toBe(true)
+    expect(result.data?.hospede_id ?? null).toBeNull()
+  })
+
+  it('accepts a form without hospede_id', () => {
+    expect(novaReservaFormSchema.safeParse(base).success).toBe(true)
+  })
+})

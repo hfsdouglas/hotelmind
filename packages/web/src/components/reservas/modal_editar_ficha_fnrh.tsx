@@ -139,7 +139,6 @@ export function ModalEditarFichaFnrh({
         cep: normalize_cep(formDataFicha.cep, endereco_estrangeiro),
         endereco_estrangeiro,
         cmun: endereco_estrangeiro ? null : (formDataFicha.cmun ?? null),
-        concluir: true,
       },
     })
   }
