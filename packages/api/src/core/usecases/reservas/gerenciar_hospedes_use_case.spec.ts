@@ -87,7 +87,7 @@ describe('Gerenciar Hospedes, Status e Edição da Reserva', () => {
 
     await tarifarios_repo.create({
       hotel_id,
-      categoria_quarto_id: 'cat-1',
+      categoria_quarto_ids: ['cat-1'],
       regime_alimentacao_id: regime_id,
       nome: 'Tarifa',
       valor_diaria: '200.00',

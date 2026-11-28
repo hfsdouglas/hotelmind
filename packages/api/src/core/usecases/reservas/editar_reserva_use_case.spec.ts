@@ -99,7 +99,7 @@ describe('EditarReservaUseCase - pets, descontos e limite (spec 042)', () => {
     })
     await tarifarios_repo.create({
       hotel_id: HOTEL,
-      categoria_quarto_id: 'cat-luxo',
+      categoria_quarto_ids: ['cat-luxo'],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifário Padrão Luxo',
       valor_diaria: '250.00',

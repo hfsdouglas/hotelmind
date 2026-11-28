@@ -212,7 +212,7 @@ describe('Reservas Routes', () => {
 
     await tarifarios_repo.create({
       hotel_id: HOTEL_ID,
-      categoria_quarto_id: 'cat-master',
+      categoria_quarto_ids: ['cat-master'],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifário Master',
       valor_diaria: '300.00',
@@ -262,7 +262,7 @@ describe('Reservas Routes', () => {
     })
     await tarifarios_repo.create({
       hotel_id: HOTEL_ID,
-      categoria_quarto_id: 'cat-master',
+      categoria_quarto_ids: ['cat-master'],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifário Master',
       valor_diaria: '300.00',
@@ -320,7 +320,7 @@ describe('Reservas Routes', () => {
 
     await tarifarios_repo.create({
       hotel_id: HOTEL_ID,
-      categoria_quarto_id: 'cat-master',
+      categoria_quarto_ids: ['cat-master'],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifa',
       valor_diaria: '200.00',
@@ -374,7 +374,7 @@ describe('Reservas Routes', () => {
     await tarifarios_repo.create({
       hotel_id: HOTEL_ID,
       parceiro_id: parceiro.id,
-      categoria_quarto_id: 'cat-corp',
+      categoria_quarto_ids: ['cat-corp'],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifa Corporativa Especial',
       valor_diaria: '175.00',
@@ -1129,7 +1129,7 @@ describe('Reservas Routes - descontos e limite (spec 042)', () => {
     quarto_id = quarto.id
     await tarifarios_repo.create({
       hotel_id: HOTEL_ID,
-      categoria_quarto_id: 'cat-master',
+      categoria_quarto_ids: ['cat-master'],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifário Master',
       valor_diaria: '300.00',

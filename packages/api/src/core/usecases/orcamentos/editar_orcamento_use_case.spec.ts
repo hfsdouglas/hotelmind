@@ -112,7 +112,7 @@ describe('EditarOrcamentoUseCase - preservação e limpeza de descontos', () => 
     )
     await tarifarios_repo.create({
       hotel_id: HOTEL,
-      categoria_quarto_id: cat.id,
+      categoria_quarto_ids: [cat.id],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifa Base',
       datas: ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'],

@@ -91,7 +91,7 @@ describe('CriarReservaUseCase & ConsultarDisponibilidadeUseCase', () => {
     // Cadastrar tarifário de 2026-12-01 até 2026-12-10 (R$ 250,00 por noite)
     await tarifarios_repo.create({
       hotel_id,
-      categoria_quarto_id: categoria_id,
+      categoria_quarto_ids: [categoria_id],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifário Padrão Luxo',
       valor_diaria: '250.00',
@@ -462,7 +462,7 @@ describe('CriarReservaUseCase - pets, descontos e limite (spec 042)', () => {
     quarto_id = quarto.id
     await tarifarios_repo.create({
       hotel_id,
-      categoria_quarto_id: 'cat-luxo',
+      categoria_quarto_ids: ['cat-luxo'],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifário Padrão Luxo',
       valor_diaria: '250.00',

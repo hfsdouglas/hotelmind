@@ -109,7 +109,7 @@ describe('Orcamentos & Leads Use Cases', () => {
       // 3. Setup tarifário cobrindo o período 2026-12-01 até 2026-12-03 (2 noites)
       await tarifarios_repo.create({
         hotel_id: 'hotel-1',
-        categoria_quarto_id: cat.id,
+        categoria_quarto_ids: [cat.id],
         regime_alimentacao_id: regime.id,
         nome: 'Tarifa Padrão Café',
         datas: ['2026-12-01', '2026-12-02'],
@@ -183,7 +183,7 @@ describe('Orcamentos & Leads Use Cases', () => {
       // Tarifa pública: R$ 500
       await tarifarios_repo.create({
         hotel_id: 'hotel-1',
-        categoria_quarto_id: cat.id,
+        categoria_quarto_ids: [cat.id],
         regime_alimentacao_id: regime.id,
         parceiro_id: null,
         nome: 'Tarifa Balcão',
@@ -195,7 +195,7 @@ describe('Orcamentos & Leads Use Cases', () => {
       // Tarifa parceiro: R$ 380
       await tarifarios_repo.create({
         hotel_id: 'hotel-1',
-        categoria_quarto_id: cat.id,
+        categoria_quarto_ids: [cat.id],
         regime_alimentacao_id: regime.id,
         parceiro_id: parceiro.id,
         nome: 'Tarifa Negociada CVC',
@@ -263,7 +263,7 @@ describe('Orcamentos & Leads Use Cases', () => {
       // Cria apenas tarifa pública, sem tarifa para o parceiro Vale
       await tarifarios_repo.create({
         hotel_id: 'hotel-1',
-        categoria_quarto_id: cat.id,
+        categoria_quarto_ids: [cat.id],
         regime_alimentacao_id: regime.id,
         parceiro_id: null,
         nome: 'Pública Balcão',
@@ -402,7 +402,7 @@ describe('CriarOrcamentoUseCase - pets, descontos e limite (spec 042)', () => {
     )
     await tarifarios_repo.create({
       hotel_id: HOTEL,
-      categoria_quarto_id: cat.id,
+      categoria_quarto_ids: [cat.id],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifa Base',
       datas: ['2026-12-01', '2026-12-02', '2026-12-03'],

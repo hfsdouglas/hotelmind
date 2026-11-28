@@ -185,7 +185,7 @@ describe('Orcamentos Routes: conversão em reserva', () => {
     quarto = await criar_quarto(HOTEL_ID, '101')
     await tarifarios_repo.create({
       hotel_id: HOTEL_ID,
-      categoria_quarto_id: CATEGORIA,
+      categoria_quarto_ids: [CATEGORIA],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifa Luxo',
       valor_diaria: '500.00',

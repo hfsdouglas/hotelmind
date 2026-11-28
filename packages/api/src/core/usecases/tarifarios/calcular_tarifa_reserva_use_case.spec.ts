@@ -50,7 +50,7 @@ describe('CalcularTarifaReservaUseCase', () => {
   }) {
     return tarifarios_repo.create({
       hotel_id: input.hotel_id ?? HOTEL_A,
-      categoria_quarto_id: input.categoria_id,
+      categoria_quarto_ids: [input.categoria_id],
       regime_alimentacao_id: input.regime_id ?? 'regime-1',
       parceiro_id: input.parceiro_id ?? null,
       nome: input.nome ?? 'Tarifa',
