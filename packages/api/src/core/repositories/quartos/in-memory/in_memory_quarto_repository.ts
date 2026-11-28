@@ -99,10 +99,9 @@ export class InMemoryQuartoRepository implements IQuartoRepository {
       filtered = filtered.filter(q => q.status === input.status)
     }
 
-    if (input.categoria_id && input.categoria_id.length > 0) {
-      filtered = filtered.filter(q =>
-        input.categoria_id!.includes(q.categoria_id)
-      )
+    const categoria_ids = input.categoria_id
+    if (categoria_ids && categoria_ids.length > 0) {
+      filtered = filtered.filter(q => categoria_ids.includes(q.categoria_id))
     }
 
     if (input.busca) {
