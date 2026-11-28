@@ -22,6 +22,7 @@ import {
   Info,
   Loader2,
   Mail,
+  MessageSquareText,
   PawPrint,
   Phone,
   User,
@@ -621,16 +622,6 @@ export function EditarOrcamentoPage() {
                   </span>
                 )}
               </div>
-
-              <div className="sm:col-span-3">
-                <Label htmlFor="observacoes">Observações da Proposta</Label>
-                <Textarea
-                  id="observacoes"
-                  className="mt-1"
-                  placeholder="Ex.: Solicita cama extra, comemoração de aniversário, etc."
-                  {...register('observacoes')}
-                />
-              </div>
             </div>
           </section>
 
@@ -901,7 +892,7 @@ export function EditarOrcamentoPage() {
             <div className="flex items-center gap-2 pb-2 border-b">
               <BedDouble className="h-5 w-5 text-primary" />
               <h2 className="text-lg font-semibold text-foreground">
-                Acomodação (Suítes Disponíveis pelo Tarifário)
+                Acomodação
               </h2>
             </div>
             {nights.length === 0 || !watch_regime_id ? (
@@ -1058,6 +1049,25 @@ export function EditarOrcamentoPage() {
               setValue('cupom_desconto', value, { shouldValidate: true })
             }
           />
+
+          {/* OBSERVATIONS */}
+          <section className="space-y-4">
+            <div className="flex items-center gap-2 pb-2 border-b">
+              <MessageSquareText className="h-5 w-5 text-primary" />
+              <h2 className="text-lg font-semibold text-foreground">
+                Observações
+              </h2>
+            </div>
+            <div>
+              <Label htmlFor="observacoes">Observações da Proposta</Label>
+              <Textarea
+                id="observacoes"
+                className="mt-1"
+                placeholder="Ex.: Solicita cama extra, comemoração de aniversário, etc."
+                {...register('observacoes')}
+              />
+            </div>
+          </section>
         </div>
       </CrudFormLayout>
       <ModalConverterOrcamento
