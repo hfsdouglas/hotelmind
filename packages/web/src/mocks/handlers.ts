@@ -2,6 +2,7 @@ import { auth_handlers } from './auth/auth_handlers'
 import { discount_authorization_handlers } from './auth/discount_authorization_handlers'
 import { categorias_quartos_handlers } from './categorias_quartos/categorias_quartos_handlers'
 import { ceps_handlers } from './ceps/ceps_handlers'
+import { dashboard_handlers } from './dashboard/dashboard_handlers'
 import { fnrh_handlers } from './fnrh/fnrh_handlers'
 import { grupos_handlers } from './grupos/grupos_handlers'
 import { guests_handlers } from './guests/guests_handlers'
@@ -30,4 +31,5 @@ export const handlers = [
   ...fnrh_handlers,
   ...hotel_configuracao_handlers,
   ...perfil_handlers,
+  ...dashboard_handlers,
 ]
