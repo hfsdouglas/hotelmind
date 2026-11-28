@@ -1,20 +1,31 @@
-import { render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { CEP_FOUND, cep_lookup_requests } from '@/mocks/ceps/ceps_handlers'
 import { ParceiroForm, type ParceiroFormState } from './parceiro_form'
+
+const toast = vi.hoisted(() => ({
+  success: vi.fn(),
+  error: vi.fn(),
+  warning: vi.fn(),
+}))
+vi.mock('sonner', () => ({ toast }))
 
 function setup(props: Partial<React.ComponentProps<typeof ParceiroForm>> = {}) {
   const onSubmit = vi.fn()
   render(
-    <MemoryRouter>
-      <ParceiroForm
-        title="Novo Parceiro"
-        backTo="/parceiros"
-        onSubmit={onSubmit}
-        {...props}
-      />
-    </MemoryRouter>
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <ParceiroForm
+          title="Novo Parceiro"
+          backTo="/parceiros"
+          onSubmit={onSubmit}
+          {...props}
+        />
+      </MemoryRouter>
+    </QueryClientProvider>
   )
   return { onSubmit }
 }
@@ -101,7 +112,7 @@ describe('ParceiroForm', () => {
 
     await userEvent.type(screen.getByLabelText(/razão social/i), 'Foreign Ltd')
     await userEvent.click(
-      screen.getByRole('checkbox', { name: /estrangeiro/i })
+      screen.getByRole('checkbox', { name: /parceiro estrangeiro/i })
     )
 
     expect(screen.getByLabelText(/tax id/i)).toBeInTheDocument()
@@ -216,5 +227,205 @@ describe('ParceiroForm', () => {
     expect(
       screen.getByRole('button', { name: 'Gravar tudo' })
     ).toBeInTheDocument()
+  })
+
+  describe('endereço: CEP, "Estrangeiro" e consulta', () => {
+    beforeEach(() => vi.clearAllMocks())
+
+    const parceiro_checkbox = () =>
+      screen.getByRole('checkbox', { name: /parceiro estrangeiro/i })
+    const endereco_checkbox = () =>
+      screen.getByRole('checkbox', { name: 'Estrangeiro' })
+    const cep_input = () => screen.getByLabelText(/^cep/i)
+
+    async function preencher_identificacao() {
+      await userEvent.type(
+        screen.getByLabelText(/razão social/i),
+        'Agência Sol'
+      )
+      await userEvent.type(screen.getByLabelText(/^cnpj/i), '11222333000181')
+    }
+
+    async function consultar_cep() {
+      await userEvent.type(cep_input(), CEP_FOUND)
+      await waitFor(() =>
+        expect(screen.getByLabelText(/^logradouro/i)).toHaveValue(
+          'Avenida Paulista'
+        )
+      )
+    }
+
+    it('começa a seção de endereço com CEP e "Estrangeiro" (CA02)', () => {
+      setup()
+
+      const titulo = screen.getByRole('heading', { name: /endereço postal/i })
+      const segue = (a: Node, b: Node) =>
+        Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+
+      expect(segue(titulo, cep_input())).toBe(true)
+      expect(segue(cep_input(), endereco_checkbox())).toBe(true)
+      for (const rotulo of [
+        /^logradouro/i,
+        /^número$/i,
+        /^complemento/i,
+        /^bairro/i,
+        /^cidade/i,
+        /^estado/i,
+        /^país/i,
+      ]) {
+        expect(segue(endereco_checkbox(), screen.getByLabelText(rotulo))).toBe(
+          true
+        )
+      }
+    })
+
+    it('preenche o endereço pelo CEP e envia endereco_estrangeiro e cmun (CA01)', async () => {
+      const { onSubmit } = setup()
+
+      await preencher_identificacao()
+      await consultar_cep()
+
+      expect(screen.getByLabelText(/^bairro/i)).toHaveValue('Bela Vista')
+      expect(screen.getByLabelText(/^cidade/i)).toHaveValue('São Paulo')
+      expect(screen.getByLabelText(/^estado/i)).toHaveValue('SP')
+      expect(screen.getByLabelText(/^país/i)).toHaveValue('Brasil')
+      await userEvent.click(salvar())
+
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          cep: '01310930',
+          endereco_estrangeiro: false,
+          cmun: '3550308',
+          logradouro: 'Avenida Paulista',
+        })
+      )
+    })
+
+    it('copia o "Estrangeiro" do parceiro para o do endereço (RF14)', async () => {
+      setup()
+
+      await userEvent.click(parceiro_checkbox())
+      expect(endereco_checkbox()).toBeChecked()
+
+      await userEvent.click(parceiro_checkbox())
+      expect(endereco_checkbox()).not.toBeChecked()
+    })
+
+    it('permite mudar o "Estrangeiro" do endereço depois da cópia (RF14)', async () => {
+      const { onSubmit } = setup()
+
+      await userEvent.type(
+        screen.getByLabelText(/razão social/i),
+        'Foreign Ltd'
+      )
+      await userEvent.click(parceiro_checkbox())
+      await userEvent.click(endereco_checkbox())
+      await userEvent.type(cep_input(), '01310930')
+      await waitFor(() =>
+        expect(screen.getByLabelText(/^logradouro/i)).toHaveValue(
+          'Avenida Paulista'
+        )
+      )
+      await userEvent.click(salvar())
+
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          estrangeiro: true,
+          endereco_estrangeiro: false,
+          cep: '01310930',
+        })
+      )
+    })
+
+    it('mantém o código postal estrangeiro sem máscara e sem consulta (CA03)', async () => {
+      const { onSubmit } = setup()
+
+      await preencher_identificacao()
+      await userEvent.click(endereco_checkbox())
+      await userEvent.type(cep_input(), 'SW1A 1AA')
+      await userEvent.click(salvar())
+
+      expect(cep_input()).toHaveValue('SW1A 1AA')
+      expect(cep_lookup_requests).toHaveLength(0)
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          cep: 'SW1A 1AA',
+          endereco_estrangeiro: true,
+          cmun: null,
+        })
+      )
+    })
+
+    it('exige 8 dígitos no CEP brasileiro e não envia (CA11)', async () => {
+      const { onSubmit } = setup()
+
+      await preencher_identificacao()
+      await userEvent.type(cep_input(), '0131093')
+      await userEvent.click(salvar())
+
+      expect(
+        await screen.findByText('CEP deve ter 8 dígitos.')
+      ).toBeInTheDocument()
+      expect(onSubmit).not.toHaveBeenCalled()
+    })
+
+    it('envia cmun null quando a cidade muda depois da consulta (CA14)', async () => {
+      const { onSubmit } = setup()
+
+      await preencher_identificacao()
+      await consultar_cep()
+      await userEvent.clear(screen.getByLabelText(/^cidade/i))
+      await userEvent.type(screen.getByLabelText(/^cidade/i), 'Osasco')
+      await userEvent.click(salvar())
+
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ cidade: 'Osasco', cmun: null })
+      )
+    })
+
+    it('abre a edição com as flags salvas e sem consultar (CA12)', async () => {
+      const { onSubmit } = setup({
+        initialData: {
+          tipo_parceiro: 'operadora_turismo',
+          razao_social: 'Operadora Mar',
+          documento: '11222333000181',
+          cep: '01310930',
+          cidade: 'São Paulo',
+          estado: 'SP',
+          endereco_estrangeiro: false,
+          cmun: '3550308',
+        },
+      })
+
+      expect(cep_input()).toHaveValue('01310-930')
+      expect(endereco_checkbox()).not.toBeChecked()
+      await userEvent.click(salvar())
+
+      expect(cep_lookup_requests).toHaveLength(0)
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          cep: '01310930',
+          endereco_estrangeiro: false,
+          cmun: '3550308',
+        })
+      )
+    })
+
+    it('abre um endereço estrangeiro salvo com "Estrangeiro" marcado (CA12)', () => {
+      setup({
+        initialData: {
+          tipo_parceiro: 'operadora_turismo',
+          razao_social: 'Foreign Ltd',
+          estrangeiro: true,
+          cep: 'SW1A 1AA',
+          endereco_estrangeiro: true,
+          cmun: null,
+        },
+      })
+
+      expect(endereco_checkbox()).toBeChecked()
+      expect(cep_input()).toHaveValue('SW1A 1AA')
+      expect(cep_lookup_requests).toHaveLength(0)
+    })
   })
 })

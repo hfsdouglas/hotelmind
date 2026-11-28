@@ -9,7 +9,13 @@ export interface GuestAddress {
   estado: string | null
   cep: string | null
   pais_residencia: string | null
+  estrangeiro: boolean
+  cmun: string | null
 }
+
+/** Write shape: `estrangeiro` defaults to false and `cmun` to null. */
+export type GuestAddressInput = Omit<GuestAddress, 'estrangeiro' | 'cmun'> &
+  Partial<Pick<GuestAddress, 'estrangeiro' | 'cmun'>>
 
 export interface Guest {
   id: string
@@ -40,5 +46,5 @@ type GuestOptionalFields =
 export type GuestInput = { nome_completo: string } & {
   [K in GuestOptionalFields]?: Guest[K]
 } & {
-  endereco?: GuestAddress | null
+  endereco?: GuestAddressInput | null
 }

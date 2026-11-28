@@ -1,4 +1,8 @@
-import type { FichaFnrh, FnrhPublicaView } from '@hotelmind/contracts'
+import type {
+  CepLookupResult,
+  FichaFnrh,
+  FnrhPublicaView,
+} from '@hotelmind/contracts'
 import {
   Badge,
   Button,
@@ -33,13 +37,16 @@ import {
   User,
   Users,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { toast } from 'sonner'
+import { lookup_public_cep } from '@/api/ceps.service'
 import { reservasService } from '@/api/reservas.service'
+import { CepField } from '@/components/address/cep_field'
 import { MarcaHotelFnrhPublica } from '@/components/reservas/marca_hotel_fnrh_publica'
 import { usePageTitle } from '@/hooks/use_document_title'
 import { useTemaPublico } from '@/hooks/use_tema_publico'
+import { format_cep, normalize_cep, validate_cep } from '@/lib/address_cep'
 
 function formatarDataBR(dataIso: string | null | undefined) {
   if (!dataIso) return '-'
@@ -91,6 +98,12 @@ export function FnrhPublicaPage() {
     Record<number, Partial<FichaFnrh>>
   >({})
   const [envioSucesso, setEnvioSucesso] = useState(false)
+  const [cepErrors, setCepErrors] = useState<Record<number, string>>({})
+  /** Public lookup authorized by the FNRH token (no JWT). */
+  const fetchCepPublico = useCallback(
+    (cep: string) => lookup_public_cep(publicToken, cep),
+    [publicToken]
+  )
 
   const {
     data: fnrhView,
@@ -124,7 +137,9 @@ export function FnrhPublicaPage() {
           bairro: h.bairro || '',
           cidade: h.cidade || '',
           estado: h.estado || '',
-          cep: h.cep || '',
+          cep: format_cep(h.cep, h.endereco_estrangeiro ?? false),
+          endereco_estrangeiro: h.endereco_estrangeiro ?? false,
+          cmun: h.cmun ?? null,
           pais_residencia: h.pais_residencia || 'Brasil',
           telefone: h.telefone || '',
           email: h.email || '',
@@ -148,6 +163,12 @@ export function FnrhPublicaPage() {
       [posicaoDestino]: {
         ...prev[posicaoDestino],
         cep: titular.cep || prev[posicaoDestino]?.cep,
+        endereco_estrangeiro: titular.cep
+          ? (titular.endereco_estrangeiro ?? false)
+          : prev[posicaoDestino]?.endereco_estrangeiro,
+        cmun: titular.cep
+          ? (titular.cmun ?? null)
+          : (prev[posicaoDestino]?.cmun ?? null),
         logradouro: titular.logradouro || prev[posicaoDestino]?.logradouro,
         numero_endereco:
           titular.numero_endereco || prev[posicaoDestino]?.numero_endereco,
@@ -170,8 +191,12 @@ export function FnrhPublicaPage() {
       posicao: number
       dados: Partial<FichaFnrh>
     }) => {
+      const endereco_estrangeiro = dados.endereco_estrangeiro ?? false
       return reservasService.salvarFichaPublica(publicToken, posicao, {
         ...dados,
+        cep: normalize_cep(dados.cep, endereco_estrangeiro),
+        endereco_estrangeiro,
+        cmun: endereco_estrangeiro ? null : (dados.cmun ?? null),
         concluir: true,
       })
     },
@@ -259,6 +284,36 @@ export function FnrhPublicaPage() {
         [campo]: valor,
       },
     }))
+  }
+
+  const atualizarEndereco = (posicao: number, campos: Partial<FichaFnrh>) => {
+    setFormDataMap(prev => ({
+      ...prev,
+      [posicao]: { ...prev[posicao], ...campos },
+    }))
+  }
+
+  const preencherEndereco = (posicao: number, result: CepLookupResult) =>
+    atualizarEndereco(posicao, {
+      logradouro: result.logradouro ?? '',
+      bairro: result.bairro ?? '',
+      cidade: result.cidade ?? '',
+      estado: result.estado ?? '',
+      pais_residencia: 'Brasil',
+      cmun: result.cmun,
+    })
+
+  const salvarFicha = (posicao: number, dados: Partial<FichaFnrh>) => {
+    const cep_error = validate_cep(
+      dados.cep,
+      dados.endereco_estrangeiro ?? false
+    )
+    setCepErrors(prev => {
+      const { [posicao]: _removed, ...rest } = prev
+      return cep_error ? { ...rest, [posicao]: cep_error } : rest
+    })
+    if (cep_error) return
+    salvarFichaMutation.mutate({ posicao, dados })
   }
 
   if (isLoading) {
@@ -745,24 +800,36 @@ export function FnrhPublicaPage() {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-2">
-                        <div className="col-span-1 space-y-1">
-                          <Label className="text-xs">CEP</Label>
-                          <Input
-                            placeholder="00000-000"
-                            value={dados.cep || ''}
-                            onChange={e =>
-                              handleFieldChange(
-                                h.posicao,
-                                'cep',
-                                e.target.value
-                              )
-                            }
-                            className="h-9 text-xs"
-                          />
-                        </div>
+                      <CepField
+                        id={`fnrh_cep_${h.posicao}`}
+                        className="text-xs"
+                        cep={dados.cep || ''}
+                        estrangeiro={dados.endereco_estrangeiro ?? false}
+                        onCepChange={value => {
+                          setCepErrors(prev => {
+                            const { [h.posicao]: _removed, ...rest } = prev
+                            return rest
+                          })
+                          atualizarEndereco(h.posicao, {
+                            cep: value,
+                            cmun: null,
+                          })
+                        }}
+                        onEstrangeiroChange={value =>
+                          atualizarEndereco(h.posicao, {
+                            endereco_estrangeiro: value,
+                            ...(value ? { cmun: null } : {}),
+                          })
+                        }
+                        onAddressFound={result =>
+                          preencherEndereco(h.posicao, result)
+                        }
+                        fetcher={fetchCepPublico}
+                        error={cepErrors[h.posicao]}
+                      />
 
-                        <div className="col-span-2 space-y-1">
+                      <div className="grid grid-cols-1 gap-2">
+                        <div className="space-y-1">
                           <Label className="text-xs">Logradouro / Rua</Label>
                           <Input
                             placeholder="Rua, Avenida, etc."
@@ -820,11 +887,10 @@ export function FnrhPublicaPage() {
                             placeholder="Cidade"
                             value={dados.cidade || ''}
                             onChange={e =>
-                              handleFieldChange(
-                                h.posicao,
-                                'cidade',
-                                e.target.value
-                              )
+                              atualizarEndereco(h.posicao, {
+                                cidade: e.target.value,
+                                cmun: null,
+                              })
                             }
                             className="h-9 text-xs"
                           />
@@ -837,11 +903,10 @@ export function FnrhPublicaPage() {
                             placeholder="SP"
                             value={dados.estado || ''}
                             onChange={e =>
-                              handleFieldChange(
-                                h.posicao,
-                                'estado',
-                                e.target.value.toUpperCase()
-                              )
+                              atualizarEndereco(h.posicao, {
+                                estado: e.target.value.toUpperCase(),
+                                cmun: null,
+                              })
                             }
                             className="h-9 text-xs uppercase"
                           />
@@ -935,12 +1000,7 @@ export function FnrhPublicaPage() {
                       <Button
                         type="button"
                         size="sm"
-                        onClick={() =>
-                          salvarFichaMutation.mutate({
-                            posicao: h.posicao,
-                            dados,
-                          })
-                        }
+                        onClick={() => salvarFicha(h.posicao, dados)}
                         disabled={salvarFichaMutation.isPending}
                         className="text-xs h-8"
                       >

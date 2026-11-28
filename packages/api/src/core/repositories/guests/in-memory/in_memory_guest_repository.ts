@@ -25,7 +25,13 @@ function from_input(data: GuestInput) {
     profissao: data.profissao ?? null,
     telefone: data.telefone ?? null,
     email: data.email ?? null,
-    endereco: data.endereco ? { ...data.endereco } : null,
+    endereco: data.endereco
+      ? {
+          ...data.endereco,
+          estrangeiro: data.endereco.estrangeiro ?? false,
+          cmun: data.endereco.cmun ?? null,
+        }
+      : null,
   }
 }
 

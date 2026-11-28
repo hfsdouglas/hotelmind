@@ -5,12 +5,10 @@ import type {
   TipoDocumento,
 } from '@hotelmind/contracts'
 import { z } from 'zod'
+import { format_cep, normalize_cep, validate_cep } from '@/lib/address_cep'
 import {
-  format_guest_cep,
   format_guest_phone,
-  is_brazil,
   is_international_phone,
-  normalize_guest_cep,
   normalize_guest_phone,
 } from '@/lib/guest_contact_format'
 
@@ -34,6 +32,8 @@ const ADDRESS_FIELDS = [
   'cep',
   'pais_residencia',
 ] as const satisfies readonly (keyof GuestAddress)[]
+
+type GuestAddressText = Pick<GuestAddress, (typeof ADDRESS_FIELDS)[number]>
 
 export function is_valid_cpf(value: string): boolean {
   const digits = value.replace(/\D/g, '')
@@ -67,19 +67,6 @@ function validate_phone(value: string): string | null {
   return digits.length === 10 || digits.length === 11
     ? null
     : 'Telefone deve ter 10 ou 11 dígitos.'
-}
-
-function validate_cep(value: string, pais: string): string | null {
-  const cep = value.trim()
-  if (cep === '') return null
-  if (is_brazil(pais)) {
-    return cep.replace(/\D/g, '').length === 8
-      ? null
-      : 'CEP deve ter 8 dígitos.'
-  }
-  return cep.length > 10
-    ? 'Código postal deve ter no máximo 10 caracteres.'
-    : null
 }
 
 const text = (max: number, label: string) =>
@@ -131,6 +118,10 @@ export const guestFormSchema = z
       ),
     cep: z.string().trim(),
     pais_residencia: text(60, 'País'),
+    /** Controls the CEP rule (mask, validation, lookup), not the country. */
+    estrangeiro: z.boolean(),
+    /** IBGE code from the last successful lookup; cleared on CEP/city/UF edits. */
+    cmun: z.string().nullable(),
   })
   .superRefine((data, ctx) => {
     const has_type = data.tipo_documento !== ''
@@ -161,7 +152,7 @@ export const guestFormSchema = z
       })
     }
 
-    const cep_error = validate_cep(data.cep, data.pais_residencia)
+    const cep_error = validate_cep(data.cep, data.estrangeiro)
     if (cep_error) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -191,6 +182,8 @@ export const EMPTY_GUEST_FORM: GuestFormData = {
   estado: '',
   cep: '',
   pais_residencia: '',
+  estrangeiro: false,
+  cmun: null,
 }
 
 export function to_guest_form_values(guest?: Guest): GuestFormData {
@@ -212,8 +205,10 @@ export function to_guest_form_values(guest?: Guest): GuestFormData {
     bairro: address?.bairro ?? '',
     cidade: address?.cidade ?? '',
     estado: address?.estado ?? '',
-    cep: format_guest_cep(address?.cep, address?.pais_residencia),
+    cep: format_cep(address?.cep, address?.estrangeiro ?? false),
     pais_residencia: address?.pais_residencia ?? '',
+    estrangeiro: address?.estrangeiro ?? false,
+    cmun: address?.cmun ?? null,
   }
 }
 
@@ -224,12 +219,17 @@ export function to_guest_input(data: GuestFormData): GuestInput {
   const tipo_documento = data.tipo_documento === '' ? null : data.tipo_documento
   const numero = or_null(data.numero_documento)
 
-  const address = Object.fromEntries(
+  const text_fields = Object.fromEntries(
     ADDRESS_FIELDS.map(field => [field, or_null(data[field])])
-  ) as unknown as GuestAddress
-  if (address.estado) address.estado = address.estado.toUpperCase()
-  address.cep = normalize_guest_cep(data.cep, data.pais_residencia)
-  const has_address = ADDRESS_FIELDS.some(field => address[field] !== null)
+  ) as unknown as GuestAddressText
+  if (text_fields.estado) text_fields.estado = text_fields.estado.toUpperCase()
+  text_fields.cep = normalize_cep(data.cep, data.estrangeiro)
+  const has_address = ADDRESS_FIELDS.some(field => text_fields[field] !== null)
+  const address: GuestAddress = {
+    ...text_fields,
+    estrangeiro: data.estrangeiro,
+    cmun: data.estrangeiro ? null : data.cmun,
+  }
 
   return {
     nome_completo: data.nome_completo.trim(),

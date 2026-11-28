@@ -2,6 +2,7 @@ import { admin_administrators_routes } from '@/routes/admin/admin_administrators
 import { admin_auth_routes } from '@/routes/auth/admin/auth_routes'
 import { auth_routes } from '@/routes/auth/web/auth_routes'
 import { categorias_quartos_routes } from '@/routes/categorias_quartos/categorias_quartos_routes'
+import { ceps_routes } from '@/routes/ceps/ceps_routes'
 import { parceiros_comerciais_routes } from '@/routes/comercial/parceiros_routes'
 import { groups_routes } from '@/routes/groups/groups_routes'
 import { guests_routes } from '@/routes/guests/guests_routes'
@@ -43,4 +44,5 @@ export function setRoutes(app: FastifyTypedInstance) {
   app.register(reservas_routes)
   app.register(reservas_publicas_routes)
   app.register(guests_routes)
+  app.register(ceps_routes)
 }

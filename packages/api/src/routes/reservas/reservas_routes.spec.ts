@@ -839,6 +839,154 @@ describe('Reservas Routes', () => {
   })
 })
 
+describe('Reservas Routes - endereço da ficha: endereco_estrangeiro e cmun', () => {
+  const OTHER_HOTEL_ID = 'hotel-res-outro'
+  let app: FastifyInstance
+
+  const ENDERECO_CONSULTADO = {
+    logradouro: 'Avenida Paulista',
+    numero_endereco: '1000',
+    complemento: 'Sala 1',
+    bairro: 'Bela Vista',
+    cidade: 'São Paulo',
+    estado: 'SP',
+    cep: '01310-930',
+    pais_residencia: 'Brasil',
+    endereco_estrangeiro: false,
+    cmun: '3550308',
+  }
+
+  beforeEach(async () => {
+    hospedes_repo = new InMemoryReservaHospedeRepository()
+    reservas_repo = new InMemoryReservaRepository(hospedes_repo)
+    quartos_repo = new InMemoryQuartoRepository()
+    regimes_repo = new InMemoryRegimeAlimentacaoRepository()
+    tarifarios_repo = new InMemoryTarifarioRepository()
+    parceiros_repo = new InMemoryParceiroComercialRepository()
+
+    app = await build_app()
+  })
+
+  async function criar_reserva(hotel_id: string) {
+    const reserva = await reservas_repo.create({
+      hotel_id,
+      codigo: 'RES-0201',
+      titular_nome: 'Ana Souza',
+      quarto_id: 'q1',
+      regime_alimentacao_id: 'r1',
+      check_in: '2026-12-01',
+      check_out: '2026-12-03',
+      quantidade_adultos: 1,
+      valor_total: '1500.00',
+      detalhamento_diarias: [],
+      token_fnrh: 'token-cep-1234567890abcdef1234',
+      status: 'confirmada',
+    })
+    await hospedes_repo.create_many([
+      { reserva_id: reserva.id, posicao: 1, nome_completo: 'Ana Souza' },
+    ])
+    return reserva
+  }
+
+  it('salva CEP só com dígitos, endereco_estrangeiro e cmun e devolve no GET (CA01, CA12)', async () => {
+    const token = make_token(app, HOTEL_ID)
+    const reserva = await criar_reserva(HOTEL_ID)
+
+    const salvo = await app.inject({
+      method: 'PUT',
+      url: `/reservas/${reserva.id}/hospedes/1`,
+      cookies: { token },
+      payload: ENDERECO_CONSULTADO,
+    })
+
+    expect(salvo.statusCode).toBe(200)
+    expect(salvo.json()).toMatchObject({
+      cep: '01310930',
+      endereco_estrangeiro: false,
+      cmun: '3550308',
+    })
+
+    const buscado = await app.inject({
+      method: 'GET',
+      url: `/reservas/${reserva.id}`,
+      cookies: { token },
+    })
+
+    expect(buscado.statusCode).toBe(200)
+    expect(buscado.json().hospedes[0]).toMatchObject({
+      cep: '01310930',
+      endereco_estrangeiro: false,
+      cmun: '3550308',
+    })
+  })
+
+  it('mantém o código postal estrangeiro alfanumérico e salva cmun como null (CA03, CA11)', async () => {
+    const token = make_token(app, HOTEL_ID)
+    const reserva = await criar_reserva(HOTEL_ID)
+
+    const response = await app.inject({
+      method: 'PUT',
+      url: `/reservas/${reserva.id}/hospedes/1`,
+      cookies: { token },
+      payload: {
+        ...ENDERECO_CONSULTADO,
+        cep: ' SW1A 1AA ',
+        pais_residencia: 'Reino Unido',
+        endereco_estrangeiro: true,
+        cmun: '3550308',
+      },
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toMatchObject({
+      cep: 'SW1A 1AA',
+      endereco_estrangeiro: true,
+      cmun: null,
+    })
+  })
+
+  it.each([
+    ['CEP brasileiro com 7 dígitos', { cep: '0131093' }],
+    ['cmun com 6 dígitos', { cmun: '355030' }],
+    ['cmun com letras', { cmun: 'ABC1234' }],
+    [
+      'código postal estrangeiro com 11 caracteres',
+      { cep: 'SW1A 1AA 12', endereco_estrangeiro: true, cmun: null },
+    ],
+  ])('responde 400 para %s e não altera a ficha (CA11)', async (_caso, extra) => {
+    const token = make_token(app, HOTEL_ID)
+    const reserva = await criar_reserva(HOTEL_ID)
+
+    const response = await app.inject({
+      method: 'PUT',
+      url: `/reservas/${reserva.id}/hospedes/1`,
+      cookies: { token },
+      payload: { ...ENDERECO_CONSULTADO, ...extra },
+    })
+
+    expect(response.statusCode).toBe(400)
+    const [hospede] = await hospedes_repo.find_by_reserva_id(reserva.id)
+    expect(hospede.cep).toBeNull()
+  })
+
+  it('responde 404 quando o hotel B tenta salvar a ficha de uma reserva do hotel A (CA15)', async () => {
+    const token_b = make_token(app, OTHER_HOTEL_ID)
+    const reserva = await criar_reserva(HOTEL_ID)
+
+    const response = await app.inject({
+      method: 'PUT',
+      url: `/reservas/${reserva.id}/hospedes/1`,
+      cookies: { token: token_b },
+      payload: ENDERECO_CONSULTADO,
+    })
+
+    expect(response.statusCode).toBe(404)
+    const [hospede] = await hospedes_repo.find_by_reserva_id(reserva.id)
+    expect(hospede.cep).toBeNull()
+    expect(hospede.logradouro).toBeNull()
+  })
+})
+
 /**
  * Spec 042 - per-night discounts, per-group limit and master authorization.
  * Authorization tokens are signed with `app.jwt` using the claims hotel_id,

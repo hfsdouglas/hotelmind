@@ -5,6 +5,11 @@ import { HttpResponse, http } from 'msw'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { describe, expect, it } from 'vitest'
+import {
+  CEP_FOUND,
+  CEP_UNAVAILABLE,
+  cep_lookup_requests,
+} from '@/mocks/ceps/ceps_handlers'
 import { GUEST_DOCUMENT_CONFLICT_MESSAGE } from '@/mocks/guests/guests_handlers'
 import { server } from '@/mocks/server'
 import { NewGuestPage } from './novo'
@@ -163,5 +168,94 @@ describe('NewGuestPage', () => {
     expect(body?.telefone).toBe('37999990000')
     expect(body?.endereco).toMatchObject({ cep: '35500000' })
     expect(body?.email).toBeNull()
+  })
+
+  describe('CEP lookup', () => {
+    function capture_post() {
+      const captured: { body?: Record<string, unknown> } = {}
+      server.use(
+        http.post(`${BASE_URL}/guests`, async ({ request }) => {
+          captured.body = (await request.json()) as Record<string, unknown>
+          return HttpResponse.json(
+            {
+              id: 'guest-new',
+              ...captured.body,
+              created_at: '',
+              updated_at: '',
+            },
+            { status: 201 }
+          )
+        })
+      )
+      return captured
+    }
+
+    it('fills the address from the CEP and sends estrangeiro false and the cmun (CA01)', async () => {
+      const captured = capture_post()
+      const user = renderPage()
+
+      await user.type(screen.getByLabelText(/^nome completo/i), 'Paula Lima')
+      await user.type(screen.getByLabelText(/^cep/i), CEP_FOUND)
+      await waitFor(() =>
+        expect(screen.getByLabelText(/^logradouro/i)).toHaveValue(
+          'Avenida Paulista'
+        )
+      )
+      await user.type(screen.getByLabelText(/^número$/i), '1578')
+      await user.click(screen.getByRole('button', { name: /salvar/i }))
+
+      await screen.findByText('Lista de hóspedes')
+      expect(captured.body?.endereco).toMatchObject({
+        cep: '01310930',
+        logradouro: 'Avenida Paulista',
+        numero_endereco: '1578',
+        bairro: 'Bela Vista',
+        cidade: 'São Paulo',
+        estado: 'SP',
+        pais_residencia: 'Brasil',
+        estrangeiro: false,
+        cmun: '3550308',
+      })
+    })
+
+    it('sends a foreign postal code with estrangeiro true, cmun null and no lookup (CA03)', async () => {
+      const captured = capture_post()
+      const user = renderPage()
+
+      await user.type(screen.getByLabelText(/^nome completo/i), 'John Smith')
+      await user.click(screen.getByRole('checkbox', { name: 'Estrangeiro' }))
+      await user.type(screen.getByLabelText(/^cep/i), 'SW1A 1AA')
+      await user.click(screen.getByRole('button', { name: /salvar/i }))
+
+      await screen.findByText('Lista de hóspedes')
+      expect(captured.body?.endereco).toMatchObject({
+        cep: 'SW1A 1AA',
+        estrangeiro: true,
+        cmun: null,
+      })
+      expect(cep_lookup_requests).toHaveLength(0)
+    })
+
+    it('shows the unavailable toast and still saves the manual address (CA08)', async () => {
+      const captured = capture_post()
+      const user = renderPage()
+
+      await user.type(screen.getByLabelText(/^nome completo/i), 'Paula Lima')
+      await user.type(screen.getByLabelText(/^cep/i), CEP_UNAVAILABLE)
+      expect(
+        await screen.findByText(
+          'Serviço de consulta de endereços indisponível no momento'
+        )
+      ).toBeInTheDocument()
+      await user.type(screen.getByLabelText(/^cidade/i), 'Oliveira')
+      await user.click(screen.getByRole('button', { name: /salvar/i }))
+
+      await screen.findByText('Lista de hóspedes')
+      expect(captured.body?.endereco).toMatchObject({
+        cep: CEP_UNAVAILABLE,
+        cidade: 'Oliveira',
+        cmun: null,
+      })
+    })
   })
 })

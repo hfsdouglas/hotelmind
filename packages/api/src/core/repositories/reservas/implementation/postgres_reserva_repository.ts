@@ -56,6 +56,8 @@ function map_hospede_row(row: any): ReservaHospede {
     cidade: row.endereco?.cidade ?? row.cidade ?? null,
     estado: row.endereco?.estado ?? row.estado ?? null,
     cep: row.endereco?.cep ?? row.cep ?? null,
+    endereco_estrangeiro: row.endereco?.estrangeiro ?? false,
+    cmun: row.endereco?.cmun ?? null,
     pais_residencia:
       row.endereco?.pais_residencia ?? row.pais_residencia ?? null,
     telefone: row.telefone,
@@ -540,6 +542,8 @@ export class PostgresReservaHospedeRepository
       data.cidade !== undefined ||
       data.estado !== undefined ||
       data.cep !== undefined ||
+      data.endereco_estrangeiro !== undefined ||
+      data.cmun !== undefined ||
       data.pais_residencia !== undefined
 
     const updated = await this.prisma.reservaHospede.update({
@@ -580,6 +584,8 @@ export class PostgresReservaHospedeRepository
                   cidade: data.cidade,
                   estado: data.estado,
                   cep: data.cep,
+                  estrangeiro: data.endereco_estrangeiro ?? false,
+                  cmun: data.cmun ?? null,
                   pais_residencia: data.pais_residencia,
                 },
                 update: {
@@ -596,6 +602,10 @@ export class PostgresReservaHospedeRepository
                   ...(data.cidade !== undefined ? { cidade: data.cidade } : {}),
                   ...(data.estado !== undefined ? { estado: data.estado } : {}),
                   ...(data.cep !== undefined ? { cep: data.cep } : {}),
+                  ...(data.endereco_estrangeiro !== undefined
+                    ? { estrangeiro: data.endereco_estrangeiro }
+                    : {}),
+                  ...(data.cmun !== undefined ? { cmun: data.cmun } : {}),
                   ...(data.pais_residencia !== undefined
                     ? { pais_residencia: data.pais_residencia }
                     : {}),

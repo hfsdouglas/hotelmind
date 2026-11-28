@@ -1,9 +1,11 @@
 import type {
   GuestAddress,
+  GuestAddressInput,
   GuestInput,
   Guest as GuestView,
   TipoDocumento,
 } from '@hotelmind/contracts'
+import { normalize_address_cep } from '@/core/entities/address_cep'
 import { validar_cpf } from '@/core/entities/parceiro_comercial'
 import { GuestValidationError } from '@/core/errors/guest_errors'
 
@@ -14,7 +16,11 @@ export const DOCUMENT_TYPES: readonly TipoDocumento[] = [
   'outro',
 ]
 
-export type GuestProps = Omit<GuestView, 'created_at' | 'updated_at'> & {
+export type GuestProps = Omit<
+  GuestView,
+  'endereco' | 'created_at' | 'updated_at'
+> & {
+  endereco: GuestAddressInput | null
   hotel_id: string
   created_at: Date
   updated_at: Date
@@ -113,18 +119,6 @@ function normalize_email(value: string | null | undefined): string | null {
   return email
 }
 
-const BRAZIL_NAMES = new Set(['brasil', 'brazil', 'br'])
-
-/** Empty country, "Brasil", "Brazil" or "BR" (case and accents ignored). */
-export function is_brazil(pais: string | null | undefined): boolean {
-  const normalized = (pais ?? '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim()
-    .toLowerCase()
-  return normalized === '' || BRAZIL_NAMES.has(normalized)
-}
-
 /** Brazilian phone → digits (10 or 11); international (`+`) → `+` and 8-15 digits. */
 function normalize_phone(value: string | null | undefined): string | null {
   const phone = clean(value)
@@ -142,30 +136,8 @@ function normalize_phone(value: string | null | undefined): string | null {
   return digits
 }
 
-/** Brazilian CEP → 8 digits; foreign postal code → trimmed, up to 10 characters. */
-function normalize_cep(
-  value: string | null | undefined,
-  pais: string | null
-): string | null {
-  const cep = clean(value)
-  if (cep === null) return null
-  if (is_brazil(pais)) {
-    const digits = cep.replace(/\D/g, '')
-    if (digits.length !== 8) {
-      throw new GuestValidationError('CEP deve ter 8 dígitos.')
-    }
-    return digits
-  }
-  if (cep.length > 10) {
-    throw new GuestValidationError(
-      'Código postal deve ter no máximo 10 caracteres.'
-    )
-  }
-  return cep
-}
-
 function normalize_address(
-  value: GuestAddress | null | undefined
+  value: GuestAddressInput | null | undefined
 ): GuestAddress | null {
   if (value === null || value === undefined) return null
   const estado = clean(value.estado)
@@ -180,7 +152,11 @@ function normalize_address(
     bairro: clean(value.bairro),
     cidade: clean(value.cidade),
     estado: estado === null ? null : estado.toUpperCase(),
-    cep: normalize_cep(value.cep, pais_residencia),
+    ...normalize_address_cep({
+      cep: value.cep,
+      estrangeiro: value.estrangeiro,
+      cmun: value.cmun,
+    }),
     pais_residencia,
   }
 }

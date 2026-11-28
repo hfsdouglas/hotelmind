@@ -1,18 +1,34 @@
 import { z } from 'zod'
+import { AddressValidationError } from '@/core/errors/address_errors'
+import {
+  CepInvalidError,
+  CepNotFoundError,
+  CepServiceUnavailableError,
+} from '@/core/errors/cep_errors'
 import {
   FnrhLinkInvalidoError,
   ReservaValidationError,
 } from '@/core/errors/reserva_errors'
 import {
+  CepAddressRepository,
   HotelRepository,
   HotelTemaRepository,
   ReservaHospedeRepository,
   ReservaRepository,
 } from '@/core/repositories'
+import { LookupFnrhCepUseCase } from '@/core/usecases/ceps/lookup_fnrh_cep_use_case'
 import { BuscarFnrhPublicaUseCase } from '@/core/usecases/reservas/buscar_fnrh_publica_use_case'
 import { EnviarFnrhUseCase } from '@/core/usecases/reservas/enviar_fnrh_use_case'
 import { SalvarFichaPublicaUseCase } from '@/core/usecases/reservas/salvar_ficha_publica_use_case'
+import { BrasilApiCepProvider } from '@/lib/brasil_api/brasil_api_cep_provider'
+import { BrasilApiClient } from '@/lib/brasil_api/brasil_api_client'
+import { FetchHttpClient } from '@/lib/http/fetch_http_client'
 import { db } from '@/lib/prisma'
+import {
+  cep_error_schema,
+  cep_lookup_response_schema,
+  lookup_public_cep_params_schema,
+} from '@/schemas/ceps/lookup_cep_schema'
 import {
   error_response_schema,
   fnrh_publica_view_schema,
@@ -28,6 +44,10 @@ export async function reservas_publicas_routes(app: FastifyTypedInstance) {
   const hospedes_repo = new ReservaHospedeRepository(db)
   const hotels_repo = new HotelRepository(db)
   const temas_repo = new HotelTemaRepository(db)
+  const cep_repository = new CepAddressRepository(db)
+  const cep_provider = new BrasilApiCepProvider(
+    new BrasilApiClient(new FetchHttpClient())
+  )
 
   const buscar_fnrh_use_case = new BuscarFnrhPublicaUseCase(
     reservas_repo,
@@ -41,6 +61,11 @@ export async function reservas_publicas_routes(app: FastifyTypedInstance) {
   const enviar_fnrh_use_case = new EnviarFnrhUseCase(
     reservas_repo,
     hospedes_repo
+  )
+  const lookup_fnrh_cep_use_case = new LookupFnrhCepUseCase(
+    reservas_repo,
+    cep_repository,
+    cep_provider
   )
 
   // 1. Visualizar formulário público da FNRH
@@ -125,6 +150,8 @@ export async function reservas_publicas_routes(app: FastifyTypedInstance) {
           cidade: hospede.cidade,
           estado: hospede.estado,
           cep: hospede.cep,
+          endereco_estrangeiro: hospede.endereco_estrangeiro,
+          cmun: hospede.cmun,
           pais_residencia: hospede.pais_residencia,
           telefone: hospede.telefone,
           email: hospede.email,
@@ -136,7 +163,10 @@ export async function reservas_publicas_routes(app: FastifyTypedInstance) {
         if (err instanceof FnrhLinkInvalidoError) {
           return reply.status(404).send({ message: err.message })
         }
-        if (err instanceof ReservaValidationError) {
+        if (
+          err instanceof ReservaValidationError ||
+          err instanceof AddressValidationError
+        ) {
           return reply.status(400).send({ message: err.message })
         }
         throw err
@@ -176,6 +206,52 @@ export async function reservas_publicas_routes(app: FastifyTypedInstance) {
         }
         if (err instanceof ReservaValidationError) {
           return reply.status(400).send({ message: err.message })
+        }
+        throw err
+      }
+    }
+  )
+
+  // 4. Consultar CEP no preenchimento público (token da FNRH, sem JWT)
+  app.get(
+    '/reservas/publico/:token/ceps/:cep',
+    {
+      config: {
+        rateLimit: {
+          max: 20,
+          timeWindow: '1 minute',
+        },
+      },
+      schema: {
+        tags: ['Reservas Públicas - FNRH'],
+        params: lookup_public_cep_params_schema,
+        response: {
+          200: cep_lookup_response_schema,
+          400: cep_error_schema,
+          404: cep_error_schema,
+          503: cep_error_schema,
+        },
+      },
+    },
+    async (request, reply) => {
+      try {
+        const result = await lookup_fnrh_cep_use_case.execute({
+          token: request.params.token,
+          cep: request.params.cep,
+        })
+        return reply.status(200).send(result)
+      } catch (err) {
+        if (
+          err instanceof FnrhLinkInvalidoError ||
+          err instanceof CepNotFoundError
+        ) {
+          return reply.status(404).send({ message: err.message })
+        }
+        if (err instanceof CepInvalidError) {
+          return reply.status(400).send({ message: err.message })
+        }
+        if (err instanceof CepServiceUnavailableError) {
+          return reply.status(503).send({ message: err.message })
         }
         throw err
       }

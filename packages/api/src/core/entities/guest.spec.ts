@@ -263,7 +263,7 @@ describe('Guest entity', () => {
     })
   })
 
-  describe('endereco.cep normalization (CA24)', () => {
+  describe('endereco.cep normalization by the estrangeiro flag', () => {
     const address = {
       logradouro: null,
       numero_endereco: null,
@@ -273,48 +273,81 @@ describe('Guest entity', () => {
       estado: 'MG',
       cep: '35500-000',
       pais_residencia: null,
+      estrangeiro: false,
+      cmun: null,
     }
 
-    it.each([
-      [null],
-      ['Brasil'],
-      ['BRASIL'],
-      ['brazil'],
-      ['br'],
-      ['Brasíl'],
-    ])('stores a Brazilian CEP with digits only when the country is %s', pais_residencia => {
+    it('stores a Brazilian CEP with digits only and keeps the 7-digit cmun', () => {
       const guest = new Guest(
-        make_props({ endereco: { ...address, pais_residencia } })
+        make_props({ endereco: { ...address, cmun: '3145604' } })
       )
+
+      expect(guest.endereco?.cep).toBe('35500000')
+      expect(guest.endereco?.estrangeiro).toBe(false)
+      expect(guest.endereco?.cmun).toBe('3145604')
+    })
+
+    it('defaults estrangeiro to false and cmun to null when omitted', () => {
+      const { estrangeiro: _e, cmun: _c, ...legacy } = address
+      const guest = new Guest(make_props({ endereco: legacy as never }))
+
+      expect(guest.endereco?.estrangeiro).toBe(false)
+      expect(guest.endereco?.cmun).toBeNull()
       expect(guest.endereco?.cep).toBe('35500000')
     })
 
-    it('rejects a Brazilian CEP without 8 digits', () => {
+    it('applies the 8-digit rule from the flag even when the country is foreign', () => {
       expect(
         () =>
           new Guest(
             make_props({
               endereco: {
                 ...address,
-                cep: '3550-000',
-                pais_residencia: 'Brasil',
+                cep: '1000-001',
+                pais_residencia: 'Portugal',
+                estrangeiro: false,
               },
             })
           )
-      ).toThrow(new GuestValidationError('CEP deve ter 8 dígitos.'))
+      ).toThrow('CEP deve ter 8 dígitos.')
     })
 
-    it('keeps a foreign postal code as typed, only trimmed', () => {
+    it('keeps a foreign postal code as typed when estrangeiro is true, even with country Brasil', () => {
       const guest = new Guest(
         make_props({
           endereco: {
             ...address,
-            cep: ' 1000-001 ',
-            pais_residencia: 'Portugal',
+            cep: ' SW1A 1AA ',
+            pais_residencia: 'Brasil',
+            estrangeiro: true,
           },
         })
       )
-      expect(guest.endereco?.cep).toBe('1000-001')
+
+      expect(guest.endereco?.cep).toBe('SW1A 1AA')
+      expect(guest.endereco?.estrangeiro).toBe(true)
+    })
+
+    it('stores cmun as null when estrangeiro is true', () => {
+      const guest = new Guest(
+        make_props({
+          endereco: {
+            ...address,
+            cep: 'SW1A 1AA',
+            estrangeiro: true,
+            cmun: '3550308',
+          },
+        })
+      )
+
+      expect(guest.endereco?.cmun).toBeNull()
+    })
+
+    it('rejects a Brazilian CEP without 8 digits', () => {
+      expect(
+        () =>
+          new Guest(make_props({ endereco: { ...address, cep: '3550-000' } }))
+      ).toThrow('CEP deve ter 8 dígitos.')
     })
 
     it('rejects a foreign postal code longer than 10 characters', () => {
@@ -322,14 +355,16 @@ describe('Guest entity', () => {
         () =>
           new Guest(
             make_props({
-              endereco: {
-                ...address,
-                cep: 'SW1A 1AA 12',
-                pais_residencia: 'Reino Unido',
-              },
+              endereco: { ...address, cep: 'SW1A 1AA 12', estrangeiro: true },
             })
           )
-      ).toThrow(GuestValidationError)
+      ).toThrow('Código postal deve ter no máximo 10 caracteres.')
+    })
+
+    it('rejects a cmun outside ^\\d{7}$', () => {
+      expect(
+        () => new Guest(make_props({ endereco: { ...address, cmun: '31456' } }))
+      ).toThrow('Código IBGE do município inválido.')
     })
   })
 })

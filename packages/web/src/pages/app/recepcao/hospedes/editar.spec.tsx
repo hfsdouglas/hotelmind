@@ -5,6 +5,7 @@ import { HttpResponse, http } from 'msw'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { describe, expect, it } from 'vitest'
+import { cep_lookup_requests } from '@/mocks/ceps/ceps_handlers'
 import {
   GUEST_DOCUMENT_CONFLICT_MESSAGE,
   GUEST_NOT_FOUND_MESSAGE,
@@ -145,5 +146,50 @@ describe('EditGuestPage', () => {
     await screen.findByText('Lista de hóspedes')
     expect(body?.telefone).toBe('11999990001')
     expect(body?.endereco).toMatchObject({ cep: '01001000' })
+  })
+
+  it('opens without a CEP lookup and sends estrangeiro and cmun back unchanged (CA12)', async () => {
+    let body: Record<string, unknown> | undefined
+    server.use(
+      http.put(`${BASE_URL}/guests/guest-1`, async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>
+        return HttpResponse.json({ id: 'guest-1', ...body })
+      })
+    )
+    const user = renderPage()
+    await screen.findByDisplayValue('Maria Silva')
+
+    expect(
+      screen.getByRole('checkbox', { name: 'Estrangeiro' })
+    ).not.toBeChecked()
+    expect(cep_lookup_requests).toHaveLength(0)
+    await user.click(screen.getByRole('button', { name: /salvar/i }))
+
+    await screen.findByText('Lista de hóspedes')
+    expect(body?.endereco).toMatchObject({
+      cep: '01001000',
+      estrangeiro: false,
+      cmun: '3550308',
+    })
+    expect(cep_lookup_requests).toHaveLength(0)
+  })
+
+  it('sends cmun null after the city is edited (CA14)', async () => {
+    let body: Record<string, unknown> | undefined
+    server.use(
+      http.put(`${BASE_URL}/guests/guest-1`, async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>
+        return HttpResponse.json({ id: 'guest-1', ...body })
+      })
+    )
+    const user = renderPage()
+    await screen.findByDisplayValue('Maria Silva')
+
+    await user.clear(screen.getByLabelText(/^cidade/i))
+    await user.type(screen.getByLabelText(/^cidade/i), 'Guarulhos')
+    await user.click(screen.getByRole('button', { name: /salvar/i }))
+
+    await screen.findByText('Lista de hóspedes')
+    expect(body?.endereco).toMatchObject({ cidade: 'Guarulhos', cmun: null })
   })
 })

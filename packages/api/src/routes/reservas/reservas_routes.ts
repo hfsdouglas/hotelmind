@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { AddressValidationError } from '@/core/errors/address_errors'
 import {
   ReservaConflitoError,
   ReservaNotFoundError,
@@ -396,6 +397,8 @@ export async function reservas_routes(app: FastifyTypedInstance) {
           cidade: hospede.cidade,
           estado: hospede.estado,
           cep: hospede.cep,
+          endereco_estrangeiro: hospede.endereco_estrangeiro,
+          cmun: hospede.cmun,
           pais_residencia: hospede.pais_residencia,
           telefone: hospede.telefone,
           email: hospede.email,
@@ -407,7 +410,10 @@ export async function reservas_routes(app: FastifyTypedInstance) {
         if (err instanceof ReservaNotFoundError) {
           return reply.status(404).send({ message: err.message })
         }
-        if (err instanceof ReservaValidationError) {
+        if (
+          err instanceof ReservaValidationError ||
+          err instanceof AddressValidationError
+        ) {
           return reply.status(400).send({ message: err.message })
         }
         throw err

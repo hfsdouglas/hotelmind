@@ -6,6 +6,7 @@ import type {
   TipoParceiro,
   TipoPessoa,
 } from '@hotelmind/contracts'
+import { normalize_address_cep } from '@/core/entities/address_cep'
 import { ParceiroComercialValidationError } from '@/core/errors/parceiro_comercial_errors'
 
 export function validar_cpf(cpf: string): boolean {
@@ -76,6 +77,8 @@ export interface ParceiroComercialProps {
   cidade?: string | null
   estado?: string | null
   cep?: string | null
+  endereco_estrangeiro?: boolean | null
+  cmun?: string | null
   pais?: string
 
   // Regras Comerciais
@@ -119,6 +122,8 @@ export class ParceiroComercial {
   cidade: string | null
   estado: string | null
   cep: string | null
+  endereco_estrangeiro: boolean
+  cmun: string | null
   pais: string
 
   // Regras Comerciais
@@ -171,7 +176,14 @@ export class ParceiroComercial {
     this.bairro = props.bairro?.trim() || null
     this.cidade = props.cidade?.trim() || null
     this.estado = props.estado?.trim().toUpperCase() || null
-    this.cep = props.cep?.trim() || null
+    const address_cep = normalize_address_cep({
+      cep: props.cep,
+      estrangeiro: props.endereco_estrangeiro,
+      cmun: props.cmun,
+    })
+    this.cep = address_cep.cep
+    this.endereco_estrangeiro = address_cep.estrangeiro
+    this.cmun = address_cep.cmun
     this.pais = props.pais?.trim() || 'Brasil'
 
     this.modelo_tarifario = props.modelo_tarifario

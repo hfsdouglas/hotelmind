@@ -1,4 +1,5 @@
 import type { FichaPreenchidaPor, FichaStatus } from '@hotelmind/contracts'
+import { normalize_address_cep } from '@/core/entities/address_cep'
 import { ReservaValidationError } from '@/core/errors/reserva_errors'
 
 export interface ReservaHospedeProps {
@@ -23,6 +24,8 @@ export interface ReservaHospedeProps {
   cidade?: string | null
   estado?: string | null
   cep?: string | null
+  endereco_estrangeiro?: boolean | null
+  cmun?: string | null
   pais_residencia?: string | null
   telefone?: string | null
   email?: string | null
@@ -53,6 +56,8 @@ export class ReservaHospede {
   readonly cidade: string | null
   readonly estado: string | null
   readonly cep: string | null
+  readonly endereco_estrangeiro: boolean
+  readonly cmun: string | null
   readonly pais_residencia: string | null
   readonly telefone: string | null
   readonly email: string | null
@@ -101,7 +106,14 @@ export class ReservaHospede {
     this.bairro = props.bairro?.trim() || null
     this.cidade = props.cidade?.trim() || null
     this.estado = props.estado?.trim().toUpperCase() || null
-    this.cep = props.cep?.replace(/\D/g, '') || null
+    const address_cep = normalize_address_cep({
+      cep: props.cep,
+      estrangeiro: props.endereco_estrangeiro,
+      cmun: props.cmun,
+    })
+    this.cep = address_cep.cep
+    this.endereco_estrangeiro = address_cep.estrangeiro
+    this.cmun = address_cep.cmun
     this.pais_residencia = props.pais_residencia?.trim() || null
     this.telefone = props.telefone?.trim() || null
     this.email = props.email?.trim() || null

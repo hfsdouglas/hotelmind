@@ -63,6 +63,8 @@ function seed(): StoredGuest[] {
         estado: 'SP',
         cep: '01001000',
         pais_residencia: 'Brasil',
+        estrangeiro: false,
+        cmun: '3550308',
       },
     }),
     make_guest({
@@ -149,17 +151,9 @@ function conflict() {
   )
 }
 
-// Mirrors the API storage rules (RF14/RF16): Brazilian phone and CEP as digits,
-// international phone as + and digits, foreign postal code trimmed.
-function is_brazil_country(pais: string | null | undefined) {
-  const value = (pais ?? '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim()
-    .toLowerCase()
-  return value === '' || ['brasil', 'brazil', 'br'].includes(value)
-}
-
+// Mirrors the API storage rules: Brazilian phone as digits, international
+// phone as + and digits; CEP by the address `estrangeiro` flag (digits when
+// false, trimmed when true) and `cmun` null for foreign addresses.
 function normalize_phone(value: string | null | undefined) {
   const trimmed = value?.trim()
   if (!trimmed) return null
@@ -167,13 +161,10 @@ function normalize_phone(value: string | null | undefined) {
   return trimmed.startsWith('+') ? `+${digits}` : digits
 }
 
-function normalize_cep(
-  value: string | null | undefined,
-  pais: string | null | undefined
-) {
+function normalize_cep(value: string | null | undefined, estrangeiro: boolean) {
   const trimmed = value?.trim()
   if (!trimmed) return null
-  return is_brazil_country(pais) ? trimmed.replace(/\D/g, '') : trimmed
+  return estrangeiro ? trimmed : trimmed.replace(/\D/g, '')
 }
 
 function from_input(
@@ -197,8 +188,12 @@ function from_input(
           ...input.endereco,
           cep: normalize_cep(
             input.endereco.cep,
-            input.endereco.pais_residencia
+            input.endereco.estrangeiro ?? false
           ),
+          estrangeiro: input.endereco.estrangeiro ?? false,
+          cmun: input.endereco.estrangeiro
+            ? null
+            : (input.endereco.cmun ?? null),
         }
       : null,
   }

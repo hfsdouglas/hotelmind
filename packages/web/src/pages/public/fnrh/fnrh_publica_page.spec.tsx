@@ -1,11 +1,33 @@
-import type { FnrhPublicaView, FnrhTemaPublico } from '@hotelmind/contracts'
+import type {
+  FnrhPublicaView,
+  FnrhTemaPublico,
+  Hospede,
+} from '@hotelmind/contracts'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { HttpResponse, http } from 'msw'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reservasService } from '@/api/reservas.service'
+import {
+  CEP_FOUND,
+  CEP_UNAVAILABLE,
+  cep_lookup_requests,
+} from '@/mocks/ceps/ceps_handlers'
+import { server } from '@/mocks/server'
 import { stub_image_loaded } from '@/tests/utils/stub_image_loaded'
 import { FnrhPublicaPage } from './index'
+
+const toast = vi.hoisted(() => ({
+  success: vi.fn(),
+  error: vi.fn(),
+  warning: vi.fn(),
+}))
+vi.mock('sonner', async importOriginal => ({
+  ...(await importOriginal<typeof import('sonner')>()),
+  toast,
+}))
 
 vi.mock('@/api/reservas.service', () => ({
   reservasService: {
@@ -59,6 +81,8 @@ describe('FnrhPublicaPage', () => {
           estado: 'RJ',
           cep: '22000000',
           pais_residencia: 'Brasil',
+          endereco_estrangeiro: false,
+          cmun: null,
           telefone: '21988889999',
           email: 'mariana@example.com',
           motivo_viagem: 'Lazer / Férias',
@@ -86,6 +110,8 @@ describe('FnrhPublicaPage', () => {
           estado: null,
           cep: null,
           pais_residencia: null,
+          endereco_estrangeiro: false,
+          cmun: null,
           telefone: null,
           email: null,
           motivo_viagem: null,
@@ -258,5 +284,251 @@ describe('FnrhPublicaPage: tema do hotel', () => {
 
     expect(await screen.findByText('Ficha não disponível')).toBeVisible()
     expect(primary()).toBe('')
+  })
+})
+
+describe('FnrhPublicaPage: consulta de CEP pela rota pública', () => {
+  const TOKEN = 'token-publico-cep-123'
+
+  function make_hospede(overrides: Partial<Hospede> = {}): Hospede {
+    return {
+      id: 'h1',
+      posicao: 1,
+      ficha_status: 'pendente',
+      preenchido_por: null,
+      preenchido_em: null,
+      nome_completo: 'Mariana Ximenes',
+      nacionalidade: 'Brasileira',
+      data_nascimento: '1985-04-26',
+      sexo: 'F',
+      profissao: 'Atriz',
+      tipo_documento: 'cpf',
+      numero_documento: '12345678909',
+      logradouro: null,
+      numero_endereco: '1000',
+      complemento: null,
+      bairro: null,
+      cidade: null,
+      estado: null,
+      cep: null,
+      pais_residencia: 'Brasil',
+      endereco_estrangeiro: false,
+      cmun: null,
+      telefone: '21988889999',
+      email: 'mariana@example.com',
+      motivo_viagem: 'Lazer / Férias',
+      meio_transporte: 'Avião',
+      responsavel_posicao: null,
+      ...overrides,
+    } as Hospede
+  }
+
+  function render_page(hospedes: Hospede[]) {
+    vi.mocked(reservasService.getFnrhPublica).mockResolvedValue({
+      hotel_nome: 'Hotel Fazenda das Palmeiras',
+      titular_nome: 'Mariana Ximenes',
+      check_in: '2026-12-10',
+      check_out: '2026-12-15',
+      quarto_identificacao: '201',
+      total_hospedes: hospedes.length,
+      fnrh_enviada_em: null,
+      hospedes,
+      tema: null,
+    } as FnrhPublicaView)
+    vi.mocked(reservasService.salvarFichaPublica).mockImplementation(
+      async (_token, posicao, dados) =>
+        ({ ...make_hospede(), ...dados, posicao }) as never
+    )
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={[`/fnrh/${TOKEN}`]}>
+          <Routes>
+            <Route path="/fnrh/:token" element={<FnrhPublicaPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    )
+    return userEvent.setup()
+  }
+
+  const cep_input = () => screen.findByRole('textbox', { name: /^CEP/ })
+  const estrangeiro = () =>
+    screen.getByRole('checkbox', { name: 'Estrangeiro' })
+  const salvar = () => screen.getByRole('button', { name: /salvar ficha/i })
+
+  beforeEach(() => vi.clearAllMocks())
+
+  it('põe CEP e "Estrangeiro" antes dos demais campos do endereço (CA02)', async () => {
+    render_page([make_hospede()])
+
+    const cep = await cep_input()
+    const segue = (a: Node, b: Node) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+
+    expect(segue(cep, estrangeiro())).toBe(true)
+    for (const rotulo of [
+      'Logradouro / Rua',
+      'Número',
+      'Bairro',
+      'Cidade',
+      'UF',
+      'País de Residência',
+    ]) {
+      expect(segue(estrangeiro(), screen.getByText(rotulo))).toBe(true)
+    }
+  })
+
+  it('preenche o endereço consultando pela rota com token, sem JWT, e envia o cmun (US2, CA01)', async () => {
+    let rota_autenticada = false
+    server.use(
+      http.get('http://localhost:3000/ceps/:cep', () => {
+        rota_autenticada = true
+        return HttpResponse.json({ message: 'x' }, { status: 401 })
+      })
+    )
+    const user = render_page([make_hospede()])
+
+    await user.type(await cep_input(), CEP_FOUND)
+
+    expect(
+      await screen.findByDisplayValue('Avenida Paulista')
+    ).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Bela Vista')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('São Paulo')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('SP')).toBeInTheDocument()
+    expect(rota_autenticada).toBe(false)
+    expect(cep_lookup_requests).toEqual([CEP_FOUND])
+
+    await user.click(salvar())
+    await waitFor(() =>
+      expect(reservasService.salvarFichaPublica).toHaveBeenCalledWith(
+        TOKEN,
+        1,
+        expect.objectContaining({
+          cep: '01310930',
+          logradouro: 'Avenida Paulista',
+          numero_endereco: '1000',
+          endereco_estrangeiro: false,
+          cmun: '3550308',
+        })
+      )
+    )
+  })
+
+  it('aceita código postal estrangeiro sem consulta e envia cmun null (US3, CA03)', async () => {
+    const user = render_page([make_hospede()])
+
+    await cep_input()
+    await user.click(estrangeiro())
+    await user.type(await cep_input(), 'SW1A 1AA')
+    await user.click(salvar())
+
+    expect(await cep_input()).toHaveValue('SW1A 1AA')
+    expect(cep_lookup_requests).toHaveLength(0)
+    await waitFor(() =>
+      expect(reservasService.salvarFichaPublica).toHaveBeenCalledWith(
+        TOKEN,
+        1,
+        expect.objectContaining({
+          cep: 'SW1A 1AA',
+          endereco_estrangeiro: true,
+          cmun: null,
+        })
+      )
+    )
+  })
+
+  it('mostra o toast de indisponível e ainda envia a ficha (US4, CA08)', async () => {
+    const user = render_page([make_hospede()])
+
+    await user.type(await cep_input(), CEP_UNAVAILABLE)
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'Serviço de consulta de endereços indisponível no momento'
+      )
+    )
+    await user.click(salvar())
+
+    await waitFor(() =>
+      expect(reservasService.salvarFichaPublica).toHaveBeenCalledWith(
+        TOKEN,
+        1,
+        expect.objectContaining({ cep: CEP_UNAVAILABLE, cmun: null })
+      )
+    )
+  })
+
+  it('copiar do titular leva endereco_estrangeiro e cmun (RF13)', async () => {
+    const user = render_page([
+      make_hospede({
+        ficha_status: 'preenchida',
+        cep: '01310930',
+        logradouro: 'Avenida Paulista',
+        bairro: 'Bela Vista',
+        cidade: 'São Paulo',
+        estado: 'SP',
+        endereco_estrangeiro: false,
+        cmun: '3550308',
+      }),
+      make_hospede({
+        id: 'h2',
+        posicao: 2,
+        nome_completo: null,
+        numero_documento: null,
+        numero_endereco: null,
+      }),
+    ])
+
+    await user.click(await screen.findByRole('button', { name: /hóspede 2/i }))
+    await user.click(screen.getByRole('button', { name: /copiar do titular/i }))
+    await user.click(salvar())
+
+    await waitFor(() =>
+      expect(reservasService.salvarFichaPublica).toHaveBeenCalledWith(
+        TOKEN,
+        2,
+        expect.objectContaining({
+          cep: '01310930',
+          endereco_estrangeiro: false,
+          cmun: '3550308',
+        })
+      )
+    )
+    expect(cep_lookup_requests).toHaveLength(0)
+  })
+
+  it('copiar do titular estrangeiro marca "Estrangeiro" no hóspede (RF13)', async () => {
+    const user = render_page([
+      make_hospede({
+        ficha_status: 'preenchida',
+        cep: 'SW1A 1AA',
+        logradouro: 'Downing Street',
+        cidade: 'London',
+        pais_residencia: 'Reino Unido',
+        endereco_estrangeiro: true,
+        cmun: null,
+      }),
+      make_hospede({ id: 'h2', posicao: 2, nome_completo: null }),
+    ])
+
+    await user.click(await screen.findByRole('button', { name: /hóspede 2/i }))
+    await user.click(screen.getByRole('button', { name: /copiar do titular/i }))
+
+    expect(estrangeiro()).toBeChecked()
+    expect(await cep_input()).toHaveValue('SW1A 1AA')
+  })
+
+  it('abre a ficha salva sem consultar o CEP (CA12)', async () => {
+    render_page([
+      make_hospede({
+        cep: '01310930',
+        endereco_estrangeiro: false,
+        cmun: '3550308',
+      }),
+    ])
+
+    expect(await cep_input()).toHaveValue('01310-930')
+    expect(estrangeiro()).not.toBeChecked()
+    expect(cep_lookup_requests).toHaveLength(0)
   })
 })

@@ -111,6 +111,11 @@ export class InMemoryReservaHospedeRepository
       cidade: data.cidade !== undefined ? data.cidade : current.cidade,
       estado: data.estado !== undefined ? data.estado : current.estado,
       cep: data.cep !== undefined ? data.cep : current.cep,
+      endereco_estrangeiro:
+        data.endereco_estrangeiro !== undefined
+          ? data.endereco_estrangeiro
+          : current.endereco_estrangeiro,
+      cmun: data.cmun !== undefined ? data.cmun : current.cmun,
       pais_residencia:
         data.pais_residencia !== undefined
           ? data.pais_residencia

@@ -51,4 +51,81 @@ describe('ReservaHospede Entity', () => {
 
     expect(hospede.data_nascimento).toBe('1990-05-15')
   })
+
+  describe('endereço: CEP e cmun pela flag endereco_estrangeiro', () => {
+    it('armazena o CEP brasileiro só com dígitos e mantém o cmun', () => {
+      const hospede = new ReservaHospede({
+        ...base_props,
+        cep: '01310-930',
+        endereco_estrangeiro: false,
+        cmun: '3550308',
+      })
+
+      expect(hospede.cep).toBe('01310930')
+      expect(hospede.endereco_estrangeiro).toBe(false)
+      expect(hospede.cmun).toBe('3550308')
+    })
+
+    it('assume endereco_estrangeiro false e cmun null quando omitidos', () => {
+      const hospede = new ReservaHospede({ ...base_props, cep: '01310930' })
+
+      expect(hospede.endereco_estrangeiro).toBe(false)
+      expect(hospede.cmun).toBeNull()
+    })
+
+    it('mantém o código postal estrangeiro alfanumérico, apenas aparado', () => {
+      const hospede = new ReservaHospede({
+        ...base_props,
+        cep: ' SW1A 1AA ',
+        endereco_estrangeiro: true,
+      })
+
+      expect(hospede.cep).toBe('SW1A 1AA')
+      expect(hospede.endereco_estrangeiro).toBe(true)
+    })
+
+    it('salva cmun como null quando o endereço é estrangeiro', () => {
+      const hospede = new ReservaHospede({
+        ...base_props,
+        cep: 'SW1A 1AA',
+        endereco_estrangeiro: true,
+        cmun: '3550308',
+      })
+
+      expect(hospede.cmun).toBeNull()
+    })
+
+    it('rejeita CEP brasileiro sem 8 dígitos', () => {
+      expect(
+        () =>
+          new ReservaHospede({
+            ...base_props,
+            cep: '01310-93',
+            endereco_estrangeiro: false,
+          })
+      ).toThrow('CEP deve ter 8 dígitos.')
+    })
+
+    it('rejeita código postal estrangeiro com mais de 10 caracteres', () => {
+      expect(
+        () =>
+          new ReservaHospede({
+            ...base_props,
+            cep: 'SW1A 1AA 12',
+            endereco_estrangeiro: true,
+          })
+      ).toThrow('Código postal deve ter no máximo 10 caracteres.')
+    })
+
+    it('rejeita cmun fora do padrão de 7 dígitos', () => {
+      expect(
+        () =>
+          new ReservaHospede({
+            ...base_props,
+            cep: '01310930',
+            cmun: '355030X',
+          })
+      ).toThrow('Código IBGE do município inválido.')
+    })
+  })
 })

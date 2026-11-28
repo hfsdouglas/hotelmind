@@ -1,4 +1,3 @@
-import { mask_cep, unmask_cep } from '@/hooks/use_cep_mask'
 import { mask_phone, unmask_phone } from '@/hooks/use_phone_mask'
 
 const BRAZIL_NAMES = new Set(['brasil', 'brazil', 'br'])
@@ -38,18 +37,4 @@ export function normalize_guest_phone(value: Maybe): string | null {
   if (raw === '') return null
   if (is_international_phone(raw)) return `+${unmask_phone(raw)}`
   return unmask_phone(raw)
-}
-
-/** Display value: CEP mask for Brazil, as saved for other countries. */
-export function format_guest_cep(value: Maybe, pais: Maybe): string {
-  const raw = value ?? ''
-  if (raw.trim() === '') return ''
-  return is_brazil(pais) ? mask_cep(raw) : raw
-}
-
-/** Payload value: digits for Brazil, trimmed otherwise; null when blank. */
-export function normalize_guest_cep(value: Maybe, pais: Maybe): string | null {
-  const raw = (value ?? '').trim()
-  if (raw === '') return null
-  return is_brazil(pais) ? unmask_cep(raw) : raw
 }
