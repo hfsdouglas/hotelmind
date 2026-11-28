@@ -335,7 +335,10 @@ export function NovoOrcamentoPage() {
       navigate(`/reservas/orcamentos/${novo.id}/editar`)
     },
     onError: (error: {
-      response?: { status?: number; data?: { code?: string; message?: string } }
+      response?: {
+        status?: number
+        data?: { code?: string; message?: string }
+      }
     }) => {
       if (
         error.response?.status === 403 &&
@@ -367,6 +370,93 @@ export function NovoOrcamentoPage() {
       <input type="hidden" {...register('categoria_quarto_id')} />
 
       <div className="space-y-8">
+        {/* PRIMEIRO CONTATO (LEAD) */}
+        <section className="space-y-4">
+          <div className="flex items-center gap-2 pb-2 border-b">
+            <User className="h-5 w-5 text-primary" />
+            <h2 className="text-lg font-semibold text-foreground">
+              Dados do Lead
+            </h2>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <Label htmlFor="lead_nome">Nome Completo *</Label>
+              <div className="relative mt-1">
+                <User className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="lead_nome"
+                  className="pl-9"
+                  placeholder="Nome do contato"
+                  {...register('lead_nome')}
+                />
+              </div>
+              {errors.lead_nome && (
+                <span className="text-xs text-destructive">
+                  {errors.lead_nome.message}
+                </span>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="lead_telefone">Celular / WhatsApp *</Label>
+              <div className="relative mt-1">
+                <Phone className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="lead_telefone"
+                  className="pl-9"
+                  placeholder="(00) 00000-0000"
+                  inputMode="tel"
+                  {...register('lead_telefone', {
+                    onChange: e => {
+                      setValue(
+                        'lead_telefone',
+                        phone_mask.mask(e.target.value),
+                        {
+                          shouldValidate: true,
+                        }
+                      )
+                    },
+                  })}
+                />
+              </div>
+              {errors.lead_telefone && (
+                <span className="text-xs text-destructive">
+                  {errors.lead_telefone.message}
+                </span>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="lead_email">E-mail *</Label>
+              <div className="relative mt-1">
+                <Mail className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="lead_email"
+                  type="email"
+                  className="pl-9"
+                  placeholder="contato@exemplo.com"
+                  {...register('lead_email')}
+                />
+              </div>
+              {errors.lead_email && (
+                <span className="text-xs text-destructive">
+                  {errors.lead_email.message}
+                </span>
+              )}
+            </div>
+
+            <div className="sm:col-span-3">
+              <Label htmlFor="observacoes">Observações da Proposta</Label>
+              <Textarea
+                id="observacoes"
+                className="mt-1"
+                placeholder="Ex.: Solicita cama extra, comemoração de aniversário, etc."
+                {...register('observacoes')}
+              />
+            </div>
+          </div>
+        </section>
+
         {/* PERÍODO E OCUPAÇÃO */}
         <section className="space-y-4">
           <div className="flex items-center gap-2 pb-2 border-b">
@@ -795,93 +885,6 @@ export function NovoOrcamentoPage() {
             </div>
           </div>
         )}
-
-        {/* PRIMEIRO CONTATO (LEAD) */}
-        <section className="space-y-4">
-          <div className="flex items-center gap-2 pb-2 border-b">
-            <User className="h-5 w-5 text-primary" />
-            <h2 className="text-lg font-semibold text-foreground">
-              Dados do Primeiro Contato (Lead)
-            </h2>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div>
-              <Label htmlFor="lead_nome">Nome Completo *</Label>
-              <div className="relative mt-1">
-                <User className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="lead_nome"
-                  className="pl-9"
-                  placeholder="Nome do contato"
-                  {...register('lead_nome')}
-                />
-              </div>
-              {errors.lead_nome && (
-                <span className="text-xs text-destructive">
-                  {errors.lead_nome.message}
-                </span>
-              )}
-            </div>
-
-            <div>
-              <Label htmlFor="lead_telefone">Celular / WhatsApp *</Label>
-              <div className="relative mt-1">
-                <Phone className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="lead_telefone"
-                  className="pl-9"
-                  placeholder="(00) 00000-0000"
-                  inputMode="tel"
-                  {...register('lead_telefone', {
-                    onChange: e => {
-                      setValue(
-                        'lead_telefone',
-                        phone_mask.mask(e.target.value),
-                        {
-                          shouldValidate: true,
-                        }
-                      )
-                    },
-                  })}
-                />
-              </div>
-              {errors.lead_telefone && (
-                <span className="text-xs text-destructive">
-                  {errors.lead_telefone.message}
-                </span>
-              )}
-            </div>
-
-            <div>
-              <Label htmlFor="lead_email">E-mail *</Label>
-              <div className="relative mt-1">
-                <Mail className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="lead_email"
-                  type="email"
-                  className="pl-9"
-                  placeholder="contato@exemplo.com"
-                  {...register('lead_email')}
-                />
-              </div>
-              {errors.lead_email && (
-                <span className="text-xs text-destructive">
-                  {errors.lead_email.message}
-                </span>
-              )}
-            </div>
-
-            <div className="sm:col-span-3">
-              <Label htmlFor="observacoes">Observações da Proposta</Label>
-              <Textarea
-                id="observacoes"
-                className="mt-1"
-                placeholder="Ex.: Solicita cama extra, comemoração de aniversário, etc."
-                {...register('observacoes')}
-              />
-            </div>
-          </div>
-        </section>
       </div>
     </CrudFormLayout>
   )
