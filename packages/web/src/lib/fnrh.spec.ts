@@ -8,7 +8,7 @@ import {
 } from './fnrh'
 
 const hospedes: CalendarioHospede[] = [
-  { posicao: 3, nome: 'Carlos Lima', ficha_status: 'rascunho' },
+  { posicao: 3, nome: 'Carlos Lima', ficha_status: 'pendente' },
   { posicao: 1, nome: 'Ana Souza', ficha_status: 'preenchida' },
   { posicao: 2, nome: null, ficha_status: 'pendente' },
 ]
@@ -58,8 +58,12 @@ describe('rotulo_hospede', () => {
 })
 
 describe('rotulo_ficha_status', () => {
-  it('traduz os status pendentes', () => {
+  it('traduz os dois status da ficha (Rev. 2)', () => {
     expect(rotulo_ficha_status('pendente')).toBe('Pendente')
-    expect(rotulo_ficha_status('rascunho')).toBe('Rascunho')
+    expect(rotulo_ficha_status('preenchida')).toBe('Preenchida')
+  })
+
+  it('não tem rótulo "Rascunho" (Rev. 2, CA26/CA28)', () => {
+    expect(rotulo_ficha_status('rascunho' as never)).not.toBe('Rascunho')
   })
 })

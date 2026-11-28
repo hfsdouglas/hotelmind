@@ -27,3 +27,12 @@ export class GuestLinkedToReservationsError extends Error {
     this.name = 'GuestLinkedToReservationsError'
   }
 }
+
+export class GuestLinkedToQuotesError extends Error {
+  constructor(readonly quote_count: number) {
+    super(
+      `Hóspede vinculado a ${quote_count} orçamento(s); não pode ser excluído.`
+    )
+    this.name = 'GuestLinkedToQuotesError'
+  }
+}

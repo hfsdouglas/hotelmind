@@ -73,7 +73,7 @@ describe('ReservaHospedesSection', () => {
     expect(screen.queryByText(/^Doc:/)).not.toBeInTheDocument()
   })
 
-  it('mostra status rascunho', () => {
+  it('mostra só Pendente para um status legado "rascunho" (Rev. 2, CA28)', () => {
     render(
       <ReservaHospedesSection
         reservaId="res-1"
@@ -84,7 +84,95 @@ describe('ReservaHospedesSection', () => {
       />
     )
 
-    expect(screen.getByText('Rascunho')).toBeInTheDocument()
+    expect(screen.queryByText('Rascunho')).not.toBeInTheDocument()
+    expect(screen.getByText('Pendente')).toBeInTheDocument()
+  })
+
+  it('mostra "Preenchido via sistema" para o titular sincronizado (Rev. 1, CA24)', () => {
+    render(
+      <ReservaHospedesSection
+        reservaId="res-1"
+        totalHospedes={1}
+        fichasPreenchidas={0}
+        hospedes={[
+          makeHospede({
+            hospede_id: 'guest-1',
+            ficha_status: 'pendente',
+            preenchido_por: 'sistema',
+          }),
+        ]}
+        onEditarFicha={vi.fn()}
+      />
+    )
+
+    expect(screen.getByText('Preenchido via sistema')).toBeInTheDocument()
+  })
+
+  it('lista as posições vazias (id null) sem aviso de key duplicada (Rev. 1, CA24)', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const vazia = (posicao: number) =>
+      makeHospede({
+        id: null,
+        hospede_id: null,
+        posicao,
+        ficha_status: 'pendente',
+        nome_completo: null,
+        numero_documento: null,
+        telefone: null,
+        cidade: null,
+        estado: null,
+        preenchido_por: null,
+      })
+
+    render(
+      <ReservaHospedesSection
+        reservaId="res-1"
+        totalHospedes={3}
+        fichasPreenchidas={1}
+        hospedes={[makeHospede(), vazia(2), vazia(3)]}
+        onEditarFicha={vi.fn()}
+      />
+    )
+
+    expect(screen.getByText('Hóspede 2')).toBeInTheDocument()
+    expect(screen.getByText('Hóspede 3')).toBeInTheDocument()
+    expect(
+      screen.getAllByRole('button', { name: /editar ficha/i })
+    ).toHaveLength(3)
+    expect(error.mock.calls.some(call => String(call[0]).includes('key'))).toBe(
+      false
+    )
+    error.mockRestore()
+  })
+
+  it('chama onEditarFicha com a posição vazia clicada (id null)', async () => {
+    const user = userEvent.setup()
+    const onEditarFicha = vi.fn()
+    const vazia = makeHospede({
+      id: null,
+      hospede_id: null,
+      posicao: 2,
+      ficha_status: 'pendente',
+      nome_completo: null,
+      preenchido_por: null,
+    })
+
+    render(
+      <ReservaHospedesSection
+        reservaId="res-1"
+        totalHospedes={2}
+        fichasPreenchidas={1}
+        hospedes={[makeHospede(), vazia]}
+        onEditarFicha={onEditarFicha}
+      />
+    )
+    await user.click(
+      screen.getAllByRole('button', { name: /editar ficha/i })[1]
+    )
+
+    expect(onEditarFicha).toHaveBeenCalledWith(
+      expect.objectContaining({ id: null, posicao: 2 })
+    )
   })
 
   it('nao renderiza cartoes quando nao ha hospedes', () => {

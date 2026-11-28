@@ -39,6 +39,11 @@ export interface CreateReservaData {
   observacoes?: string | null
   /** create throws OrcamentoNaoConversivelError if a reservation already references this orcamento_id */
   orcamento_id?: string | null
+  /**
+   * Pivot row of position 1 (holder), written in the same unit as the
+   * reservation (RNF06): either both are stored or neither.
+   */
+  titular?: ReservaTitularData
 }
 
 export interface UpdateReservaData {
@@ -108,48 +113,68 @@ export interface IReservaRepository {
   ): Promise<void>
 }
 
+/** A pivot row (`reservas_hospedes`): the reservation ↔ guest link. */
 export interface CreateReservaHospedeData {
+  hotel_id: string
   reserva_id: string
+  hospede_id: string
   posicao: number
-  ficha_status?: FichaStatus
-  nome_completo?: string | null
-  telefone?: string | null
-  email?: string | null
+  ficha_status: FichaStatus
+  preenchido_por: FichaPreenchidaPor | null
+  preenchido_em: Date | null
+  motivo_viagem?: string | null
+  meio_transporte?: string | null
+  responsavel_posicao?: number | null
 }
 
-/** FNRH address keys: stored in the linked guest's address, not in the ficha. */
-export type FichaAddressField =
-  | 'logradouro'
-  | 'numero_endereco'
-  | 'complemento'
-  | 'bairro'
-  | 'cidade'
-  | 'estado'
-  | 'cep'
-  | 'endereco_estrangeiro'
-  | 'cmun'
-  | 'pais_residencia'
+/** Holder pivot row (position 1) created together with the reservation. */
+export type ReservaTitularData = Omit<
+  CreateReservaHospedeData,
+  'hotel_id' | 'reserva_id' | 'posicao'
+>
 
-export interface UpdateFichaHospedeData
-  extends Partial<Omit<FichaFnrh, FichaAddressField>> {
-  /** Links the ficha to a guest of the same hotel (never unlinks). */
-  hospede_id?: string
-  ficha_status?: FichaStatus
-  preenchido_por?: FichaPreenchidaPor | null
-  preenchido_em?: Date | string | null
+/** Creates or updates the pivot row of a position (stay data + status). */
+export interface UpsertFichaData {
+  hospede_id: string
+  ficha_status: FichaStatus
+  preenchido_por: FichaPreenchidaPor | null
+  preenchido_em: Date | null
+  motivo_viagem?: string | null
+  meio_transporte?: string | null
+  responsavel_posicao?: number | null
 }
 
+/**
+ * Pivot repository. Reads compose each row with the guest record and its
+ * address (`ReservaHospede` view); every method is scoped by `hotel_id`.
+ */
 export interface IReservaHospedeRepository {
-  create_many(hospedes: CreateReservaHospedeData[]): Promise<void>
-  find_by_reserva_id(reserva_id: string): Promise<ReservaHospede[]>
+  create(data: CreateReservaHospedeData): Promise<ReservaHospede>
+  /** Only the stored rows (virtual positions come from `Reserva.guest_positions`). */
+  find_by_reserva_id(
+    hotel_id: string,
+    reserva_id: string
+  ): Promise<ReservaHospede[]>
   find_by_reserva_and_posicao(
+    hotel_id: string,
     reserva_id: string,
     posicao: number
   ): Promise<ReservaHospede | null>
-  update_ficha(
+  upsert_ficha(
+    hotel_id: string,
     reserva_id: string,
     posicao: number,
-    data: UpdateFichaHospedeData
-  ): Promise<ReservaHospede | null>
-  adjust_positions(reserva_id: string, nova_quantidade: number): Promise<void>
+    data: UpsertFichaData
+  ): Promise<ReservaHospede>
+  /** Deletes the rows with `posicao > total`. */
+  remove_above(
+    hotel_id: string,
+    reserva_id: string,
+    total: number
+  ): Promise<void>
+  /** Personal + address fields of a guest of the hotel, as a ficha (or null). */
+  find_guest_ficha(
+    hotel_id: string,
+    hospede_id: string
+  ): Promise<Partial<FichaFnrh> | null>
 }

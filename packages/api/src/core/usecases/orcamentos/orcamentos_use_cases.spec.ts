@@ -5,9 +5,11 @@ import {
   DiscountInvalidError,
   DiscountLimitExceededError,
 } from '@/core/errors/discount_errors'
+import { GuestNotFoundError } from '@/core/errors/guest_errors'
 import { TarifarioSemCoberturaError } from '@/core/errors/tarifario_errors'
 import { InMemoryCategoriaQuartoRepository } from '@/core/repositories/categorias_quartos/in-memory/in_memory_categoria_quarto_repository'
 import { InMemoryGroupRepository } from '@/core/repositories/groups/in-memory/in_memory_group_repository'
+import { InMemoryGuestRepository } from '@/core/repositories/guests/in-memory/in_memory_guest_repository'
 import { InMemoryHotelConfiguracaoRepository } from '@/core/repositories/hotels/in-memory/in_memory_hotel_configuracao_repository'
 import { InMemoryLeadRepository } from '@/core/repositories/leads/in-memory/in_memory_lead_repository'
 import { InMemoryOrcamentoRepository } from '@/core/repositories/orcamentos/in-memory/in_memory_orcamento_repository'
@@ -699,5 +701,144 @@ describe('CriarOrcamentoUseCase - pets, descontos e limite (spec 042)', () => {
 
       expect(orcamento.valor_total).toBe('60.00')
     })
+  })
+})
+
+/**
+ * feat_guest_search_and_link (RF09, RF10, RF13): the quote keeps an optional
+ * link to a registered guest of the same hotel. `IGuestRepository` is injected
+ * as the last constructor argument.
+ */
+describe('CriarOrcamentoUseCase - vínculo com hóspede (hospede_id)', () => {
+  const HOTEL_A = 'hotel-1'
+  const HOTEL_B = 'hotel-2'
+
+  let orcamentos_repo: InMemoryOrcamentoRepository
+  let leads_repo: InMemoryLeadRepository
+  let guests_repo: InMemoryGuestRepository
+  let sut: CriarOrcamentoUseCase
+  let categoria_id: string
+  let regime_id: string
+
+  beforeEach(async () => {
+    leads_repo = new InMemoryLeadRepository()
+    guests_repo = new InMemoryGuestRepository()
+    orcamentos_repo = new InMemoryOrcamentoRepository()
+    const regimes_repo = new InMemoryRegimeAlimentacaoRepository()
+    const categorias_repo = new InMemoryCategoriaQuartoRepository()
+    const tarifarios_repo = new InMemoryTarifarioRepository()
+
+    sut = new CriarOrcamentoUseCase(
+      orcamentos_repo,
+      leads_repo,
+      regimes_repo,
+      categorias_repo,
+      tarifarios_repo,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      guests_repo
+    )
+
+    const cat = await categorias_repo.create({
+      hotel_id: HOTEL_A,
+      nome: 'Suíte',
+      status: 'S',
+    })
+    categoria_id = cat.id
+    tarifarios_repo.register_category(cat.id, cat.nome, 'S')
+    const regime = await regimes_repo.create({
+      hotel_id: HOTEL_A,
+      titulo: 'Café',
+      cor_pulseira: '#3B82F6',
+      ativo: true,
+    })
+    regime_id = regime.id
+    tarifarios_repo.register_regime_alimentacao(
+      regime.id,
+      regime.titulo,
+      regime.cor_pulseira
+    )
+    await tarifarios_repo.create({
+      hotel_id: HOTEL_A,
+      categoria_quarto_ids: [cat.id],
+      regime_alimentacao_id: regime.id,
+      nome: 'Tarifa Base',
+      datas: ['2026-12-01', '2026-12-02'],
+      valor_diaria: '200.00',
+      ativo: true,
+    })
+  })
+
+  function input(overrides: Record<string, unknown> = {}) {
+    return {
+      hotel_id: HOTEL_A,
+      categoria_quarto_id: categoria_id,
+      regime_alimentacao_id: regime_id,
+      check_in: '2026-12-01',
+      check_out: '2026-12-03',
+      quantidade_adultos: 2,
+      lead: {
+        nome: 'Mariana Costa',
+        telefone: '11988887777',
+        email: 'mariana@exemplo.com',
+      },
+      ...overrides,
+    }
+  }
+
+  it('stores hospede_id when the guest belongs to the same hotel (CA09)', async () => {
+    const guest = await guests_repo.create(HOTEL_A, {
+      nome_completo: 'Mariana Costa',
+    })
+
+    const orcamento = await sut.execute(input({ hospede_id: guest.id }))
+
+    expect(orcamento.hospede_id).toBe(guest.id)
+    const stored = await orcamentos_repo.find_by_id(orcamento.id, HOTEL_A)
+    expect(stored?.hospede_id).toBe(guest.id)
+  })
+
+  it('keeps the lead flow: the lead is still created and linked (RF10)', async () => {
+    const guest = await guests_repo.create(HOTEL_A, {
+      nome_completo: 'Mariana Costa',
+    })
+
+    const orcamento = await sut.execute(input({ hospede_id: guest.id }))
+
+    const lead = await leads_repo.find_by_id(orcamento.lead_id, HOTEL_A)
+    expect(lead?.nome).toBe('Mariana Costa')
+    expect(orcamento.hospede_id).toBe(guest.id)
+  })
+
+  it('stores hospede_id null when it is omitted (CA13)', async () => {
+    const orcamento = await sut.execute(input())
+
+    expect(orcamento.hospede_id).toBeNull()
+  })
+
+  it('stores hospede_id null when it is sent as null', async () => {
+    const orcamento = await sut.execute(input({ hospede_id: null }))
+
+    expect(orcamento.hospede_id).toBeNull()
+  })
+
+  it('throws GuestNotFoundError for a guest of another hotel and stores nothing (CA08)', async () => {
+    const other = await guests_repo.create(HOTEL_B, {
+      nome_completo: 'Hóspede Outro Hotel',
+    })
+
+    await expect(sut.execute(input({ hospede_id: other.id }))).rejects.toThrow(
+      GuestNotFoundError
+    )
+    expect(orcamentos_repo.items).toHaveLength(0)
+  })
+
+  it('throws GuestNotFoundError for an unknown guest and stores nothing (RF13)', async () => {
+    await expect(
+      sut.execute(input({ hospede_id: '00000000-0000-4000-8000-000000000000' }))
+    ).rejects.toThrow('Hóspede não encontrado.')
+    expect(orcamentos_repo.items).toHaveLength(0)
   })
 })

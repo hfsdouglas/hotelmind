@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { User } from '@/core/entities/user'
+import { GuestNotFoundError } from '@/core/errors/guest_errors'
 import {
   OrcamentoConvertidoError,
   OrcamentoNotFoundError,
 } from '@/core/errors/orcamento_errors'
 import { InMemoryCategoriaQuartoRepository } from '@/core/repositories/categorias_quartos/in-memory/in_memory_categoria_quarto_repository'
 import { InMemoryGroupRepository } from '@/core/repositories/groups/in-memory/in_memory_group_repository'
+import { InMemoryGuestRepository } from '@/core/repositories/guests/in-memory/in_memory_guest_repository'
 import { InMemoryHotelConfiguracaoRepository } from '@/core/repositories/hotels/in-memory/in_memory_hotel_configuracao_repository'
 import { InMemoryLeadRepository } from '@/core/repositories/leads/in-memory/in_memory_lead_repository'
 import { InMemoryOrcamentoRepository } from '@/core/repositories/orcamentos/in-memory/in_memory_orcamento_repository'
@@ -325,5 +327,178 @@ describe('EditarOrcamentoUseCase - preservação e limpeza de descontos', () => 
         daily_discounts: [],
       })
     ).rejects.toThrow(OrcamentoConvertidoError)
+  })
+})
+
+/**
+ * feat_guest_search_and_link (RF09, RF13): `hospede_id` on edit — absent keeps,
+ * null unlinks, uuid links (same hotel only). `IGuestRepository` is injected
+ * as the last constructor argument of both use cases.
+ */
+describe('EditarOrcamentoUseCase - vínculo com hóspede (hospede_id)', () => {
+  const HOTEL = 'hotel-1'
+  const OTHER_HOTEL = 'hotel-2'
+
+  let orcamentos_repo: InMemoryOrcamentoRepository
+  let guests_repo: InMemoryGuestRepository
+  let criar: CriarOrcamentoUseCase
+  let editar: EditarOrcamentoUseCase
+  let categoria_id: string
+  let regime_id: string
+
+  beforeEach(async () => {
+    const leads_repo = new InMemoryLeadRepository()
+    guests_repo = new InMemoryGuestRepository()
+    orcamentos_repo = new InMemoryOrcamentoRepository()
+    const regimes_repo = new InMemoryRegimeAlimentacaoRepository()
+    const categorias_repo = new InMemoryCategoriaQuartoRepository()
+    const tarifarios_repo = new InMemoryTarifarioRepository()
+
+    criar = new CriarOrcamentoUseCase(
+      orcamentos_repo,
+      leads_repo,
+      regimes_repo,
+      categorias_repo,
+      tarifarios_repo,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      guests_repo
+    )
+    editar = new EditarOrcamentoUseCase(
+      orcamentos_repo,
+      regimes_repo,
+      categorias_repo,
+      tarifarios_repo,
+      leads_repo,
+      undefined,
+      undefined,
+      undefined,
+      guests_repo
+    )
+
+    const cat = await categorias_repo.create({
+      hotel_id: HOTEL,
+      nome: 'Suíte',
+      status: 'S',
+    })
+    categoria_id = cat.id
+    tarifarios_repo.register_category(cat.id, cat.nome, 'S')
+    const regime = await regimes_repo.create({
+      hotel_id: HOTEL,
+      titulo: 'Café',
+      cor_pulseira: '#3B82F6',
+      ativo: true,
+    })
+    regime_id = regime.id
+    tarifarios_repo.register_regime_alimentacao(
+      regime.id,
+      regime.titulo,
+      regime.cor_pulseira
+    )
+    await tarifarios_repo.create({
+      hotel_id: HOTEL,
+      categoria_quarto_ids: [cat.id],
+      regime_alimentacao_id: regime.id,
+      nome: 'Tarifa Base',
+      datas: ['2026-12-01', '2026-12-02', '2026-12-03'],
+      valor_diaria: '200.00',
+      ativo: true,
+    })
+  })
+
+  async function create_saved(hospede_id: string | null = null) {
+    return criar.execute({
+      hotel_id: HOTEL,
+      categoria_quarto_id: categoria_id,
+      regime_alimentacao_id: regime_id,
+      check_in: '2026-12-01',
+      check_out: '2026-12-04',
+      quantidade_adultos: 2,
+      lead: {
+        nome: 'Mariana',
+        telefone: '11988887777',
+        email: 'm@exemplo.com',
+      },
+      hospede_id,
+    } as Parameters<CriarOrcamentoUseCase['execute']>[0])
+  }
+
+  function edit(id: string, overrides: Record<string, unknown> = {}) {
+    return editar.execute({
+      id,
+      hotel_id: HOTEL,
+      ...overrides,
+    } as Parameters<EditarOrcamentoUseCase['execute']>[0])
+  }
+
+  it('keeps the linked guest when hospede_id is absent (CA09)', async () => {
+    const guest = await guests_repo.create(HOTEL, { nome_completo: 'Mariana' })
+    const saved = await create_saved(guest.id)
+
+    const updated = await edit(saved.id, { observacoes: 'cliente VIP' })
+
+    expect(updated.hospede_id).toBe(guest.id)
+  })
+
+  it('unlinks the guest when hospede_id is null (CA09)', async () => {
+    const guest = await guests_repo.create(HOTEL, { nome_completo: 'Mariana' })
+    const saved = await create_saved(guest.id)
+
+    const updated = await edit(saved.id, { hospede_id: null })
+
+    expect(updated.hospede_id).toBeNull()
+    const stored = await orcamentos_repo.find_by_id(saved.id, HOTEL)
+    expect(stored?.hospede_id).toBeNull()
+  })
+
+  it('links a guest of the same hotel to a quote without link', async () => {
+    const saved = await create_saved()
+    const guest = await guests_repo.create(HOTEL, { nome_completo: 'Mariana' })
+
+    const updated = await edit(saved.id, { hospede_id: guest.id })
+
+    expect(updated.hospede_id).toBe(guest.id)
+  })
+
+  it('replaces the linked guest by another guest of the same hotel', async () => {
+    const first = await guests_repo.create(HOTEL, { nome_completo: 'Mariana' })
+    const second = await guests_repo.create(HOTEL, { nome_completo: 'Joana' })
+    const saved = await create_saved(first.id)
+
+    const updated = await edit(saved.id, { hospede_id: second.id })
+
+    expect(updated.hospede_id).toBe(second.id)
+  })
+
+  it('keeps hospede_id null on quotes without link when editing other fields (CA13)', async () => {
+    const saved = await create_saved()
+
+    const updated = await edit(saved.id, { quantidade_adultos: 3 })
+
+    expect(updated.hospede_id).toBeNull()
+  })
+
+  it('throws GuestNotFoundError for a guest of another hotel and keeps the current link (CA08)', async () => {
+    const guest = await guests_repo.create(HOTEL, { nome_completo: 'Mariana' })
+    const other = await guests_repo.create(OTHER_HOTEL, {
+      nome_completo: 'Outro Hotel',
+    })
+    const saved = await create_saved(guest.id)
+
+    await expect(edit(saved.id, { hospede_id: other.id })).rejects.toThrow(
+      GuestNotFoundError
+    )
+    const stored = await orcamentos_repo.find_by_id(saved.id, HOTEL)
+    expect(stored?.hospede_id).toBe(guest.id)
+  })
+
+  it('throws GuestNotFoundError for an unknown guest (RF13)', async () => {
+    const saved = await create_saved()
+
+    await expect(
+      edit(saved.id, { hospede_id: '00000000-0000-4000-8000-000000000000' })
+    ).rejects.toThrow('Hóspede não encontrado.')
   })
 })

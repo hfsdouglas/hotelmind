@@ -1,7 +1,13 @@
 import { z } from 'zod'
 import { AddressValidationError } from '@/core/errors/address_errors'
 import {
+  GuestDocumentConflictError,
+  GuestNotFoundError,
+  GuestValidationError,
+} from '@/core/errors/guest_errors'
+import {
   ReservaConflitoError,
+  ReservaHospedeDuplicadoError,
   ReservaNotFoundError,
   ReservaTransicaoInvalidaError,
   ReservaValidationError,
@@ -21,7 +27,7 @@ import {
 } from '@/core/repositories'
 import { PostgresHotelConfiguracaoRepository } from '@/core/repositories/hotels/implementation/postgres_hotel_configuracao_repository'
 import { DiscountAuthorizationService } from '@/core/services/discount_authorization_service'
-import { FichaGuestAddressService } from '@/core/services/ficha_guest_address_service'
+import { FichaGuestService } from '@/core/services/ficha_guest_service'
 import { ResolveDiscountPolicyUseCase } from '@/core/usecases/auth/resolve_discount_policy_use_case'
 import { AlterarStatusReservaUseCase } from '@/core/usecases/reservas/alterar_status_reserva_use_case'
 import { BuscarReservaUseCase } from '@/core/usecases/reservas/buscar_reserva_use_case'
@@ -34,7 +40,10 @@ import { SalvarFichaHospedeUseCase } from '@/core/usecases/reservas/salvar_ficha
 import { JwtTokenSigner } from '@/lib/jwt_token_signer'
 import { db } from '@/lib/prisma'
 import { reply_discount_error } from '@/routes/discount/discount_error_reply'
-import { reserva_to_response } from '@/routes/reservas/reserva_response'
+import {
+  hospede_to_response,
+  reserva_to_response,
+} from '@/routes/reservas/reserva_response'
 import { discount_error_response_schema } from '@/schemas/discount/discount_schema'
 import {
   change_reserva_status_body_schema,
@@ -61,6 +70,7 @@ export async function reservas_routes(app: FastifyTypedInstance) {
   const regimes_repo = new RegimeAlimentacaoRepository(db)
   const tarifarios_repo = new TarifarioRepository(db)
   const parceiros_repo = new ParceiroComercialRepository(db)
+  const guests_repo = new GuestRepository(db)
 
   const discounts = {
     hotel_configuration_repo: new PostgresHotelConfiguracaoRepository(db),
@@ -88,7 +98,8 @@ export async function reservas_routes(app: FastifyTypedInstance) {
     parceiros_repo,
     undefined,
     disponibilidade_use_case,
-    discounts
+    discounts,
+    guests_repo
   )
 
   const listar_use_case = new ListarReservasUseCase(reservas_repo)
@@ -109,10 +120,7 @@ export async function reservas_routes(app: FastifyTypedInstance) {
   const salvar_ficha_use_case = new SalvarFichaHospedeUseCase(
     reservas_repo,
     hospedes_repo,
-    new FichaGuestAddressService(
-      new GuestRepository(db),
-      new GuestAddressRepository(db)
-    )
+    new FichaGuestService(guests_repo, new GuestAddressRepository(db))
   )
   const link_fnrh_use_case = new GerenciarLinkFnrhUseCase(reservas_repo)
 
@@ -199,6 +207,7 @@ export async function reservas_routes(app: FastifyTypedInstance) {
           400: error_response_schema,
           401: error_response_schema,
           403: discount_error_response_schema,
+          404: error_response_schema,
           409: conflito_error_response_schema,
           422: discount_error_response_schema,
         },
@@ -221,10 +230,16 @@ export async function reservas_routes(app: FastifyTypedInstance) {
             alternativas: err.alternativas,
           })
         }
+        if (err instanceof GuestNotFoundError) {
+          return reply.status(404).send({ message: err.message })
+        }
         if (err instanceof TarifarioSemCoberturaError) {
           return reply.status(422).send({ message: err.message })
         }
-        if (err instanceof ReservaValidationError) {
+        if (
+          err instanceof ReservaValidationError ||
+          err instanceof GuestValidationError
+        ) {
           return reply.status(400).send({ message: err.message })
         }
         if (err instanceof Error) {
@@ -369,6 +384,7 @@ export async function reservas_routes(app: FastifyTypedInstance) {
         response: {
           200: hospede_response_schema,
           400: error_response_schema,
+          409: error_response_schema,
           401: error_response_schema,
           404: error_response_schema,
         },
@@ -382,37 +398,7 @@ export async function reservas_routes(app: FastifyTypedInstance) {
           posicao: request.params.posicao,
           dados: request.body,
         })
-        return reply.status(200).send({
-          id: hospede.id,
-          posicao: hospede.posicao,
-          ficha_status: hospede.ficha_status,
-          preenchido_por: hospede.preenchido_por,
-          preenchido_em: hospede.preenchido_em
-            ? hospede.preenchido_em.toISOString()
-            : null,
-          nome_completo: hospede.nome_completo,
-          nacionalidade: hospede.nacionalidade,
-          data_nascimento: hospede.data_nascimento,
-          sexo: hospede.sexo,
-          profissao: hospede.profissao,
-          tipo_documento: hospede.tipo_documento,
-          numero_documento: hospede.numero_documento,
-          logradouro: hospede.logradouro,
-          numero_endereco: hospede.numero_endereco,
-          complemento: hospede.complemento,
-          bairro: hospede.bairro,
-          cidade: hospede.cidade,
-          estado: hospede.estado,
-          cep: hospede.cep,
-          endereco_estrangeiro: hospede.endereco_estrangeiro,
-          cmun: hospede.cmun,
-          pais_residencia: hospede.pais_residencia,
-          telefone: hospede.telefone,
-          email: hospede.email,
-          motivo_viagem: hospede.motivo_viagem,
-          meio_transporte: hospede.meio_transporte,
-          responsavel_posicao: hospede.responsavel_posicao,
-        })
+        return reply.status(200).send(hospede_to_response(hospede))
       } catch (err) {
         if (err instanceof ReservaNotFoundError) {
           return reply.status(404).send({ message: err.message })
@@ -422,6 +408,12 @@ export async function reservas_routes(app: FastifyTypedInstance) {
           err instanceof AddressValidationError
         ) {
           return reply.status(400).send({ message: err.message })
+        }
+        if (
+          err instanceof ReservaHospedeDuplicadoError ||
+          err instanceof GuestDocumentConflictError
+        ) {
+          return reply.status(409).send({ message: err.message })
         }
         throw err
       }

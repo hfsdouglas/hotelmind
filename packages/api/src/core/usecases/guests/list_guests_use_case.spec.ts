@@ -161,4 +161,59 @@ describe('ListGuestsUseCase', () => {
     expect(result.data.map(g => g.nome_completo)).toEqual([expected])
     expect(result.meta.total).toBe(1)
   })
+
+  describe('formatted terms (digits-only match)', () => {
+    it('finds a CPF stored as digits when searching the formatted CPF', async () => {
+      const result = await sut.execute(HOTEL_A, {
+        pagina: 1,
+        limite: 50,
+        busca: '529.982.247-25',
+      })
+
+      expect(result.data.map(g => g.nome_completo)).toEqual(['Maria Silva'])
+      expect(result.meta.total).toBe(1)
+    })
+
+    it('finds a phone stored as digits when searching the formatted phone', async () => {
+      const result = await sut.execute(HOTEL_A, {
+        pagina: 1,
+        limite: 50,
+        busca: '(11) 99999-0001',
+      })
+
+      expect(result.data.map(g => g.nome_completo)).toEqual(['Maria Silva'])
+    })
+
+    it('finds a phone by a formatted partial term', async () => {
+      const result = await sut.execute(HOTEL_A, {
+        pagina: 1,
+        limite: 50,
+        busca: '98888-7777',
+      })
+
+      expect(result.data.map(g => g.nome_completo)).toEqual(['Ana Souza'])
+    })
+
+    it('never returns another hotel guest with the same formatted CPF', async () => {
+      const result = await sut.execute(HOTEL_A, {
+        pagina: 1,
+        limite: 50,
+        busca: '529.982.247-25',
+      })
+
+      expect(result.data.map(g => g.nome_completo)).not.toContain(
+        'Maria Outro Hotel'
+      )
+    })
+
+    it('keeps matching text terms without digits as before', async () => {
+      const result = await sut.execute(HOTEL_A, {
+        pagina: 1,
+        limite: 50,
+        busca: 'souza',
+      })
+
+      expect(result.data.map(g => g.nome_completo)).toEqual(['Ana Souza'])
+    })
+  })
 })

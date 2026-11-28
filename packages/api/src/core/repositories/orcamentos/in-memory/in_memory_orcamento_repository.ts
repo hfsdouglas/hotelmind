@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { Orcamento } from '@/core/entities/orcamento'
 import { OrcamentoNotFoundError } from '@/core/errors/orcamento_errors'
+import type { IGuestRepository } from '@/core/repositories/guests/guest.repository'
 import type { PaginatedResult } from '@/core/repositories/pagination'
 import type {
   CreateOrcamentoData,
@@ -12,12 +13,26 @@ import type {
 export class InMemoryOrcamentoRepository implements IOrcamentoRepository {
   items: Orcamento[] = []
 
+  /** `guests` resolves `hospede { id, nome_completo }` like the Prisma include. */
+  constructor(private readonly guests?: IGuestRepository) {}
+
+  private async resolve_hospede(
+    hotel_id: string,
+    hospede_id: string | null | undefined
+  ): Promise<{ id: string; nome_completo: string } | null> {
+    if (!hospede_id || !this.guests) return null
+    const guest = await this.guests.find_by_id(hotel_id, hospede_id)
+    return guest ? { id: guest.id, nome_completo: guest.nome_completo } : null
+  }
+
   async create(data: CreateOrcamentoData): Promise<Orcamento> {
     const now = new Date()
     const orcamento = new Orcamento({
       id: randomUUID(),
       hotel_id: data.hotel_id,
       lead_id: data.lead_id,
+      hospede_id: data.hospede_id ?? null,
+      hospede: await this.resolve_hospede(data.hotel_id, data.hospede_id),
       parceiro_id: data.parceiro_id ?? null,
       regime_alimentacao_id: data.regime_alimentacao_id,
       categoria_quarto_id: data.categoria_quarto_id,
@@ -54,10 +69,17 @@ export class InMemoryOrcamentoRepository implements IOrcamentoRepository {
     }
 
     const current = this.items[index]
+    const hospede_id =
+      data.hospede_id !== undefined ? data.hospede_id : current.hospede_id
     const updated = new Orcamento({
       id: current.id,
       hotel_id: current.hotel_id,
       lead_id: current.lead_id,
+      hospede_id,
+      hospede:
+        data.hospede_id !== undefined
+          ? await this.resolve_hospede(current.hotel_id, hospede_id)
+          : current.hospede,
       parceiro_id:
         data.parceiro_id !== undefined ? data.parceiro_id : current.parceiro_id,
       regime_alimentacao_id:

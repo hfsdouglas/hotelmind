@@ -6,6 +6,7 @@ import {
   has_discount_fields,
   type MockNight,
 } from '../descontos/apply_discount_body'
+import { find_guest_summary } from '../guests/guests_handlers'
 import { QUARTO_101_ID, QUARTO_102_ID } from '../quartos/quartos_handlers'
 import { REGIME_PENSAO_COMPLETA_ID } from '../regimes_alimentacao/regimes_alimentacao_handlers'
 
@@ -16,10 +17,12 @@ const QUARTO_LUXO = { categoria_nome: 'Suíte Luxo' }
 function make_hospede(
   posicao: number,
   nome: string | null,
-  ficha_status: Hospede['ficha_status']
+  ficha_status: Hospede['ficha_status'],
+  overrides: Partial<Hospede> = {}
 ): Hospede {
   return {
     id: `hospede-${posicao}-${nome ?? 'sem-nome'}`,
+    hospede_id: `guest-${posicao}-${nome ?? 'sem-nome'}`,
     posicao,
     ficha_status,
     preenchido_por: ficha_status === 'preenchida' ? 'hotel' : null,
@@ -46,7 +49,16 @@ function make_hospede(
     motivo_viagem: null,
     meio_transporte: null,
     responsavel_posicao: null,
-  }
+    ...overrides,
+  } as Hospede
+}
+
+/** Rev. 1: a position without a pivot row (virtual, always pendente). */
+function make_posicao_vazia(posicao: number): Hospede {
+  return make_hospede(posicao, null, 'pendente', {
+    id: null,
+    hospede_id: null,
+  } as unknown as Partial<Hospede>)
 }
 
 function contar_fichas(hospedes: Hospede[]) {
@@ -84,10 +96,16 @@ function criar_fixtures_reservas(): Reserva[] {
     make_hospede(2, 'Bruno Souza', 'preenchida'),
   ]
   const hospedes_102 = [
-    make_hospede(1, null, 'pendente'),
-    make_hospede(2, 'Carlos Lima', 'rascunho'),
+    make_posicao_vazia(1),
+    make_hospede(2, 'Carlos Lima', 'pendente'),
   ]
-  const hospedes_103 = [make_hospede(1, null, 'pendente')]
+  // Titular synced from the guest registry on create (Rev. 1, RF19).
+  const hospedes_103 = [
+    make_hospede(1, null, 'pendente', {
+      preenchido_por: 'sistema',
+      preenchido_em: '2026-11-01T12:00:00.000Z',
+    } as Partial<Hospede>),
+  ]
   const hospedes_104 = [make_hospede(1, 'Diana Reis', 'preenchida')]
 
   return [
@@ -183,6 +201,8 @@ function criar_fixtures_reservas(): Reserva[] {
 }
 
 export const RESERVA_SEM_HOSPEDES_ID = 'reserva-sem-hospedes'
+/** Id of `reserva_convertida_fixture` (conversion of `orc-pendente`). */
+export const RESERVA_CONVERTIDA_ID = 'res-42'
 
 function criar_reservas_somente_detalhe(): Reserva[] {
   const [base] = criar_fixtures_reservas()
@@ -201,6 +221,32 @@ function criar_reservas_somente_detalhe(): Reserva[] {
       hospedes: [],
       fichas_preenchidas: 0,
       total_hospedes: 0,
+    },
+    // Rev. 1: reservation created by converting `orc-pendente` (RES-0042):
+    // the titular is synced from the registry (sistema), the rest is virtual.
+    {
+      ...base,
+      id: RESERVA_CONVERTIDA_ID,
+      codigo: 'RES-0042',
+      titular_nome: 'Renata Vasconcellos',
+      quarto_id: QUARTO_101_ID,
+      check_in: '2026-12-01',
+      check_out: '2026-12-04',
+      quantidade_adultos: 2,
+      quantidade_criancas: 1,
+      status: 'a_confirmar',
+      token_fnrh: 'fnrh-42',
+      quarto: { id: QUARTO_101_ID, identificacao: '101', ...QUARTO_LUXO },
+      hospedes: [
+        make_hospede(1, 'Renata Vasconcellos', 'pendente', {
+          preenchido_por: 'sistema',
+          preenchido_em: '2026-11-20T12:00:00.000Z',
+        } as Partial<Hospede>),
+        make_posicao_vazia(2),
+        make_posicao_vazia(3),
+      ],
+      fichas_preenchidas: 0,
+      total_hospedes: 3,
     },
   ]
 }
@@ -290,11 +336,25 @@ let reservas_com_descontos: Reserva[] = criar_reservas_com_descontos()
 
 let reservas: Reserva[] = criar_fixtures_reservas()
 let ultimo_corpo: unknown = null
+let ultimo_corpo_criacao: Record<string, unknown> | null = null
+let ultimo_corpo_ficha: Record<string, unknown> | null = null
 
 export function reset_reservas_fixtures() {
   reservas = criar_fixtures_reservas()
   reservas_com_descontos = criar_reservas_com_descontos()
   ultimo_corpo = null
+  ultimo_corpo_criacao = null
+  ultimo_corpo_ficha = null
+}
+
+/** Last body received by PUT /reservas/:id/hospedes/:posicao (RF28: no `concluir`). */
+export function ultimo_corpo_salvar_ficha(): Record<string, unknown> | null {
+  return ultimo_corpo_ficha
+}
+
+/** Last body received by POST /reservas (asserts `hospede_id`, RF11). */
+export function ultimo_corpo_criar_reserva(): Record<string, unknown> | null {
+  return ultimo_corpo_criacao
 }
 
 export function ultimo_corpo_alterar_status(): unknown {
@@ -457,21 +517,44 @@ export const reservas_handlers = [
     reserva.status = body.status
     return HttpResponse.json(reserva)
   }),
-  http.put(`${BASE_URL}/reservas/:id/hospedes/:posicao`, ({ params }) => {
-    const reserva = reservas.find(r => r.id === params.id)
-    const hospede = reserva?.hospedes?.find(
-      h => h.posicao === Number(params.posicao)
-    )
-    if (!hospede) {
+  http.put(
+    `${BASE_URL}/reservas/:id/hospedes/:posicao`,
+    async ({ params, request }) => {
+      const reserva = reservas.find(r => r.id === params.id)
+      const hospede = reserva?.hospedes?.find(
+        h => h.posicao === Number(params.posicao)
+      )
+      if (!hospede) {
+        return HttpResponse.json(
+          { message: 'Hóspede não encontrado.' },
+          { status: 404 }
+        )
+      }
+      ultimo_corpo_ficha = (await request.json().catch(() => null)) as Record<
+        string,
+        unknown
+      > | null
+      // Rev. 1: saving a virtual position creates the pivot row + guest.
+      return HttpResponse.json({
+        ...hospede,
+        id: hospede.id ?? `hospede-${hospede.posicao}-nova`,
+        hospede_id: hospede.hospede_id ?? `guest-${hospede.posicao}-novo`,
+        ficha_status: 'preenchida',
+        preenchido_por: 'hotel',
+      })
+    }
+  ),
+  http.post(`${BASE_URL}/reservas`, async ({ request }) => {
+    const body = (await request.json()) as Partial<Reserva> & {
+      hospede_id?: string | null
+    }
+    ultimo_corpo_criacao = body as Record<string, unknown>
+    if (body.hospede_id && !find_guest_summary(body.hospede_id)) {
       return HttpResponse.json(
         { message: 'Hóspede não encontrado.' },
         { status: 404 }
       )
     }
-    return HttpResponse.json({ ...hospede, ficha_status: 'preenchida' })
-  }),
-  http.post(`${BASE_URL}/reservas`, async ({ request }) => {
-    const body = (await request.json()) as Partial<Reserva>
     const nova: Reserva = {
       ...reservas[0],
       id: 'reserva-nova',

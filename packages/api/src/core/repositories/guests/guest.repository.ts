@@ -13,6 +13,12 @@ export interface GuestPaginationInput extends PaginationInput {
 /** A guest without its address (the address lives in IGuestAddressRepository). */
 export type GuestRecord = Omit<Guest, 'endereco'>
 
+/** Normalized contact for an exact lookup (exactly one key is expected). */
+export interface GuestContactQuery {
+  telefone?: string
+  email?: string
+}
+
 /** Guest scalar data; any `endereco` key is ignored. */
 export type GuestRecordInput = Omit<GuestInput, 'endereco'>
 
@@ -36,4 +42,14 @@ export interface IGuestRepository {
   ): Promise<GuestRecord | null>
   delete(hotel_id: string, id: string): Promise<void>
   count_reservation_links(hotel_id: string, id: string): Promise<number>
+  /**
+   * Exact match on the normalized phone or the e-mail (case-insensitive),
+   * scoped to the hotel, ordered by `updated_at desc`, capped at `limit`.
+   */
+  find_by_contact(
+    hotel_id: string,
+    contact: GuestContactQuery,
+    limit?: number
+  ): Promise<GuestRecord[]>
+  count_quote_links(hotel_id: string, id: string): Promise<number>
 }

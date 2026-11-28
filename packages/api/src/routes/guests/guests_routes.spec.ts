@@ -118,6 +118,8 @@ describe('guests_routes', () => {
       ['POST', '/guests'],
       ['PUT', `/guests/${UNKNOWN_ID}`],
       ['DELETE', `/guests/${UNKNOWN_ID}`],
+      ['GET', '/guests/lookup?telefone=11987654321'],
+      ['GET', '/guests/lookup?email=maria%40example.com'],
     ] as const)('returns 401 on %s %s without JWT', async (method, url) => {
       const res = await app.inject({
         method,
@@ -226,6 +228,56 @@ describe('guests_routes', () => {
       expect(res.json().data[0].nome_completo).toBe('Maria Silva')
     })
 
+    it('finds a guest by the formatted CPF and phone (RF03)', async () => {
+      await guestRepo.create(HOTEL_ID, {
+        nome_completo: 'Maria Silva',
+        tipo_documento: 'cpf',
+        numero_documento: VALID_CPF,
+        telefone: '11987654321',
+      })
+      await guestRepo.create(HOTEL_ID, { nome_completo: 'Ana Souza' })
+
+      const by_cpf = await app.inject({
+        method: 'GET',
+        url: `/guests?busca=${encodeURIComponent('529.982.247-25')}`,
+        cookies: { token },
+      })
+      const by_phone = await app.inject({
+        method: 'GET',
+        url: `/guests?busca=${encodeURIComponent('(11) 98765-4321')}`,
+        cookies: { token },
+      })
+
+      expect(
+        by_cpf
+          .json()
+          .data.map((g: { nome_completo: string }) => g.nome_completo)
+      ).toEqual(['Maria Silva'])
+      expect(
+        by_phone
+          .json()
+          .data.map((g: { nome_completo: string }) => g.nome_completo)
+      ).toEqual(['Maria Silva'])
+    })
+
+    it('never finds another hotel guest through a formatted term (CA08)', async () => {
+      await guestRepo.create(HOTEL_B_ID, {
+        nome_completo: 'Maria Outro Hotel',
+        tipo_documento: 'cpf',
+        numero_documento: VALID_CPF,
+        telefone: '11987654321',
+      })
+
+      const res = await app.inject({
+        method: 'GET',
+        url: `/guests?busca=${encodeURIComponent('(11) 98765-4321')}`,
+        cookies: { token },
+      })
+
+      expect(res.statusCode).toBe(200)
+      expect(res.json().data).toEqual([])
+    })
+
     it('ignores hotel_id in the query string', async () => {
       await guestRepo.create(HOTEL_B_ID, { nome_completo: 'Maria Outro Hotel' })
 
@@ -251,6 +303,137 @@ describe('guests_routes', () => {
       })
 
       expect(res.statusCode).toBe(400)
+    })
+  })
+
+  describe('GET /guests/lookup (CA07)', () => {
+    it('returns the single guest matching the phone with ambiguous false', async () => {
+      const maria = await seed_guest(HOTEL_ID, 'Maria Silva', address)
+      await guestRepo.update(HOTEL_ID, maria.id, {
+        nome_completo: 'Maria Silva',
+        telefone: '11987654321',
+      })
+
+      const res = await app.inject({
+        method: 'GET',
+        url: `/guests/lookup?telefone=${encodeURIComponent('(11) 98765-4321')}`,
+        cookies: { token },
+      })
+
+      expect(res.statusCode).toBe(200)
+      const body = res.json()
+      expect(body.ambiguous).toBe(false)
+      expect(body.guest).toMatchObject({
+        id: maria.id,
+        nome_completo: 'Maria Silva',
+        telefone: '11987654321',
+      })
+      expect(body.guest.endereco).toMatchObject({ cidade: 'São Paulo' })
+    })
+
+    it('returns the single guest matching the e-mail case-insensitively', async () => {
+      const maria = await guestRepo.create(HOTEL_ID, {
+        nome_completo: 'Maria Silva',
+        email: 'maria@example.com',
+      })
+
+      const res = await app.inject({
+        method: 'GET',
+        url: '/guests/lookup?email=MARIA%40Example.com',
+        cookies: { token },
+      })
+
+      expect(res.statusCode).toBe(200)
+      expect(res.json().ambiguous).toBe(false)
+      expect(res.json().guest.id).toBe(maria.id)
+    })
+
+    it('returns guest null and ambiguous false without a match', async () => {
+      await guestRepo.create(HOTEL_ID, {
+        nome_completo: 'Maria Silva',
+        telefone: '11987654321',
+      })
+
+      const res = await app.inject({
+        method: 'GET',
+        url: '/guests/lookup?telefone=11900000000',
+        cookies: { token },
+      })
+
+      expect(res.statusCode).toBe(200)
+      expect(res.json()).toEqual({ guest: null, ambiguous: false })
+    })
+
+    it('returns guest null and ambiguous true with two or more matches', async () => {
+      await guestRepo.create(HOTEL_ID, {
+        nome_completo: 'Maria Silva',
+        email: 'familia@example.com',
+      })
+      await guestRepo.create(HOTEL_ID, {
+        nome_completo: 'João Silva',
+        email: 'familia@example.com',
+      })
+
+      const res = await app.inject({
+        method: 'GET',
+        url: '/guests/lookup?email=familia%40example.com',
+        cookies: { token },
+      })
+
+      expect(res.statusCode).toBe(200)
+      expect(res.json()).toEqual({ guest: null, ambiguous: true })
+    })
+
+    it.each([
+      ['no parameter', ''],
+      ['both parameters', '?telefone=11987654321&email=maria%40example.com'],
+      ['an empty telefone', '?telefone='],
+    ])('returns 400 with %s', async (_case, query) => {
+      const res = await app.inject({
+        method: 'GET',
+        url: `/guests/lookup${query}`,
+        cookies: { token },
+      })
+
+      expect(res.statusCode).toBe(400)
+    })
+
+    it('never returns a guest of another hotel with the same phone or e-mail (CA08)', async () => {
+      await guestRepo.create(HOTEL_B_ID, {
+        nome_completo: 'Maria Outro Hotel',
+        telefone: '11987654321',
+        email: 'maria@example.com',
+      })
+
+      const by_phone = await app.inject({
+        method: 'GET',
+        url: '/guests/lookup?telefone=11987654321',
+        cookies: { token },
+      })
+      const by_email = await app.inject({
+        method: 'GET',
+        url: '/guests/lookup?email=maria%40example.com',
+        cookies: { token },
+      })
+
+      expect(by_phone.statusCode).toBe(200)
+      expect(by_phone.json()).toEqual({ guest: null, ambiguous: false })
+      expect(by_email.json()).toEqual({ guest: null, ambiguous: false })
+    })
+
+    it('ignores hotel_id in the query string', async () => {
+      await guestRepo.create(HOTEL_B_ID, {
+        nome_completo: 'Maria Outro Hotel',
+        telefone: '11987654321',
+      })
+
+      const res = await app.inject({
+        method: 'GET',
+        url: `/guests/lookup?telefone=11987654321&hotel_id=${HOTEL_B_ID}`,
+        cookies: { token },
+      })
+
+      expect(res.json().guest ?? null).toBeNull()
     })
   })
 
@@ -950,6 +1133,44 @@ describe('guests_routes', () => {
         message: 'Hóspede vinculado a 3 reserva(s); não pode ser excluído.',
       })
       expect(await guestRepo.find_by_id(HOTEL_ID, guest.id)).not.toBeNull()
+    })
+
+    it('returns 409 with the quote count when the guest is linked to quotes (CA12)', async () => {
+      const guest = await guestRepo.create(HOTEL_ID, {
+        nome_completo: 'Maria Silva',
+      })
+      guestRepo.set_quote_links(guest.id, 2)
+
+      const res = await app.inject({
+        method: 'DELETE',
+        url: `/guests/${guest.id}`,
+        cookies: { token },
+      })
+
+      expect(res.statusCode).toBe(409)
+      expect(res.json()).toEqual({
+        message: 'Hóspede vinculado a 2 orçamento(s); não pode ser excluído.',
+      })
+      expect(await guestRepo.find_by_id(HOTEL_ID, guest.id)).not.toBeNull()
+    })
+
+    it('reports reservation links first when linked to reservations and quotes', async () => {
+      const guest = await guestRepo.create(HOTEL_ID, {
+        nome_completo: 'Maria Silva',
+      })
+      guestRepo.set_reservation_links(guest.id, 1)
+      guestRepo.set_quote_links(guest.id, 2)
+
+      const res = await app.inject({
+        method: 'DELETE',
+        url: `/guests/${guest.id}`,
+        cookies: { token },
+      })
+
+      expect(res.statusCode).toBe(409)
+      expect(res.json()).toEqual({
+        message: 'Hóspede vinculado a 1 reserva(s); não pode ser excluído.',
+      })
     })
 
     it('returns 404 for a guest of another hotel and keeps it', async () => {

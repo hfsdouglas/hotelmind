@@ -7,11 +7,17 @@ import {
   DiscountLimitExceededError,
 } from '@/core/errors/discount_errors'
 import {
+  GuestNotFoundError,
+  GuestValidationError,
+} from '@/core/errors/guest_errors'
+import {
   ReservaConflitoError,
   ReservaValidationError,
 } from '@/core/errors/reserva_errors'
 import { TarifarioSemCoberturaError } from '@/core/errors/tarifario_errors'
 import { InMemoryGroupRepository } from '@/core/repositories/groups/in-memory/in_memory_group_repository'
+import { InMemoryGuestAddressRepository } from '@/core/repositories/guest_addresses/in-memory/in_memory_guest_address_repository'
+import { InMemoryGuestRepository } from '@/core/repositories/guests/in-memory/in_memory_guest_repository'
 import { InMemoryHotelConfiguracaoRepository } from '@/core/repositories/hotels/in-memory/in_memory_hotel_configuracao_repository'
 import { InMemoryQuartoRepository } from '@/core/repositories/quartos/in-memory/in_memory_quarto_repository'
 import { InMemoryRegimeAlimentacaoRepository } from '@/core/repositories/regimes_alimentacao/in-memory/in_memory_regime_alimentacao_repository'
@@ -29,6 +35,8 @@ import { CriarReservaUseCase } from './criar_reserva_use_case'
 describe('CriarReservaUseCase & ConsultarDisponibilidadeUseCase', () => {
   let reservas_repo: InMemoryReservaRepository
   let hospedes_repo: InMemoryReservaHospedeRepository
+  let guests_repo: InMemoryGuestRepository
+  let guest_addresses: InMemoryGuestAddressRepository
   let quartos_repo: InMemoryQuartoRepository
   let regimes_repo: InMemoryRegimeAlimentacaoRepository
   let tarifarios_repo: InMemoryTarifarioRepository
@@ -42,7 +50,13 @@ describe('CriarReservaUseCase & ConsultarDisponibilidadeUseCase', () => {
   let quarto2: Quarto
 
   beforeEach(async () => {
-    hospedes_repo = new InMemoryReservaHospedeRepository()
+    guests_repo = new InMemoryGuestRepository()
+    guest_addresses = new InMemoryGuestAddressRepository()
+    // Rev. 1: the pivot composes each row with the guest record + address.
+    hospedes_repo = new InMemoryReservaHospedeRepository(
+      guest_addresses,
+      guests_repo
+    )
     reservas_repo = new InMemoryReservaRepository(hospedes_repo)
     quartos_repo = new InMemoryQuartoRepository()
     regimes_repo = new InMemoryRegimeAlimentacaoRepository()
@@ -54,6 +68,7 @@ describe('CriarReservaUseCase & ConsultarDisponibilidadeUseCase', () => {
       tarifarios_repo
     )
 
+    // IGuestRepository is injected as the last (10th) constructor argument.
     use_case = new CriarReservaUseCase(
       reservas_repo,
       hospedes_repo,
@@ -62,7 +77,9 @@ describe('CriarReservaUseCase & ConsultarDisponibilidadeUseCase', () => {
       tarifarios_repo,
       undefined,
       undefined,
-      disponibilidade_use_case
+      disponibilidade_use_case,
+      undefined,
+      guests_repo
     )
 
     regime = await regimes_repo.create({
@@ -130,16 +147,19 @@ describe('CriarReservaUseCase & ConsultarDisponibilidadeUseCase', () => {
     expect(reserva.token_fnrh).toBeDefined()
     expect(reserva.token_fnrh.length).toBeGreaterThan(20)
 
-    expect(reserva.hospedes).toHaveLength(3)
-    expect(reserva.hospedes?.[0].posicao).toBe(1)
-    expect(reserva.hospedes?.[0].nome_completo).toBe('Carlos Silva')
-    expect(reserva.hospedes?.[0].ficha_status).toBe('pendente')
+    const positions = reserva.guest_positions
+    expect(positions).toHaveLength(3)
+    expect(positions[0].posicao).toBe(1)
+    expect(positions[0].nome_completo).toBe('Carlos Silva')
+    expect(positions[0].ficha_status).toBe('pendente')
 
-    expect(reserva.hospedes?.[1].posicao).toBe(2)
-    expect(reserva.hospedes?.[1].nome_completo).toBeNull()
+    expect(positions[1].posicao).toBe(2)
+    expect(positions[1].id).toBeNull()
+    expect(positions[1].nome_completo).toBeNull()
 
-    expect(reserva.hospedes?.[2].posicao).toBe(3)
-    expect(reserva.hospedes?.[2].nome_completo).toBeNull()
+    expect(positions[2].posicao).toBe(3)
+    expect(positions[2].id).toBeNull()
+    expect(positions[2].nome_completo).toBeNull()
   })
 
   it('deve rejeitar reserva com check-out anterior ou igual ao check-in', async () => {
@@ -263,94 +283,355 @@ describe('CriarReservaUseCase & ConsultarDisponibilidadeUseCase', () => {
     expect(disponiveis[1].valor_total).toBe('500.00')
   })
 
-  describe('contato do titular na ficha FNRH (posição 1)', () => {
+  describe('titular (posição 1) sempre vinculado ao cadastro (Rev. 1, RF18-RF20)', () => {
+    const OUTRO_HOTEL = 'hotel-999'
+
     const base = () => ({
       hotel_id,
       titular_nome: 'Carlos Silva',
+      titular_telefone: '(11) 99999-8888',
+      titular_email: 'carlos@exemplo.com',
       quarto_id: quarto1.id,
       regime_alimentacao_id: regime.id,
       check_in: '2026-12-01',
       check_out: '2026-12-03',
       quantidade_adultos: 2,
-      quantidade_criancas: 0,
+      quantidade_criancas: 1,
     })
 
-    async function criar_e_capturar(extra: Record<string, unknown>) {
-      const spy = vi.spyOn(hospedes_repo, 'create_many')
-      const reserva = await use_case.execute({ ...base(), ...extra })
-      const criados = spy.mock.calls[0][0] as unknown as Array<
-        Record<string, unknown>
-      >
-      return { reserva, criados }
+    function criar(extra: Record<string, unknown> = {}) {
+      return use_case.execute({
+        ...base(),
+        ...extra,
+      } as Parameters<CriarReservaUseCase['execute']>[0])
     }
 
-    it('semeia telefone e e-mail do titular na posição 1', async () => {
-      const { criados } = await criar_e_capturar({
-        titular_telefone: '11999998888',
-        titular_email: 'carlos@exemplo.com',
+    /** A guest that passes FNRH `validar_cadastro` (no stay data needed). */
+    async function seed_complete_guest(
+      guest_hotel_id = hotel_id,
+      contact: { telefone?: string; email?: string } = {}
+    ) {
+      const guest = await guests_repo.create(guest_hotel_id, {
+        nome_completo: 'Carlos Silva Cadastro',
+        tipo_documento: 'cpf',
+        numero_documento: '52998224725',
+        data_nascimento: '1985-03-15',
+        nacionalidade: 'Brasileira',
+        sexo: 'M',
+        profissao: 'Advogado',
+        telefone: contact.telefone ?? '11777776666',
+        email: contact.email ?? 'cadastro@exemplo.com',
+      })
+      await guest_addresses.create(guest_hotel_id, guest.id, {
+        logradouro: 'Rua das Flores',
+        numero_endereco: '10',
+        complemento: null,
+        bairro: 'Centro',
+        cidade: 'São Paulo',
+        estado: 'SP',
+        cep: '01001000',
+        pais_residencia: 'Brasil',
+        estrangeiro: false,
+        cmun: '3550308',
+      })
+      return guest
+    }
+
+    /** A guest missing FNRH data (no document, birth date, address...). */
+    function seed_incomplete_guest(
+      contact: { telefone?: string | null; email?: string | null } = {},
+      guest_hotel_id = hotel_id,
+      nome_completo = 'Cadastro Incompleto'
+    ) {
+      return guests_repo.create(guest_hotel_id, {
+        nome_completo,
+        telefone: contact.telefone ?? null,
+        email: contact.email ?? null,
+      })
+    }
+
+    async function guests_of(hotel: string) {
+      const { data } = await guests_repo.list(hotel, { pagina: 1, limite: 50 })
+      return data
+    }
+
+    async function titular_of(reserva_id: string) {
+      const rows = await hospedes_repo.find_by_reserva_id(hotel_id, reserva_id)
+      return rows.find(r => r.posicao === 1)
+    }
+
+    describe('(a) hospede_id informado', () => {
+      it('links a complete guest as preenchida by sistema at the guest updated_at (CA18)', async () => {
+        const guest = await seed_complete_guest()
+
+        const reserva = await criar({ hospede_id: guest.id })
+
+        const titular = await titular_of(reserva.id)
+        expect(titular?.hospede_id).toBe(guest.id)
+        expect(titular?.ficha_status).toBe('preenchida')
+        expect(titular?.preenchido_por).toBe('sistema')
+        expect(titular?.preenchido_em?.toISOString()).toBe(
+          new Date(guest.updated_at).toISOString()
+        )
       })
 
-      expect(criados[0]).toMatchObject({
-        posicao: 1,
-        nome_completo: 'Carlos Silva',
-        telefone: '11999998888',
-        email: 'carlos@exemplo.com',
-      })
-    })
+      it('links an incomplete guest as pendente, still by sistema at updated_at (RF19 Rev. 2)', async () => {
+        const guest = await seed_incomplete_guest({ telefone: '11777776666' })
 
-    it('usa a mesma normalização gravada na reserva (trim)', async () => {
-      const { reserva, criados } = await criar_e_capturar({
-        titular_telefone: ' 11999998888 ',
-        titular_email: ' carlos@exemplo.com ',
-      })
+        const reserva = await criar({ hospede_id: guest.id })
 
-      expect(reserva.titular_telefone).toBe('11999998888')
-      expect(criados[0]).toMatchObject({
-        telefone: reserva.titular_telefone,
-        email: reserva.titular_email,
-      })
-    })
-
-    it('semeia null quando telefone e e-mail não foram informados', async () => {
-      const { criados } = await criar_e_capturar({})
-
-      expect(criados[0].telefone ?? null).toBeNull()
-      expect(criados[0].email ?? null).toBeNull()
-      expect(criados[0]).toHaveProperty('telefone', null)
-      expect(criados[0]).toHaveProperty('email', null)
-    })
-
-    it('não semeia contato nas demais posições', async () => {
-      const { criados } = await criar_e_capturar({
-        titular_telefone: '11999998888',
-        titular_email: 'carlos@exemplo.com',
+        const titular = await titular_of(reserva.id)
+        expect(titular?.hospede_id).toBe(guest.id)
+        expect(titular?.ficha_status).toBe('pendente')
+        expect(titular?.preenchido_por).toBe('sistema')
+        expect(titular?.preenchido_em?.toISOString()).toBe(
+          new Date(guest.updated_at).toISOString()
+        )
       })
 
-      expect(criados).toHaveLength(2)
-      expect(criados[1].posicao).toBe(2)
-      expect(criados[1].telefone ?? null).toBeNull()
-      expect(criados[1].email ?? null).toBeNull()
-    })
+      it('reads the personal data of position 1 from the guest record', async () => {
+        const guest = await seed_complete_guest()
 
-    it('não propaga o contato para hóspedes de reserva de outro hotel', async () => {
-      const outro_hotel = 'hotel-999'
-      const quarto_b = await quartos_repo.create({
-        hotel_id: outro_hotel,
-        categoria_id,
-        identificacao: '201',
-        limite_hospedes: 3,
-        camas: [{ tipo: 'casal', quantidade: 1 }],
-      })
+        const reserva = await criar({ hospede_id: guest.id })
 
-      await expect(
-        use_case.execute({
-          ...base(),
-          quarto_id: quarto_b.id,
-          titular_telefone: '11999998888',
-          titular_email: 'carlos@exemplo.com',
+        const titular = await titular_of(reserva.id)
+        expect(titular).toMatchObject({
+          nome_completo: 'Carlos Silva Cadastro',
+          numero_documento: '52998224725',
+          profissao: 'Advogado',
+          cidade: 'São Paulo',
         })
-      ).rejects.toThrow(ReservaValidationError)
-      expect(hospedes_repo.items).toHaveLength(0)
+      })
+
+      it('never overwrites the existing guest with the titular data', async () => {
+        const guest = await seed_complete_guest()
+
+        await criar({ hospede_id: guest.id })
+
+        expect(await guests_repo.find_by_id(hotel_id, guest.id)).toMatchObject({
+          nome_completo: 'Carlos Silva Cadastro',
+          telefone: '11777776666',
+          email: 'cadastro@exemplo.com',
+          updated_at: guest.updated_at,
+        })
+        expect(await guests_of(hotel_id)).toHaveLength(1)
+      })
+
+      it('throws GuestNotFoundError for a guest of another hotel and stores nothing (CA18)', async () => {
+        const other = await seed_complete_guest(OUTRO_HOTEL)
+
+        await expect(criar({ hospede_id: other.id })).rejects.toThrow(
+          GuestNotFoundError
+        )
+        expect(reservas_repo.items).toHaveLength(0)
+        expect(hospedes_repo.items).toHaveLength(0)
+        expect(await guests_of(hotel_id)).toHaveLength(0)
+      })
+
+      it('throws GuestNotFoundError for an unknown guest and stores nothing (RF13)', async () => {
+        await expect(
+          criar({ hospede_id: '00000000-0000-4000-8000-000000000000' })
+        ).rejects.toThrow('Hóspede não encontrado.')
+        expect(reservas_repo.items).toHaveLength(0)
+        expect(hospedes_repo.items).toHaveLength(0)
+      })
+    })
+
+    describe('(b)/(c) sem hospede_id: casa pelo contato do titular (CA16, CA18)', () => {
+      it('links the single guest with the same normalized phone, without changing it', async () => {
+        const guest = await seed_incomplete_guest({ telefone: '11999998888' })
+
+        const reserva = await criar()
+
+        const titular = await titular_of(reserva.id)
+        expect(titular?.hospede_id).toBe(guest.id)
+        expect(titular?.preenchido_por).toBe('sistema')
+        expect(titular?.ficha_status).toBe('pendente')
+        expect(await guests_repo.find_by_id(hotel_id, guest.id)).toMatchObject({
+          nome_completo: 'Cadastro Incompleto',
+          email: null,
+        })
+        expect(await guests_of(hotel_id)).toHaveLength(1)
+      })
+
+      it('links a complete guest found by phone as preenchida', async () => {
+        const guest = await seed_complete_guest(hotel_id, {
+          telefone: '11999998888',
+        })
+
+        const reserva = await criar()
+
+        const titular = await titular_of(reserva.id)
+        expect(titular?.hospede_id).toBe(guest.id)
+        expect(titular?.ficha_status).toBe('preenchida')
+      })
+
+      it('falls back to the single guest with the same e-mail, ignoring case', async () => {
+        const guest = await seed_incomplete_guest({
+          email: 'CARLOS@exemplo.com',
+        })
+
+        const reserva = await criar()
+
+        expect((await titular_of(reserva.id))?.hospede_id).toBe(guest.id)
+      })
+
+      it('skips an ambiguous phone and uses the single e-mail match', async () => {
+        await seed_incomplete_guest({ telefone: '11999998888' }, hotel_id, 'Um')
+        await seed_incomplete_guest(
+          { telefone: '11999998888' },
+          hotel_id,
+          'Dois'
+        )
+        const by_email = await seed_incomplete_guest(
+          { email: 'carlos@exemplo.com' },
+          hotel_id,
+          'Pelo Email'
+        )
+
+        const reserva = await criar()
+
+        expect((await titular_of(reserva.id))?.hospede_id).toBe(by_email.id)
+      })
+
+      it('prefers the phone match over the e-mail match', async () => {
+        const by_phone = await seed_incomplete_guest(
+          { telefone: '11999998888' },
+          hotel_id,
+          'Pelo Telefone'
+        )
+        await seed_incomplete_guest(
+          { email: 'carlos@exemplo.com' },
+          hotel_id,
+          'Pelo Email'
+        )
+
+        const reserva = await criar()
+
+        expect((await titular_of(reserva.id))?.hospede_id).toBe(by_phone.id)
+      })
+    })
+
+    describe('(d) nenhum cadastro casa: cria o hóspede (CA16)', () => {
+      it('creates a guest with the normalized titular name, phone and e-mail', async () => {
+        const reserva = await criar()
+
+        const [created] = await guests_of(hotel_id)
+        expect(created).toMatchObject({
+          nome_completo: 'Carlos Silva',
+          telefone: '11999998888',
+          email: 'carlos@exemplo.com',
+        })
+        expect((await titular_of(reserva.id))?.hospede_id).toBe(created.id)
+      })
+
+      it('stores the new titular as pendente with preenchido_por and preenchido_em null', async () => {
+        const reserva = await criar()
+
+        const titular = await titular_of(reserva.id)
+        expect(titular?.ficha_status).toBe('pendente')
+        expect(titular?.preenchido_por).toBeNull()
+        expect(titular?.preenchido_em).toBeNull()
+      })
+
+      it('creates a new guest when phone and e-mail are both ambiguous', async () => {
+        for (const nome of ['Um', 'Dois']) {
+          await seed_incomplete_guest(
+            { telefone: '11999998888', email: 'carlos@exemplo.com' },
+            hotel_id,
+            nome
+          )
+        }
+
+        const reserva = await criar()
+
+        const guests = await guests_of(hotel_id)
+        expect(guests).toHaveLength(3)
+        const created = guests.find(g => g.nome_completo === 'Carlos Silva')
+        expect((await titular_of(reserva.id))?.hospede_id).toBe(created?.id)
+      })
+
+      it('creates the guest from the titular name alone when there is no contact', async () => {
+        const reserva = await criar({
+          titular_telefone: undefined,
+          titular_email: undefined,
+        })
+
+        const [created] = await guests_of(hotel_id)
+        expect(created).toMatchObject({
+          nome_completo: 'Carlos Silva',
+          telefone: null,
+          email: null,
+        })
+        expect((await titular_of(reserva.id))?.hospede_id).toBe(created.id)
+      })
+
+      it('never links a guest of another hotel with the same contact: creates one in the JWT hotel (CA17)', async () => {
+        const other = await seed_incomplete_guest(
+          { telefone: '11999998888', email: 'carlos@exemplo.com' },
+          OUTRO_HOTEL,
+          'Outro Hotel'
+        )
+
+        const reserva = await criar()
+
+        const titular = await titular_of(reserva.id)
+        expect(titular?.hospede_id).not.toBe(other.id)
+        const [created] = await guests_of(hotel_id)
+        expect(titular?.hospede_id).toBe(created.id)
+        expect(await guests_of(OUTRO_HOTEL)).toHaveLength(1)
+      })
+    })
+
+    describe('validação e escopo da gravação', () => {
+      it.each([
+        ['an invalid phone', { titular_telefone: '12345' }],
+        ['a name too short for the guest record', { titular_nome: 'Al' }],
+      ])('rejects %s with GuestValidationError and stores nothing (RF18)', async (_case, extra) => {
+        await expect(criar(extra)).rejects.toThrow(GuestValidationError)
+        expect(reservas_repo.items).toHaveLength(0)
+        expect(hospedes_repo.items).toHaveLength(0)
+        expect(await guests_of(hotel_id)).toHaveLength(0)
+      })
+
+      it('stores only position 1 in the pivot; positions 2..N stay virtual (RF20)', async () => {
+        const reserva = await criar()
+
+        const rows = hospedes_repo.items.filter(
+          r => r.reserva_id === reserva.id
+        )
+        expect(rows.map(r => r.posicao)).toEqual([1])
+        expect(reserva.guest_positions.map(p => p.id === null)).toEqual([
+          false,
+          true,
+          true,
+        ])
+      })
+
+      it('scopes the pivot row to the JWT hotel (RF26)', async () => {
+        const reserva = await criar()
+
+        expect(hospedes_repo.items[0]).toMatchObject({
+          hotel_id,
+          reserva_id: reserva.id,
+          posicao: 1,
+        })
+      })
+
+      it('creates no guest nor pivot row when the reservation is rejected (RNF06)', async () => {
+        const quarto_outro_hotel = await quartos_repo.create({
+          hotel_id: OUTRO_HOTEL,
+          categoria_id,
+          identificacao: '201',
+          limite_hospedes: 3,
+          camas: [{ tipo: 'casal', quantidade: 1 }],
+        })
+
+        await expect(
+          criar({ quarto_id: quarto_outro_hotel.id })
+        ).rejects.toThrow(ReservaValidationError)
+        expect(hospedes_repo.items).toHaveLength(0)
+      })
     })
   })
 })
@@ -416,7 +697,11 @@ describe('CriarReservaUseCase - pets, descontos e limite (spec 042)', () => {
   }
 
   beforeEach(async () => {
-    const hospedes_repo = new InMemoryReservaHospedeRepository()
+    const guests_repo = new InMemoryGuestRepository()
+    const hospedes_repo = new InMemoryReservaHospedeRepository(
+      undefined,
+      guests_repo
+    )
     reservas_repo = new InMemoryReservaRepository(hospedes_repo)
     quartos_repo = new InMemoryQuartoRepository()
     const regimes_repo = new InMemoryRegimeAlimentacaoRepository()
@@ -442,7 +727,8 @@ describe('CriarReservaUseCase - pets, descontos e limite (spec 042)', () => {
         hotel_configuration_repo: config_repo,
         resolve_policy: new ResolveDiscountPolicyUseCase(group_repo, user_repo),
         authorization_service: authorization,
-      }
+      },
+      guests_repo
     )
 
     const regime = await regimes_repo.create({

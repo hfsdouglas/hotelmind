@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { AddressValidationError } from '@/core/errors/address_errors'
 import {
   GuestDocumentConflictError,
+  GuestLinkedToQuotesError,
   GuestLinkedToReservationsError,
   GuestNotFoundError,
   GuestValidationError,
@@ -12,6 +13,7 @@ import { CreateGuestUseCase } from '@/core/usecases/guests/create_guest_use_case
 import { DeleteGuestUseCase } from '@/core/usecases/guests/delete_guest_use_case'
 import { GetGuestUseCase } from '@/core/usecases/guests/get_guest_use_case'
 import { ListGuestsUseCase } from '@/core/usecases/guests/list_guests_use_case'
+import { LookupGuestByContactUseCase } from '@/core/usecases/guests/lookup_guest_by_contact_use_case'
 import { UpdateGuestUseCase } from '@/core/usecases/guests/update_guest_use_case'
 import { db } from '@/lib/prisma'
 import {
@@ -29,6 +31,10 @@ import {
   list_guests_response_schema,
 } from '@/schemas/guests/list_guests_schema'
 import {
+  lookup_guest_query_schema,
+  lookup_guest_response_schema,
+} from '@/schemas/guests/lookup_guest_schema'
+import {
   update_guest_body_schema,
   update_guest_params_schema,
   update_guest_response_schema,
@@ -43,6 +49,7 @@ function guest_error_status(err: unknown): 400 | 404 | 409 | null {
   if (err instanceof GuestNotFoundError) return 404
   if (err instanceof GuestDocumentConflictError) return 409
   if (err instanceof GuestLinkedToReservationsError) return 409
+  if (err instanceof GuestLinkedToQuotesError) return 409
   return null
 }
 
@@ -54,6 +61,10 @@ export async function guests_routes(app: FastifyTypedInstance) {
   const create_use_case = new CreateGuestUseCase(repository, address_repository)
   const update_use_case = new UpdateGuestUseCase(repository, address_repository)
   const delete_use_case = new DeleteGuestUseCase(repository, address_repository)
+  const lookup_use_case = new LookupGuestByContactUseCase(
+    repository,
+    address_repository
+  )
 
   app.get(
     '/guests',
@@ -69,6 +80,30 @@ export async function guests_routes(app: FastifyTypedInstance) {
     async (request, reply) => {
       const { hotelId } = request.user
       const result = await list_use_case.execute(hotelId, request.query)
+      return reply.status(200).send(result)
+    }
+  )
+
+  app.get(
+    '/guests/lookup',
+    {
+      onRequest: [app.authenticate],
+      schema: {
+        tags: TAGS,
+        summary:
+          'Buscar hóspede por telefone ou e-mail (correspondência exata)',
+        querystring: lookup_guest_query_schema,
+        response: {
+          200: lookup_guest_response_schema,
+          400: error_schema,
+          401: error_schema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { hotelId } = request.user
+      const { telefone, email } = request.query
+      const result = await lookup_use_case.execute(hotelId, { telefone, email })
       return reply.status(200).send(result)
     }
   )

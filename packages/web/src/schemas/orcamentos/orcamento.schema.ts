@@ -17,6 +17,8 @@ export const orcamentoFormSchema = z.object({
   lead_nome: z.string().trim().min(1, 'O nome do lead é obrigatório.'),
   lead_telefone: z.string().trim().min(8, 'Telefone/WhatsApp inválido.'),
   lead_email: z.string().trim().email('E-mail inválido.'),
+  // Registered guest linked to the lead (additional to the lead, RF10).
+  hospede_id: z.string().nullable().optional(),
   cupom_desconto: z.string().trim().max(50).optional(),
   ...discountFormFields,
   observacoes: z.string().optional(),

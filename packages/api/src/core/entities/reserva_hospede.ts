@@ -2,10 +2,15 @@ import type { FichaPreenchidaPor, FichaStatus } from '@hotelmind/contracts'
 import { normalize_address_cep } from '@/core/entities/address_cep'
 import { ReservaValidationError } from '@/core/errors/reserva_errors'
 
+/**
+ * A guest position of a reservation: the pivot row (`reservas_hospedes`)
+ * composed with the linked guest record and address. A virtual (empty)
+ * position has `id` and `hospede_id` null.
+ */
 export interface ReservaHospedeProps {
-  id: string
+  id: string | null
   reserva_id: string
-  /** Guest (`hospedes`) that holds this ficha's address; null until linked. */
+  /** Guest (`hospedes`) linked to this position; null for a virtual one. */
   hospede_id?: string | null
   posicao: number
   ficha_status?: FichaStatus
@@ -37,7 +42,7 @@ export interface ReservaHospedeProps {
 }
 
 export class ReservaHospede {
-  readonly id: string
+  readonly id: string | null
   readonly reserva_id: string
   readonly hospede_id: string | null
   readonly posicao: number
@@ -124,6 +129,17 @@ export class ReservaHospede {
     this.motivo_viagem = props.motivo_viagem?.trim() || null
     this.meio_transporte = props.meio_transporte?.trim() || null
     this.responsavel_posicao = props.responsavel_posicao ?? null
+  }
+
+  /** Virtual pending position (no pivot row yet). */
+  static empty(reserva_id: string, posicao: number): ReservaHospede {
+    return new ReservaHospede({
+      id: null,
+      reserva_id,
+      hospede_id: null,
+      posicao,
+      ficha_status: 'pendente',
+    })
   }
 
   get is_titular(): boolean {

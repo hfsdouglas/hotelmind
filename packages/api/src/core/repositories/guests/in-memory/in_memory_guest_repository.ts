@@ -1,5 +1,6 @@
 import type { TipoDocumento } from '@hotelmind/contracts'
 import type {
+  GuestContactQuery,
   GuestPaginationInput,
   GuestRecord,
   GuestRecordInput,
@@ -37,10 +38,16 @@ function compare_nullable(a: string | null, b: string | null): number {
 export class InMemoryGuestRepository implements IGuestRepository {
   private guests: StoredGuest[] = []
   private reservation_links = new Map<string, number>()
+  private quote_links = new Map<string, number>()
 
   /** Test helper: simulates ReservaHospede rows linked to the guest. */
   set_reservation_links(guest_id: string, count: number) {
     this.reservation_links.set(guest_id, count)
+  }
+
+  /** Test helper: simulates Orcamento rows linked to the guest. */
+  set_quote_links(guest_id: string, count: number) {
+    this.quote_links.set(guest_id, count)
   }
 
   async list(
@@ -59,10 +66,16 @@ export class InMemoryGuestRepository implements IGuestRepository {
 
     const term = busca?.trim().toLowerCase()
     if (term) {
-      filtered = filtered.filter(g =>
-        [g.nome_completo, g.numero_documento, g.email, g.telefone].some(value =>
-          value?.toLowerCase().includes(term)
-        )
+      const digits = term.replace(/\D/g, '')
+      filtered = filtered.filter(
+        g =>
+          [g.nome_completo, g.numero_documento, g.email, g.telefone].some(
+            value => value?.toLowerCase().includes(term)
+          ) ||
+          (digits.length > 0 &&
+            [g.numero_documento, g.telefone].some(value =>
+              value?.includes(digits)
+            ))
       )
     }
 
@@ -141,10 +154,35 @@ export class InMemoryGuestRepository implements IGuestRepository {
       g => !(g.id === id && g.hotel_id === hotel_id)
     )
     this.reservation_links.delete(id)
+    this.quote_links.delete(id)
   }
 
   async count_reservation_links(hotel_id: string, id: string): Promise<number> {
     const exists = this.guests.some(g => g.id === id && g.hotel_id === hotel_id)
     return exists ? (this.reservation_links.get(id) ?? 0) : 0
+  }
+
+  async find_by_contact(
+    hotel_id: string,
+    contact: GuestContactQuery,
+    limit = 2
+  ): Promise<GuestRecord[]> {
+    const email = contact.email?.toLowerCase()
+    return this.guests
+      .filter(g => {
+        if (g.hotel_id !== hotel_id) return false
+        if (contact.telefone !== undefined)
+          return g.telefone === contact.telefone
+        if (email !== undefined) return g.email?.toLowerCase() === email
+        return false
+      })
+      .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+      .slice(0, limit)
+      .map(to_guest)
+  }
+
+  async count_quote_links(hotel_id: string, id: string): Promise<number> {
+    const exists = this.guests.some(g => g.id === id && g.hotel_id === hotel_id)
+    return exists ? (this.quote_links.get(id) ?? 0) : 0
   }
 }

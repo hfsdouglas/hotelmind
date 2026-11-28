@@ -129,3 +129,80 @@ describe('ReservaHospede Entity', () => {
     })
   })
 })
+
+describe('ReservaHospede.empty (Rev. 1, RF17)', () => {
+  it('builds a virtual pending position with id and hospede_id null', () => {
+    const vazia = ReservaHospede.empty('reserva-1', 3)
+
+    expect(vazia.id).toBeNull()
+    expect(vazia.hospede_id).toBeNull()
+    expect(vazia.reserva_id).toBe('reserva-1')
+    expect(vazia.posicao).toBe(3)
+    expect(vazia.ficha_status).toBe('pendente')
+    expect(vazia.preenchido_por).toBeNull()
+    expect(vazia.preenchido_em).toBeNull()
+  })
+
+  it('has every personal, address and stay field null and endereco_estrangeiro false', () => {
+    const vazia = ReservaHospede.empty('reserva-1', 2)
+
+    for (const field of [
+      'nome_completo',
+      'nacionalidade',
+      'data_nascimento',
+      'sexo',
+      'profissao',
+      'tipo_documento',
+      'numero_documento',
+      'logradouro',
+      'numero_endereco',
+      'complemento',
+      'bairro',
+      'cidade',
+      'estado',
+      'cep',
+      'cmun',
+      'pais_residencia',
+      'telefone',
+      'email',
+      'motivo_viagem',
+      'meio_transporte',
+      'responsavel_posicao',
+    ] as const) {
+      expect(vazia[field], field).toBeNull()
+    }
+    expect(vazia.endereco_estrangeiro).toBe(false)
+  })
+
+  it('marks position 1 as the titular', () => {
+    expect(ReservaHospede.empty('reserva-1', 1).is_titular).toBe(true)
+    expect(ReservaHospede.empty('reserva-1', 2).is_titular).toBe(false)
+  })
+
+  it('still rejects an invalid position or reservation', () => {
+    expect(() => ReservaHospede.empty('reserva-1', 0)).toThrow(
+      ReservaValidationError
+    )
+    expect(() => ReservaHospede.empty('', 1)).toThrow(ReservaValidationError)
+  })
+})
+
+describe('ReservaHospede as a pivot row view (Rev. 1, RF16)', () => {
+  it('keeps the linked hospede_id and the id of the pivot row', () => {
+    const linha = new ReservaHospede({
+      id: 'pivot-1',
+      reserva_id: 'reserva-1',
+      hospede_id: 'guest-1',
+      posicao: 1,
+      ficha_status: 'preenchida',
+      preenchido_por: 'sistema',
+      preenchido_em: '2026-11-01T12:00:00.000Z',
+      nome_completo: 'Maria Silva',
+    })
+
+    expect(linha.id).toBe('pivot-1')
+    expect(linha.hospede_id).toBe('guest-1')
+    expect(linha.preenchido_por).toBe('sistema')
+    expect(linha.preenchido_em?.toISOString()).toBe('2026-11-01T12:00:00.000Z')
+  })
+})

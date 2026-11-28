@@ -55,7 +55,7 @@ export function make_calendario_reservation_0102(
     observacoes: null,
     hospedes: [
       { posicao: 1, nome: null, ficha_status: 'pendente' },
-      { posicao: 2, nome: 'Carlos Lima', ficha_status: 'rascunho' },
+      { posicao: 2, nome: 'Carlos Lima', ficha_status: 'pendente' },
     ],
     fichas_preenchidas: 0,
     total_hospedes: 2,

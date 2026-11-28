@@ -233,9 +233,22 @@ export class EditarReservaUseCase {
       )
     }
 
-    // Ajustar posições de hóspedes se total_pessoas mudou
-    if (total_pessoas !== reserva.total_hospedes) {
-      await this.hospedes_repo.adjust_positions(reserva.id, total_pessoas)
+    // Reduzir pessoas remove as linhas da pivô acima do novo total, exceto
+    // fichas preenchidas (RF23); aumentar não grava linhas (posições virtuais).
+    if (total_pessoas < reserva.total_hospedes) {
+      const rows = await this.hospedes_repo.find_by_reserva_id(
+        hotel_id,
+        reserva.id
+      )
+      const preenchidas = rows.filter(
+        h => h.posicao > total_pessoas && h.ficha_status === 'preenchida'
+      )
+      if (preenchidas.length > 0) {
+        throw new ReservaValidationError(
+          `Não é possível reduzir a quantidade de pessoas pois as posições (${preenchidas.map(h => h.posicao).join(', ')}) contêm fichas já preenchidas.`
+        )
+      }
+      await this.hospedes_repo.remove_above(hotel_id, reserva.id, total_pessoas)
     }
 
     let status_final: ReservaStatus = reserva.status
@@ -290,7 +303,10 @@ export class EditarReservaUseCase {
       throw new ReservaNotFoundError()
     }
 
-    const hospedes = await this.hospedes_repo.find_by_reserva_id(reserva.id)
+    const hospedes = await this.hospedes_repo.find_by_reserva_id(
+      hotel_id,
+      reserva.id
+    )
     return new Reserva({
       ...updated,
       hospedes,

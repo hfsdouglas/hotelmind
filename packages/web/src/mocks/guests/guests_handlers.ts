@@ -11,6 +11,18 @@ const OTHER_HOTEL_ID = 'hotel-2'
 export const OTHER_HOTEL_GUEST_ID = 'guest-hotel-b'
 export const LINKED_GUEST_ID = 'guest-linked'
 
+/** `/guests/lookup` fixtures (RF06): one match, 2+ matches, 5xx, other hotel. */
+export const LOOKUP_SINGLE_PHONE = '11999990001' // Maria Silva
+export const LOOKUP_SINGLE_EMAIL = 'maria@example.com' // Maria Silva
+export const LOOKUP_OTHER_SINGLE_PHONE = '21988887777' // João Souza
+export const LOOKUP_AMBIGUOUS_PHONE = '11955554444'
+export const LOOKUP_AMBIGUOUS_EMAIL = 'familia@example.com'
+export const LOOKUP_ERROR_PHONE = '11900000500'
+export const LOOKUP_ERROR_EMAIL = 'erro500@example.com'
+/** Phone and e-mail registered only in another hotel: never matched. */
+export const LOOKUP_OTHER_HOTEL_PHONE = '11977776666'
+export const LOOKUP_OTHER_HOTEL_EMAIL = 'outro@example.com'
+
 export const GUEST_NOT_FOUND_MESSAGE = 'Hóspede não encontrado.'
 export const GUEST_DOCUMENT_CONFLICT_MESSAGE =
   'Já existe hóspede com este documento.'
@@ -83,12 +95,25 @@ function seed(): StoredGuest[] {
       reservation_links: 2,
     }),
     make_guest({
+      id: 'guest-familia-1',
+      nome_completo: 'Ana Família',
+      telefone: LOOKUP_AMBIGUOUS_PHONE,
+      email: LOOKUP_AMBIGUOUS_EMAIL,
+    }),
+    make_guest({
+      id: 'guest-familia-2',
+      nome_completo: 'Pedro Família',
+      telefone: LOOKUP_AMBIGUOUS_PHONE,
+      email: 'FAMILIA@example.com',
+    }),
+    make_guest({
       id: OTHER_HOTEL_GUEST_ID,
       hotel_id: OTHER_HOTEL_ID,
       nome_completo: 'Hóspede Outro Hotel',
       tipo_documento: 'cpf',
       numero_documento: '11144477735',
-      email: 'outro@example.com',
+      telefone: LOOKUP_OTHER_HOTEL_PHONE,
+      email: LOOKUP_OTHER_HOTEL_EMAIL,
     }),
   ]
 }
@@ -96,10 +121,25 @@ function seed(): StoredGuest[] {
 let guests: StoredGuest[] = seed()
 let next_id = 1
 
+/** Every `/guests/lookup` query received, in order (asserts no-lookup cases). */
+export const guest_lookup_requests: URLSearchParams[] = []
+/** Query of every `GET /guests` that sent `busca`, in order. */
+export const guest_search_requests: URLSearchParams[] = []
+
 /** Restores the seeded store; called after each Vitest test. */
 export function reset_guests_store() {
   guests = seed()
   next_id = 1
+  guest_lookup_requests.length = 0
+  guest_search_requests.length = 0
+}
+
+/** `{ id, nome_completo }` of a guest of the current hotel, or null. */
+export function find_guest_summary(
+  id: string
+): { id: string; nome_completo: string } | null {
+  const guest = guests.find(g => g.id === id && g.hotel_id === CURRENT_HOTEL_ID)
+  return guest ? { id: guest.id, nome_completo: guest.nome_completo } : null
 }
 
 function to_response({
@@ -207,6 +247,8 @@ export const guests_handlers = [
     const pagina = Number(params.get('pagina') ?? 1)
     const limite = Number(params.get('limite') ?? 50)
     const busca = params.get('busca')?.toLowerCase().trim()
+    if (params.has('busca')) guest_search_requests.push(params)
+    const busca_digits = busca?.replace(/\D/g, '') ?? ''
     const ordenar_por_param = params.get('ordenar_por') ?? 'nome_completo'
     const ordenar_por = (SORTABLE as readonly string[]).includes(
       ordenar_por_param
@@ -217,9 +259,19 @@ export const guests_handlers = [
 
     const filtered = own_guests().filter(g => {
       if (!busca) return true
-      return [g.nome_completo, g.numero_documento, g.email, g.telefone].some(
-        field => field?.toLowerCase().includes(busca)
-      )
+      const text_match = [
+        g.nome_completo,
+        g.numero_documento,
+        g.email,
+        g.telefone,
+      ].some(field => field?.toLowerCase().includes(busca))
+      // RF03: a formatted term also matches the digits-only document/phone.
+      const digits_match =
+        busca_digits.length > 0 &&
+        [g.numero_documento, g.telefone].some(field =>
+          field?.replace(/\D/g, '').includes(busca_digits)
+        )
+      return text_match || digits_match
     })
     const sorted = [...filtered].sort(
       (a, b) =>
@@ -239,6 +291,33 @@ export const guests_handlers = [
         total,
         ultima_pagina: Math.max(1, Math.ceil(total / limite)),
       },
+    })
+  }),
+
+  // Registered before `/guests/:id` so "lookup" is not taken as an id.
+  http.get(`${BASE_URL}/guests/lookup`, ({ request }) => {
+    const params = new URL(request.url).searchParams
+    guest_lookup_requests.push(params)
+    const telefone = params.get('telefone')?.trim()
+    const email = params.get('email')?.trim().toLowerCase()
+    if (Boolean(telefone) === Boolean(email)) {
+      return HttpResponse.json(
+        { message: 'Informe telefone ou e-mail.' },
+        { status: 400 }
+      )
+    }
+    const phone = normalize_phone(telefone)
+    if (phone === LOOKUP_ERROR_PHONE || email === LOOKUP_ERROR_EMAIL) {
+      return HttpResponse.json({ message: 'Erro interno' }, { status: 500 })
+    }
+    const matches = own_guests().filter(g =>
+      telefone
+        ? normalize_phone(g.telefone) === phone
+        : g.email?.toLowerCase() === email
+    )
+    return HttpResponse.json({
+      guest: matches.length === 1 ? to_response(matches[0]) : null,
+      ambiguous: matches.length > 1,
     })
   }),
 

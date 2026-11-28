@@ -2,6 +2,7 @@ import type { TipoDocumento } from '@hotelmind/contracts'
 import type { Hospede, Prisma } from '@prisma/client'
 import { GuestDocumentConflictError } from '@/core/errors/guest_errors'
 import type {
+  GuestContactQuery,
   GuestPaginationInput,
   GuestRecord,
   GuestRecordInput,
@@ -74,12 +75,21 @@ export class PostgresGuestRepository implements IGuestRepository {
     const where: Prisma.HospedeWhereInput = { hotel_id }
     if (busca) {
       const contains = { contains: busca, mode: 'insensitive' as const }
-      where.OR = [
+      const or: Prisma.HospedeWhereInput[] = [
         { nome_completo: contains },
         { numero_documento: contains },
         { email: contains },
         { telefone: contains },
       ]
+      // Formatted terms (CPF/phone masks) also match the digits-only columns.
+      const digits = busca.replace(/\D/g, '')
+      if (digits.length > 0 && digits !== busca) {
+        or.push(
+          { numero_documento: { contains: digits } },
+          { telefone: { contains: digits } }
+        )
+      }
+      where.OR = or
     }
 
     const [rows, total] = await Promise.all([
@@ -167,6 +177,34 @@ export class PostgresGuestRepository implements IGuestRepository {
   async count_reservation_links(hotel_id: string, id: string): Promise<number> {
     return this.db.reservaHospede.count({
       where: { hospede_id: id, hospede: { hotel_id } },
+    })
+  }
+
+  async find_by_contact(
+    hotel_id: string,
+    contact: GuestContactQuery,
+    limit = 2
+  ): Promise<GuestRecord[]> {
+    const where: Prisma.HospedeWhereInput = { hotel_id }
+    if (contact.telefone !== undefined) {
+      where.telefone = contact.telefone
+    } else if (contact.email !== undefined) {
+      where.email = { equals: contact.email, mode: 'insensitive' }
+    } else {
+      return []
+    }
+
+    const rows = await this.db.hospede.findMany({
+      where,
+      orderBy: [{ updated_at: 'desc' }, { id: 'asc' }],
+      take: limit,
+    })
+    return rows.map(map_guest_row)
+  }
+
+  async count_quote_links(hotel_id: string, id: string): Promise<number> {
+    return this.db.orcamento.count({
+      where: { hospede_id: id, hotel_id },
     })
   }
 }

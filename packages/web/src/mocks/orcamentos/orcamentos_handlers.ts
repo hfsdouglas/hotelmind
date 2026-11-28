@@ -12,6 +12,7 @@ import {
   has_discount_fields,
   type MockNight,
 } from '../descontos/apply_discount_body'
+import { find_guest_summary } from '../guests/guests_handlers'
 import { QUARTO_102_ID } from '../quartos/quartos_handlers'
 import { REGIME_PENSAO_COMPLETA_ID } from '../regimes_alimentacao/regimes_alimentacao_handlers'
 
@@ -101,6 +102,8 @@ const orcamento_base: Orcamento = {
   },
   categoria_quarto: { id: 'cat-luxo', nome: 'Suíte Luxo' },
   reserva: null,
+  hospede_id: null,
+  hospede: null,
   criado_em: '2026-11-20T12:00:00.000Z',
   atualizado_em: '2026-11-20T12:00:00.000Z',
 }
@@ -158,6 +161,23 @@ export const orcamento_conflito_fixture: Orcamento = {
     telefone: '11955554444',
     email: 'elisa@example.com',
   },
+}
+
+/** Quote linked to the seeded guest Maria Silva (`guest-1`); reachable by id only. */
+export const ORCAMENTO_COM_HOSPEDE_ID = 'orc-com-hospede'
+export const orcamento_com_hospede_fixture: Orcamento = {
+  ...orcamento_base,
+  id: ORCAMENTO_COM_HOSPEDE_ID,
+  token_publico: 'tok-com-hospede',
+  lead_id: 'lead-maria',
+  lead: {
+    id: 'lead-maria',
+    nome: 'Maria Silva',
+    telefone: '11999990001',
+    email: 'maria@example.com',
+  },
+  hospede_id: 'guest-1',
+  hospede: { id: 'guest-1', nome_completo: 'Maria Silva' },
 }
 
 export const orcamentos_fixtures: Orcamento[] = [
@@ -262,8 +282,48 @@ function criar_orcamentos_com_descontos(): Orcamento[] {
 
 let orcamentos_com_descontos: Orcamento[] = criar_orcamentos_com_descontos()
 
+type GuestLink = Pick<Orcamento, 'hospede_id' | 'hospede'>
+
+/** `hospede_id` changes made by POST/PUT, per quote id (RF09). */
+const guest_links = new Map<string, GuestLink>()
+
+/** Last body received by POST /orcamentos and PUT /orcamentos/:id. */
+let last_quote_body: Record<string, unknown> | null = null
+export function ultimo_corpo_orcamento(): Record<string, unknown> | null {
+  return last_quote_body
+}
+
 export function reset_orcamentos_com_descontos() {
   orcamentos_com_descontos = criar_orcamentos_com_descontos()
+  guest_links.clear()
+  last_quote_body = null
+}
+
+function with_guest_link(orcamento: Orcamento): Orcamento {
+  const link = guest_links.get(orcamento.id)
+  return link ? { ...orcamento, ...link } : orcamento
+}
+
+/**
+ * Applies `hospede_id` of the body: absent keeps, null unlinks, id links a
+ * guest of the current hotel. Returns a 404 response for an unknown guest.
+ */
+function apply_guest_link(id: string, body: Record<string, unknown>) {
+  if (!('hospede_id' in body)) return null
+  const hospede_id = body.hospede_id as string | null
+  if (hospede_id === null) {
+    guest_links.set(id, { hospede_id: null, hospede: null })
+    return null
+  }
+  const hospede = find_guest_summary(hospede_id)
+  if (!hospede) {
+    return HttpResponse.json(
+      { message: 'Hóspede não encontrado.' },
+      { status: 404 }
+    )
+  }
+  guest_links.set(id, { hospede_id, hospede })
+  return null
 }
 
 function find_orcamento_com_descontos(id: string | readonly string[]) {
@@ -333,13 +393,35 @@ export const orcamentos_handlers = [
   ),
   // Spec 042: creating a quote answers with the pending fixture so the e2e flow
   // can land on its edit page.
-  http.post(`${BASE_URL}/orcamentos`, () =>
-    HttpResponse.json(orcamento_pendente_fixture, { status: 201 })
-  ),
+  http.post(`${BASE_URL}/orcamentos`, async ({ request }) => {
+    const body = ((await request.json().catch(() => ({}))) ?? {}) as Record<
+      string,
+      unknown
+    >
+    last_quote_body = body
+    const not_found = apply_guest_link(orcamento_pendente_fixture.id, body)
+    if (not_found) return not_found
+    return HttpResponse.json(with_guest_link(orcamento_pendente_fixture), {
+      status: 201,
+    })
+  }),
   http.put(`${BASE_URL}/orcamentos/:id`, async ({ params, request }) => {
+    const raw_body = ((await request.json().catch(() => ({}))) ?? {}) as Record<
+      string,
+      unknown
+    >
+    last_quote_body = raw_body
+    const known =
+      orcamentos_fixtures.some(o => o.id === params.id) ||
+      params.id === ORCAMENTO_COM_HOSPEDE_ID ||
+      Boolean(find_orcamento_com_descontos(params.id as string))
+    if (known) {
+      const not_found = apply_guest_link(params.id as string, raw_body)
+      if (not_found) return not_found
+    }
     const com_descontos = find_orcamento_com_descontos(params.id as string)
     if (com_descontos) {
-      const body = (await request.json()) as DiscountBody &
+      const body = raw_body as DiscountBody &
         Partial<Pick<Orcamento, 'cupom_desconto' | 'observacoes' | 'status'>>
       if (has_discount_fields(body)) {
         const calculated = apply_discount_body(
@@ -375,16 +457,20 @@ export const orcamentos_handlers = [
       if (body.cupom_desconto !== undefined) {
         com_descontos.cupom_desconto = body.cupom_desconto
       }
-      return HttpResponse.json(com_descontos)
+      return HttpResponse.json(with_guest_link(com_descontos))
     }
-    const orcamento = orcamentos_fixtures.find(o => o.id === params.id)
+    const orcamento =
+      orcamentos_fixtures.find(o => o.id === params.id) ??
+      (params.id === ORCAMENTO_COM_HOSPEDE_ID
+        ? orcamento_com_hospede_fixture
+        : undefined)
     if (!orcamento) {
       return HttpResponse.json(
         { message: 'Orçamento não encontrado.' },
         { status: 404 }
       )
     }
-    return HttpResponse.json(orcamento)
+    return HttpResponse.json(with_guest_link(orcamento))
   }),
   http.post(`${BASE_URL}/orcamentos/:id/converter`, ({ params }) => {
     if (params.id === ORCAMENTO_CONFLITO_ID) {
@@ -424,13 +510,16 @@ export const orcamentos_handlers = [
   http.get(`${BASE_URL}/orcamentos/:id`, ({ params }) => {
     const orcamento =
       orcamentos_fixtures.find(o => o.id === params.id) ??
-      find_orcamento_com_descontos(params.id as string)
+      find_orcamento_com_descontos(params.id as string) ??
+      (params.id === ORCAMENTO_COM_HOSPEDE_ID
+        ? orcamento_com_hospede_fixture
+        : undefined)
     if (!orcamento) {
       return HttpResponse.json(
         { message: 'Orçamento não encontrado.' },
         { status: 404 }
       )
     }
-    return HttpResponse.json(orcamento)
+    return HttpResponse.json(with_guest_link(orcamento))
   }),
 ]

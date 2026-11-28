@@ -151,7 +151,7 @@ describe('ModalCheckInReserva - fichas FNRH pendentes', () => {
     ).toBeInTheDocument()
     expect(within(dialog).getByText('Hóspede 1 - Pendente')).toBeInTheDocument()
     expect(
-      within(dialog).getByText('Carlos Lima - Rascunho')
+      within(dialog).getByText('Carlos Lima - Pendente')
     ).toBeInTheDocument()
     expect(within(dialog).queryByText('O preenchimento é opcional.')).toBeNull()
   })
@@ -167,7 +167,7 @@ describe('ModalCheckInReserva - fichas FNRH pendentes', () => {
       make_calendario_reservation_0102({
         hospedes: [
           { posicao: 1, nome: 'Fernanda Alves', ficha_status: 'preenchida' },
-          { posicao: 2, nome: 'Carlos Lima', ficha_status: 'rascunho' },
+          { posicao: 2, nome: 'Carlos Lima', ficha_status: 'pendente' },
         ],
         fichas_preenchidas: 1,
       })

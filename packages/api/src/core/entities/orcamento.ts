@@ -17,6 +17,7 @@ export interface OrcamentoProps {
   id: string
   hotel_id: string
   lead_id: string
+  hospede_id?: string | null
   parceiro_id?: string | null
   regime_alimentacao_id: string
   categoria_quarto_id: string
@@ -43,6 +44,7 @@ export interface OrcamentoProps {
     telefone: string
     email: string
   }
+  hospede?: { id: string; nome_completo: string } | null
   parceiro?: {
     id: string
     razao_social: string
@@ -84,6 +86,7 @@ export class Orcamento {
   readonly id: string
   readonly hotel_id: string
   readonly lead_id: string
+  readonly hospede_id: string | null
   readonly parceiro_id: string | null
   readonly regime_alimentacao_id: string
   readonly categoria_quarto_id: string
@@ -105,6 +108,7 @@ export class Orcamento {
   readonly cupom_desconto?: string | null
   readonly reserva: { id: string; codigo: string } | null
   readonly lead?: OrcamentoProps['lead']
+  readonly hospede: { id: string; nome_completo: string } | null
   readonly parceiro?: OrcamentoProps['parceiro']
   readonly hotel?: OrcamentoProps['hotel']
   readonly regime_alimentacao?: OrcamentoProps['regime_alimentacao']
@@ -169,6 +173,7 @@ export class Orcamento {
     this.id = props.id
     this.hotel_id = props.hotel_id
     this.lead_id = props.lead_id
+    this.hospede_id = props.hospede_id ?? null
     this.parceiro_id = props.parceiro_id ?? null
     this.regime_alimentacao_id = props.regime_alimentacao_id
     this.categoria_quarto_id = props.categoria_quarto_id
@@ -190,6 +195,7 @@ export class Orcamento {
     this.cupom_desconto = props.cupom_desconto
     this.reserva = props.reserva ?? null
     this.lead = props.lead
+    this.hospede = props.hospede ?? null
     this.parceiro = props.parceiro ?? null
     this.hotel = props.hotel
     this.regime_alimentacao = props.regime_alimentacao
