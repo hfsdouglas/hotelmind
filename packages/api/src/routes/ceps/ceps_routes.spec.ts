@@ -7,8 +7,13 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { InMemoryCepAddressRepository } from '@/core/repositories/ceps/in-memory/in_memory_cep_address_repository'
-import { FakeCepProvider } from '@/core/services/in-memory/fake_cep_provider'
+import {
+  InMemoryGuestAddressRepository,
+  type StoredGuestAddress,
+} from '@/core/repositories/guest_addresses/in-memory/in_memory_guest_address_repository'
+import { InMemoryHotelAddressRepository } from '@/core/repositories/hotel_addresses/in-memory/in_memory_hotel_address_repository'
+import { InMemoryPartnerAddressRepository } from '@/core/repositories/partner_addresses/in-memory/in_memory_partner_address_repository'
+import { FakeCepFetcher } from '@/http/brasil_api/in-memory/fake_cep_fetcher'
 import authPlugin from '@/plugins/auth_plugin'
 import { setRateLimit } from '@/plugins/rate_limit_plugin'
 import { ceps_routes } from './ceps_routes'
@@ -36,27 +41,46 @@ const EXACT_KEYS = [
   'source',
 ]
 
-let cep_repo: InMemoryCepAddressRepository | { find_by_cep: unknown }
-let provider: FakeCepProvider
+let guest_addresses: InMemoryGuestAddressRepository
+let partner_addresses: InMemoryPartnerAddressRepository
+let hotel_addresses: InMemoryHotelAddressRepository
+let provider: FakeCepFetcher
 
 vi.mock('@/lib/prisma', () => ({ db: {} }))
 
+vi.mock('@/http/brasil_api/fetch_cep', () => ({
+  fetch_cep: vi.fn((cep: string) => provider.fetch(cep)),
+}))
+
 vi.mock(
-  '@/core/repositories/ceps/implementation/postgres_cep_address_repository',
+  '@/core/repositories/guest_addresses/implementation/postgres_guest_address_repository',
   () => ({
     // biome-ignore lint/complexity/useArrowFunction: constructor function for new operator
-    PostgresCepAddressRepository: vi.fn(function () {
-      return cep_repo
+    PostgresGuestAddressRepository: vi.fn(function () {
+      return guest_addresses
     }),
   })
 )
 
-vi.mock('@/lib/brasil_api/brasil_api_cep_provider', () => ({
-  // biome-ignore lint/complexity/useArrowFunction: constructor function for new operator
-  BrasilApiCepProvider: vi.fn(function () {
-    return provider
-  }),
-}))
+vi.mock(
+  '@/core/repositories/partner_addresses/implementation/postgres_partner_address_repository',
+  () => ({
+    // biome-ignore lint/complexity/useArrowFunction: constructor function for new operator
+    PostgresPartnerAddressRepository: vi.fn(function () {
+      return partner_addresses
+    }),
+  })
+)
+
+vi.mock(
+  '@/core/repositories/hotel_addresses/implementation/postgres_hotel_address_repository',
+  () => ({
+    // biome-ignore lint/complexity/useArrowFunction: constructor function for new operator
+    PostgresHotelAddressRepository: vi.fn(function () {
+      return hotel_addresses
+    }),
+  })
+)
 
 async function build_app(): Promise<FastifyInstance> {
   const app = fastify().withTypeProvider<ZodTypeProvider>()
@@ -91,32 +115,40 @@ function make_token(app: FastifyInstance, hotel_id: string) {
 }
 
 /** Guest address of hotel B, with owner data that must never leak. */
-function hotel_b_guest_address(overrides: Record<string, unknown> = {}) {
+function hotel_b_guest_address(
+  overrides: Record<string, unknown> = {}
+): StoredGuestAddress {
   return {
     id: 'endereco-hospede-b',
-    tabela: 'hospedes_enderecos',
     hotel_id: HOTEL_B,
-    hospede_id: 'hospede-b-1',
+    guest_id: 'hospede-b-1',
     nome_completo: 'Joana Hóspede do Hotel B',
     numero_documento: '52998224725',
     numero_endereco: '1578',
     complemento: 'Apto 91',
+    pais_residencia: 'Brasil',
     estrangeiro: false,
     updated_at: new Date('2026-11-01T00:00:00.000Z'),
     ...PAULISTA,
     ...overrides,
-  }
+  } as StoredGuestAddress
 }
 
 describe('ceps_routes - GET /ceps/:cep', () => {
   let app: FastifyInstance
   let token_a: string
 
-  const memory_repo = () => cep_repo as InMemoryCepAddressRepository
+  /** Saved guest addresses and the CEPs the fallback asked for. */
+  const memory_repo = () => ({
+    items: guest_addresses.items,
+    calls: guest_addresses.cep_calls,
+  })
 
   beforeEach(async () => {
-    cep_repo = new InMemoryCepAddressRepository()
-    provider = new FakeCepProvider()
+    guest_addresses = new InMemoryGuestAddressRepository()
+    partner_addresses = new InMemoryPartnerAddressRepository()
+    hotel_addresses = new InMemoryHotelAddressRepository()
+    provider = new FakeCepFetcher()
     app = await build_app()
     token_a = make_token(app, HOTEL_A)
   })
@@ -221,19 +253,16 @@ describe('ceps_routes - GET /ceps/:cep', () => {
       }
     })
 
-    it('strips any extra field the repository might return: the response schema is strict (CA06)', async () => {
-      cep_repo = {
-        find_by_cep: vi.fn().mockResolvedValue({
-          ...PAULISTA,
-          id: 'endereco-x',
-          hotel_id: HOTEL_B,
-          nome_completo: 'Dono Vazado',
-          numero_endereco: '999',
-          complemento: 'Casa 3',
-        }),
-      }
-      await app.close()
-      app = await build_app()
+    it('strips any extra field a repository might return: the response schema is strict (CA06)', async () => {
+      vi.spyOn(partner_addresses, 'find_latest_by_cep').mockResolvedValue({
+        ...PAULISTA,
+        updated_at: new Date('2026-11-01T00:00:00.000Z'),
+        id: 'endereco-x',
+        hotel_id: HOTEL_B,
+        nome_completo: 'Dono Vazado',
+        numero_endereco: '999',
+        complemento: 'Casa 3',
+      } as never)
 
       const res = await get_cep('01310930')
 

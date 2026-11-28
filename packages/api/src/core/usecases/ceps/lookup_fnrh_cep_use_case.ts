@@ -1,8 +1,7 @@
 import type { CepLookupResult } from '@hotelmind/contracts'
 import { FnrhLinkInvalidoError } from '@/core/errors/reserva_errors'
-import type { ICepAddressRepository } from '@/core/repositories/ceps/cep_address.repository'
+import type { ICepLookupRepository } from '@/core/repositories/guest_addresses/cep_lookup.repository'
 import type { IReservaRepository } from '@/core/repositories/reservas/reserva_repository'
-import type { CepProvider } from '@/core/services/cep_provider'
 import { ReservaStatusService } from '@/core/services/reserva_status_service'
 import { LookupCepUseCase } from './lookup_cep_use_case'
 
@@ -21,11 +20,10 @@ export class LookupFnrhCepUseCase {
 
   constructor(
     private readonly reservas_repo: IReservaRepository,
-    cep_repo: ICepAddressRepository,
-    provider: CepProvider,
+    cep_lookup: ICepLookupRepository,
     private readonly status_service: ReservaStatusService = new ReservaStatusService()
   ) {
-    this.lookup_cep = new LookupCepUseCase(cep_repo, provider)
+    this.lookup_cep = new LookupCepUseCase(cep_lookup)
   }
 
   async execute(input: LookupFnrhCepInput): Promise<CepLookupResult> {

@@ -9,6 +9,8 @@ import {
 import { TarifarioSemCoberturaError } from '@/core/errors/tarifario_errors'
 import {
   GroupRepository,
+  GuestAddressRepository,
+  GuestRepository,
   ParceiroComercialRepository,
   QuartoRepository,
   RegimeAlimentacaoRepository,
@@ -19,6 +21,7 @@ import {
 } from '@/core/repositories'
 import { PostgresHotelConfiguracaoRepository } from '@/core/repositories/hotels/implementation/postgres_hotel_configuracao_repository'
 import { DiscountAuthorizationService } from '@/core/services/discount_authorization_service'
+import { FichaGuestAddressService } from '@/core/services/ficha_guest_address_service'
 import { ResolveDiscountPolicyUseCase } from '@/core/usecases/auth/resolve_discount_policy_use_case'
 import { AlterarStatusReservaUseCase } from '@/core/usecases/reservas/alterar_status_reserva_use_case'
 import { BuscarReservaUseCase } from '@/core/usecases/reservas/buscar_reserva_use_case'
@@ -105,7 +108,11 @@ export async function reservas_routes(app: FastifyTypedInstance) {
   const alterar_status_use_case = new AlterarStatusReservaUseCase(reservas_repo)
   const salvar_ficha_use_case = new SalvarFichaHospedeUseCase(
     reservas_repo,
-    hospedes_repo
+    hospedes_repo,
+    new FichaGuestAddressService(
+      new GuestRepository(db),
+      new GuestAddressRepository(db)
+    )
   )
   const link_fnrh_use_case = new GerenciarLinkFnrhUseCase(reservas_repo)
 

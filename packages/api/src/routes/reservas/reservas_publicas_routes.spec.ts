@@ -6,14 +6,17 @@ import {
 } from 'fastify-type-provider-zod'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { HotelTema } from '@/core/entities/hotel_tema'
-import { InMemoryCepAddressRepository } from '@/core/repositories/ceps/in-memory/in_memory_cep_address_repository'
+import { InMemoryGuestAddressRepository } from '@/core/repositories/guest_addresses/in-memory/in_memory_guest_address_repository'
+import { InMemoryGuestRepository } from '@/core/repositories/guests/in-memory/in_memory_guest_repository'
+import { InMemoryHotelAddressRepository } from '@/core/repositories/hotel_addresses/in-memory/in_memory_hotel_address_repository'
 import { InMemoryHotelRepository } from '@/core/repositories/hotels/in-memory/in_memory_hotel_repository'
 import { InMemoryHotelTemaRepository } from '@/core/repositories/hotels/in-memory/in_memory_hotel_tema_repository'
+import { InMemoryPartnerAddressRepository } from '@/core/repositories/partner_addresses/in-memory/in_memory_partner_address_repository'
 import {
   InMemoryReservaHospedeRepository,
   InMemoryReservaRepository,
 } from '@/core/repositories/reservas/in-memory/in_memory_reserva_repository'
-import { FakeCepProvider } from '@/core/services/in-memory/fake_cep_provider'
+import { FakeCepFetcher } from '@/http/brasil_api/in-memory/fake_cep_fetcher'
 import { setRateLimit } from '@/plugins/rate_limit_plugin'
 import { reservas_publicas_routes } from './reservas_publicas_routes'
 
@@ -23,8 +26,12 @@ let reservas_repo: InMemoryReservaRepository
 let hospedes_repo: InMemoryReservaHospedeRepository
 let hotels_repo: InMemoryHotelRepository
 let temas_repo: InMemoryHotelTemaRepository
-let cep_repo: InMemoryCepAddressRepository
-let cep_provider: FakeCepProvider
+let guests_repo: InMemoryGuestRepository
+let guest_addresses: InMemoryGuestAddressRepository
+/** Saved addresses the CEP fallback reads (partner table stands for any table). */
+let cep_repo: InMemoryPartnerAddressRepository
+let hotel_addresses: InMemoryHotelAddressRepository
+let cep_fetcher: FakeCepFetcher
 
 vi.mock('@/lib/prisma', () => ({ db: {} }))
 
@@ -62,22 +69,49 @@ vi.mock(
   })
 )
 
+vi.mock('@/http/brasil_api/fetch_cep', () => ({
+  fetch_cep: vi.fn((cep: string) => cep_fetcher.fetch(cep)),
+}))
+
 vi.mock(
-  '@/core/repositories/ceps/implementation/postgres_cep_address_repository',
+  '@/core/repositories/guests/implementation/postgres_guest_repository',
   () => ({
     // biome-ignore lint/complexity/useArrowFunction: constructor function for new operator
-    PostgresCepAddressRepository: vi.fn(function () {
+    PostgresGuestRepository: vi.fn(function () {
+      return guests_repo
+    }),
+  })
+)
+
+vi.mock(
+  '@/core/repositories/guest_addresses/implementation/postgres_guest_address_repository',
+  () => ({
+    // biome-ignore lint/complexity/useArrowFunction: constructor function for new operator
+    PostgresGuestAddressRepository: vi.fn(function () {
+      return guest_addresses
+    }),
+  })
+)
+
+vi.mock(
+  '@/core/repositories/partner_addresses/implementation/postgres_partner_address_repository',
+  () => ({
+    // biome-ignore lint/complexity/useArrowFunction: constructor function for new operator
+    PostgresPartnerAddressRepository: vi.fn(function () {
       return cep_repo
     }),
   })
 )
 
-vi.mock('@/lib/brasil_api/brasil_api_cep_provider', () => ({
-  // biome-ignore lint/complexity/useArrowFunction: constructor function for new operator
-  BrasilApiCepProvider: vi.fn(function () {
-    return cep_provider
-  }),
-}))
+vi.mock(
+  '@/core/repositories/hotel_addresses/implementation/postgres_hotel_address_repository',
+  () => ({
+    // biome-ignore lint/complexity/useArrowFunction: constructor function for new operator
+    PostgresHotelAddressRepository: vi.fn(function () {
+      return hotel_addresses
+    }),
+  })
+)
 
 async function build_app(): Promise<FastifyInstance> {
   const app = fastify().withTypeProvider<ZodTypeProvider>()
@@ -95,12 +129,15 @@ describe('Reservas Públicas (FNRH) Routes', () => {
   let app: FastifyInstance
 
   beforeEach(async () => {
-    hospedes_repo = new InMemoryReservaHospedeRepository()
+    guests_repo = new InMemoryGuestRepository()
+    guest_addresses = new InMemoryGuestAddressRepository()
+    hospedes_repo = new InMemoryReservaHospedeRepository(guest_addresses)
     reservas_repo = new InMemoryReservaRepository(hospedes_repo)
     hotels_repo = new InMemoryHotelRepository()
     temas_repo = new InMemoryHotelTemaRepository()
-    cep_repo = new InMemoryCepAddressRepository()
-    cep_provider = new FakeCepProvider()
+    cep_repo = new InMemoryPartnerAddressRepository()
+    hotel_addresses = new InMemoryHotelAddressRepository()
+    cep_fetcher = new FakeCepFetcher()
 
     app = await build_app()
   })
@@ -400,6 +437,7 @@ describe('Reservas Públicas (FNRH) Routes', () => {
         method: 'PUT',
         url: `/reservas/publico/${TOKEN}/hospedes/1`,
         payload: {
+          nome_completo: 'John Smith',
           cep: 'SW1A 1AA',
           pais_residencia: 'Reino Unido',
           endereco_estrangeiro: true,
@@ -413,6 +451,22 @@ describe('Reservas Públicas (FNRH) Routes', () => {
         endereco_estrangeiro: true,
         cmun: null,
       })
+    })
+
+    it('responde 400 ao salvar endereço sem nome completo', async () => {
+      await seed_reserva()
+
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/reservas/publico/${TOKEN}/hospedes/1`,
+        payload: { cep: '01310930', cidade: 'São Paulo' },
+      })
+
+      expect(response.statusCode).toBe(400)
+      expect(response.json()).toMatchObject({
+        message: 'Informe o nome completo para salvar o endereço.',
+      })
+      expect(guest_addresses.items).toHaveLength(0)
     })
 
     it.each([
@@ -479,7 +533,7 @@ describe('Reservas Públicas (FNRH) Routes', () => {
 
     it('responde 200 com o endereço do provedor sem autenticação JWT (token FNRH)', async () => {
       await seed_reserva()
-      cep_provider.set_result(PAULISTA)
+      cep_fetcher.set_result(PAULISTA)
 
       const response = await app.inject({
         method: 'GET',
@@ -503,7 +557,7 @@ describe('Reservas Públicas (FNRH) Routes', () => {
         ...PAULISTA,
         logradouro: 'Av. Paulista (salvo)',
       })
-      cep_provider.set_result(PAULISTA)
+      cep_fetcher.set_result(PAULISTA)
 
       const response = await app.inject({
         method: 'GET',
@@ -517,7 +571,7 @@ describe('Reservas Públicas (FNRH) Routes', () => {
 
     it('indisponível: devolve endereço de outro hotel com exatamente as 7 chaves públicas (CA05, CA06)', async () => {
       await seed_reserva()
-      cep_provider.set_unavailable()
+      cep_fetcher.set_unavailable()
       cep_repo.items.push({
         id: 'endereco-outro-hotel',
         tabela: 'hospedes_enderecos',
@@ -579,7 +633,7 @@ describe('Reservas Públicas (FNRH) Routes', () => {
       expect(response.json()).toEqual({
         message: 'Link de preenchimento da FNRH inválido ou expirado.',
       })
-      expect(cep_provider.calls).toHaveLength(0)
+      expect(cep_fetcher.calls).toHaveLength(0)
       expect(cep_repo.calls).toHaveLength(0)
       expect(response.body).not.toContain('Avenida Paulista')
     })
@@ -593,12 +647,12 @@ describe('Reservas Públicas (FNRH) Routes', () => {
       })
 
       expect(response.statusCode).toBe(400)
-      expect(cep_provider.calls).toHaveLength(0)
+      expect(cep_fetcher.calls).toHaveLength(0)
     })
 
     it('responde 404 { message } quando o provedor não encontra o CEP, sem fallback (CA09)', async () => {
       await seed_reserva()
-      cep_provider.set_result(null)
+      cep_fetcher.set_result(null)
 
       const response = await app.inject({
         method: 'GET',
@@ -611,7 +665,7 @@ describe('Reservas Públicas (FNRH) Routes', () => {
 
     it('responde 503 { message } quando o serviço está indisponível e não há fallback (CA08)', async () => {
       await seed_reserva()
-      cep_provider.set_unavailable()
+      cep_fetcher.set_unavailable()
 
       const response = await app.inject({
         method: 'GET',
@@ -626,7 +680,7 @@ describe('Reservas Públicas (FNRH) Routes', () => {
 
     it('limita a 20 requisições por minuto (RNF02)', async () => {
       await seed_reserva()
-      cep_provider.set_result(PAULISTA)
+      cep_fetcher.set_result(PAULISTA)
 
       for (let i = 0; i < 20; i++) {
         const ok = await app.inject({

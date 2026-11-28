@@ -75,7 +75,7 @@ function map_row(row: any): Orcamento {
           email_comercial: row.hotel.email_comercial,
           endereco: row.hotel.enderecos?.[0]
             ? {
-                rua: row.hotel.enderecos[0].rua,
+                rua: row.hotel.enderecos[0].logradouro,
                 numero: row.hotel.enderecos[0].numero,
                 bairro: row.hotel.enderecos[0].bairro,
                 complemento: row.hotel.enderecos[0].complemento,

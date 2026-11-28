@@ -1,5 +1,6 @@
 import fastifyCookie from '@fastify/cookie'
 import { fastifyJwt } from '@fastify/jwt'
+import type { GuestAddress } from '@hotelmind/contracts'
 import { type FastifyInstance, fastify } from 'fastify'
 import {
   serializerCompiler,
@@ -7,6 +8,7 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { InMemoryGuestAddressRepository } from '@/core/repositories/guest_addresses/in-memory/in_memory_guest_address_repository'
 import { InMemoryGuestRepository } from '@/core/repositories/guests/in-memory/in_memory_guest_repository'
 import authPlugin from '@/plugins/auth_plugin'
 import { guests_routes } from '@/routes/guests/guests_routes'
@@ -20,8 +22,19 @@ const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000'
 const NOT_FOUND = { message: 'Hóspede não encontrado.' }
 
 let guestRepo: InMemoryGuestRepository
+let addressRepo: InMemoryGuestAddressRepository
 
 vi.mock('@/lib/prisma', () => ({ db: {} }))
+
+vi.mock(
+  '@/core/repositories/guest_addresses/implementation/postgres_guest_address_repository',
+  () => ({
+    // biome-ignore lint/complexity/useArrowFunction: constructor function
+    PostgresGuestAddressRepository: vi.fn().mockImplementation(function () {
+      return addressRepo
+    }),
+  })
+)
 
 vi.mock(
   '@/core/repositories/guests/implementation/postgres_guest_repository',
@@ -71,12 +84,29 @@ const address = {
   pais_residencia: 'Brasil',
 }
 
+/** Seeds a guest and its address straight in the in-memory repositories. */
+async function seed_guest(
+  hotel_id: string,
+  nome_completo: string,
+  endereco: Omit<GuestAddress, 'estrangeiro' | 'cmun'> &
+    Partial<Pick<GuestAddress, 'estrangeiro' | 'cmun'>>
+) {
+  const guest = await guestRepo.create(hotel_id, { nome_completo })
+  await addressRepo.create(hotel_id, guest.id, {
+    ...endereco,
+    estrangeiro: endereco.estrangeiro ?? false,
+    cmun: endereco.cmun ?? null,
+  })
+  return guest
+}
+
 describe('guests_routes', () => {
   let app: FastifyInstance
   let token: string
 
   beforeEach(async () => {
     guestRepo = new InMemoryGuestRepository()
+    addressRepo = new InMemoryGuestAddressRepository()
     app = await build_app()
     token = make_token(app)
   })
@@ -226,10 +256,7 @@ describe('guests_routes', () => {
 
   describe('GET /guests/:id', () => {
     it('returns the guest with its address', async () => {
-      const guest = await guestRepo.create(HOTEL_ID, {
-        nome_completo: 'Maria Silva',
-        endereco: address,
-      })
+      const guest = await seed_guest(HOTEL_ID, 'Maria Silva', address)
 
       const res = await app.inject({
         method: 'GET',
@@ -440,7 +467,11 @@ describe('guests_routes', () => {
       expect(res.json().endereco.cep).toBe('35500000')
       const stored = await guestRepo.find_by_id(HOTEL_ID, res.json().id)
       expect(stored?.telefone).toBe('37999990000')
-      expect(stored?.endereco?.cep).toBe('35500000')
+      const stored_address = await addressRepo.find_by_guest_id(
+        HOTEL_ID,
+        res.json().id
+      )
+      expect(stored_address?.cep).toBe('35500000')
     })
 
     it('stores an international phone as + and digits', async () => {
@@ -629,8 +660,8 @@ describe('guests_routes', () => {
         estrangeiro: true,
         cmun: null,
       })
-      const stored = await guestRepo.find_by_id(HOTEL_ID, res.json().id)
-      expect(stored?.endereco?.cmun).toBeNull()
+      const stored = await addressRepo.find_by_guest_id(HOTEL_ID, res.json().id)
+      expect(stored?.cmun).toBeNull()
     })
 
     it('uses the flag and not the country: a Brazilian-country address with estrangeiro keeps the code', async () => {
@@ -682,10 +713,7 @@ describe('guests_routes', () => {
     })
 
     it('updates estrangeiro and cmun on PUT', async () => {
-      const guest = await guestRepo.create(HOTEL_ID, {
-        nome_completo: 'Maria Silva',
-        endereco: address,
-      })
+      const guest = await seed_guest(HOTEL_ID, 'Maria Silva', address)
 
       const res = await app.inject({
         method: 'PUT',
@@ -700,15 +728,12 @@ describe('guests_routes', () => {
         estrangeiro: false,
         cmun: '3550308',
       })
-      const stored = await guestRepo.find_by_id(HOTEL_ID, guest.id)
-      expect(stored?.endereco?.cmun).toBe('3550308')
+      const stored = await addressRepo.find_by_guest_id(HOTEL_ID, guest.id)
+      expect(stored?.cmun).toBe('3550308')
     })
 
     it('returns 404 on PUT for another hotel guest and keeps its estrangeiro and cmun (CA15)', async () => {
-      const other = await guestRepo.create(HOTEL_B_ID, {
-        nome_completo: 'Maria Outro Hotel',
-        endereco: looked_up,
-      })
+      const other = await seed_guest(HOTEL_B_ID, 'Maria Outro Hotel', looked_up)
 
       const res = await app.inject({
         method: 'PUT',
@@ -722,8 +747,8 @@ describe('guests_routes', () => {
 
       expect(res.statusCode).toBe(404)
       expect(res.json()).toEqual(NOT_FOUND)
-      const stored = await guestRepo.find_by_id(HOTEL_B_ID, other.id)
-      expect(stored?.endereco).toMatchObject({
+      const stored = await addressRepo.find_by_guest_id(HOTEL_B_ID, other.id)
+      expect(stored).toMatchObject({
         cep: '01310930',
         estrangeiro: false,
         cmun: '3550308',
@@ -731,10 +756,7 @@ describe('guests_routes', () => {
     })
 
     it('returns 404 on GET for another hotel guest without exposing its address (CA15)', async () => {
-      const other = await guestRepo.create(HOTEL_B_ID, {
-        nome_completo: 'Maria Outro Hotel',
-        endereco: looked_up,
-      })
+      const other = await seed_guest(HOTEL_B_ID, 'Maria Outro Hotel', looked_up)
 
       const res = await app.inject({
         method: 'GET',
@@ -772,10 +794,7 @@ describe('guests_routes', () => {
     })
 
     it('removes the address when endereco is null', async () => {
-      const guest = await guestRepo.create(HOTEL_ID, {
-        nome_completo: 'Maria Silva',
-        endereco: address,
-      })
+      const guest = await seed_guest(HOTEL_ID, 'Maria Silva', address)
 
       const res = await app.inject({
         method: 'PUT',
@@ -786,9 +805,7 @@ describe('guests_routes', () => {
 
       expect(res.statusCode).toBe(200)
       expect(res.json().endereco).toBeNull()
-      expect(
-        (await guestRepo.find_by_id(HOTEL_ID, guest.id))?.endereco
-      ).toBeNull()
+      expect(await addressRepo.find_by_guest_id(HOTEL_ID, guest.id)).toBeNull()
     })
 
     it('creates the address when sent as an object', async () => {
@@ -904,10 +921,7 @@ describe('guests_routes', () => {
 
   describe('DELETE /guests/:id', () => {
     it('deletes a guest without links and returns 204', async () => {
-      const guest = await guestRepo.create(HOTEL_ID, {
-        nome_completo: 'Maria Silva',
-        endereco: address,
-      })
+      const guest = await seed_guest(HOTEL_ID, 'Maria Silva', address)
 
       const res = await app.inject({
         method: 'DELETE',

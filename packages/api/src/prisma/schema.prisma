@@ -74,13 +74,15 @@ model HotelEndereco {
   updated_at  DateTime @updatedAt
   hotel_id    String
   hotel       Hotel    @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
-  rua         String   @db.VarChar(100)
+  logradouro  String   @db.VarChar(100)
   numero      String   @db.VarChar(10)
-  bairro      String   @db.VarChar(50)
   complemento String?
-  cep         String   @db.VarChar(8)
+  bairro      String   @db.VarChar(50)
   cidade      String   @db.VarChar(50)
   estado      String   @db.VarChar(2)
+  cep         String   @db.VarChar(8)
+  pais        String   @default("Brasil") @db.VarChar(50)
+  estrangeiro Boolean  @default(false)
   cmun        String?  @db.VarChar(7)
 
   @@index([hotel_id])
@@ -535,35 +537,11 @@ model ReservaHospede {
 
   reserva             Reserva                 @relation(fields: [reserva_id], references: [id], onDelete: Cascade)
   hospede             Hospede?                @relation(fields: [hospede_id], references: [id], onDelete: Restrict)
-  endereco            ReservaHospedeEndereco?
 
   @@unique([reserva_id, posicao])
   @@index([reserva_id])
   @@index([hospede_id])
   @@map("reservas_hospedes")
-}
-
-model ReservaHospedeEndereco {
-  id                 String         @id @default(uuid())
-  reserva_hospede_id String         @unique
-  logradouro         String?        @db.VarChar(120)
-  numero_endereco    String?        @db.VarChar(20)
-  complemento        String?        @db.VarChar(50)
-  bairro             String?        @db.VarChar(60)
-  cidade             String?        @db.VarChar(60)
-  estado             String?        @db.VarChar(2)
-  cep                String?        @db.VarChar(10)
-  pais_residencia    String?        @db.VarChar(60)
-  estrangeiro        Boolean        @default(false)
-  cmun               String?        @db.VarChar(7)
-  created_at         DateTime       @default(now())
-  updated_at         DateTime       @updatedAt
-
-  reserva_hospede    ReservaHospede @relation(fields: [reserva_hospede_id], references: [id], onDelete: Cascade)
-
-  @@index([reserva_hospede_id])
-  @@index([cep])
-  @@map("reservas_hospedes_enderecos")
 }
 
 // -------------------------------------------------------------
@@ -595,22 +573,22 @@ model Hospede {
 }
 
 model HospedeEndereco {
-  id              String   @id @default(uuid())
-  hospede_id      String   @unique
-  logradouro      String?  @db.VarChar(120)
-  numero_endereco String?  @db.VarChar(20)
-  complemento     String?  @db.VarChar(50)
-  bairro          String?  @db.VarChar(60)
-  cidade          String?  @db.VarChar(60)
-  estado          String?  @db.VarChar(2)
-  cep             String?  @db.VarChar(10)
-  pais_residencia String?  @db.VarChar(60)
-  estrangeiro     Boolean  @default(false)
-  cmun            String?  @db.VarChar(7)
-  created_at      DateTime @default(now())
-  updated_at      DateTime @updatedAt
+  id          String   @id @default(uuid())
+  hospede_id  String   @unique
+  logradouro  String?  @db.VarChar(120)
+  numero      String?  @db.VarChar(20)
+  complemento String?  @db.VarChar(50)
+  bairro      String?  @db.VarChar(60)
+  cidade      String?  @db.VarChar(60)
+  estado      String?  @db.VarChar(2)
+  cep         String?  @db.VarChar(10)
+  pais        String?  @db.VarChar(60)
+  estrangeiro Boolean  @default(false)
+  cmun        String?  @db.VarChar(7)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
 
-  hospede         Hospede  @relation(fields: [hospede_id], references: [id], onDelete: Cascade)
+  hospede     Hospede  @relation(fields: [hospede_id], references: [id], onDelete: Cascade)
 
   @@index([hospede_id])
   @@index([cep])

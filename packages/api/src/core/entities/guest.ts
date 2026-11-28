@@ -5,7 +5,7 @@ import type {
   Guest as GuestView,
   TipoDocumento,
 } from '@hotelmind/contracts'
-import { normalize_address_cep } from '@/core/entities/address_cep'
+import { normalize_guest_address } from '@/core/entities/guest_address'
 import { validar_cpf } from '@/core/entities/parceiro_comercial'
 import { GuestValidationError } from '@/core/errors/guest_errors'
 
@@ -31,7 +31,6 @@ export type GuestData = Omit<GuestView, 'id' | 'created_at' | 'updated_at'>
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const STATE_PATTERN = /^[A-Za-z]{2}$/
 
 function clean(value: string | null | undefined): string | null {
   if (value === null || value === undefined) return null
@@ -136,31 +135,6 @@ function normalize_phone(value: string | null | undefined): string | null {
   return digits
 }
 
-function normalize_address(
-  value: GuestAddressInput | null | undefined
-): GuestAddress | null {
-  if (value === null || value === undefined) return null
-  const estado = clean(value.estado)
-  if (estado !== null && !STATE_PATTERN.test(estado)) {
-    throw new GuestValidationError('Estado deve ter 2 letras.')
-  }
-  const pais_residencia = clean(value.pais_residencia)
-  return {
-    logradouro: clean(value.logradouro),
-    numero_endereco: clean(value.numero_endereco),
-    complemento: clean(value.complemento),
-    bairro: clean(value.bairro),
-    cidade: clean(value.cidade),
-    estado: estado === null ? null : estado.toUpperCase(),
-    ...normalize_address_cep({
-      cep: value.cep,
-      estrangeiro: value.estrangeiro,
-      cmun: value.cmun,
-    }),
-    pais_residencia,
-  }
-}
-
 /**
  * Validates and normalizes guest input. Throws GuestValidationError.
  */
@@ -174,7 +148,7 @@ export function normalize_guest_input(input: GuestInput): GuestData {
     profissao: clean(input.profissao),
     telefone: normalize_phone(input.telefone),
     email: normalize_email(input.email),
-    endereco: normalize_address(input.endereco),
+    endereco: normalize_guest_address(input.endereco),
   }
 }
 

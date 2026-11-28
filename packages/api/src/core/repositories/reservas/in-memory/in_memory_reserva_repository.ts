@@ -4,6 +4,7 @@ import { Reserva } from '@/core/entities/reserva'
 import { ReservaHospede } from '@/core/entities/reserva_hospede'
 import { OrcamentoNaoConversivelError } from '@/core/errors/orcamento_errors'
 import { ReservaValidationError } from '@/core/errors/reserva_errors'
+import type { InMemoryGuestAddressRepository } from '@/core/repositories/guest_addresses/in-memory/in_memory_guest_address_repository'
 import type { PaginatedResult } from '@/core/repositories/pagination'
 import type {
   CreateReservaData,
@@ -19,7 +20,33 @@ import { extract_hotel_prefix } from '@/core/utils/hotel_code'
 export class InMemoryReservaHospedeRepository
   implements IReservaHospedeRepository
 {
+  /** Fichas as stored: no address (it lives in the linked guest's address). */
   public items: ReservaHospede[] = []
+
+  /** Joins the linked guest address, like the Prisma include does. */
+  constructor(
+    private readonly guest_addresses?: InMemoryGuestAddressRepository
+  ) {}
+
+  private with_address(ficha: ReservaHospede): ReservaHospede {
+    const address = ficha.hospede_id
+      ? (this.guest_addresses?.get(ficha.hospede_id) ?? null)
+      : null
+    if (!address) return ficha
+    return new ReservaHospede({
+      ...ficha,
+      logradouro: address.logradouro,
+      numero_endereco: address.numero_endereco,
+      complemento: address.complemento,
+      bairro: address.bairro,
+      cidade: address.cidade,
+      estado: address.estado,
+      cep: address.cep,
+      endereco_estrangeiro: address.estrangeiro,
+      cmun: address.cmun,
+      pais_residencia: address.pais_residencia,
+    })
+  }
 
   async create_many(hospedes: CreateReservaHospedeData[]): Promise<void> {
     for (const h of hospedes) {
@@ -40,6 +67,7 @@ export class InMemoryReservaHospedeRepository
     return this.items
       .filter(h => h.reserva_id === reserva_id)
       .sort((a, b) => a.posicao - b.posicao)
+      .map(h => this.with_address(h))
   }
 
   async find_by_reserva_and_posicao(
@@ -49,7 +77,7 @@ export class InMemoryReservaHospedeRepository
     const item = this.items.find(
       h => h.reserva_id === reserva_id && h.posicao === posicao
     )
-    return item ?? null
+    return item ? this.with_address(item) : null
   }
 
   async update_ficha(
@@ -66,6 +94,7 @@ export class InMemoryReservaHospedeRepository
     const updated = new ReservaHospede({
       id: current.id,
       reserva_id: current.reserva_id,
+      hospede_id: data.hospede_id ?? current.hospede_id,
       posicao: current.posicao,
       ficha_status: data.ficha_status ?? current.ficha_status,
       preenchido_por:
@@ -99,27 +128,6 @@ export class InMemoryReservaHospedeRepository
         data.numero_documento !== undefined
           ? data.numero_documento
           : current.numero_documento,
-      logradouro:
-        data.logradouro !== undefined ? data.logradouro : current.logradouro,
-      numero_endereco:
-        data.numero_endereco !== undefined
-          ? data.numero_endereco
-          : current.numero_endereco,
-      complemento:
-        data.complemento !== undefined ? data.complemento : current.complemento,
-      bairro: data.bairro !== undefined ? data.bairro : current.bairro,
-      cidade: data.cidade !== undefined ? data.cidade : current.cidade,
-      estado: data.estado !== undefined ? data.estado : current.estado,
-      cep: data.cep !== undefined ? data.cep : current.cep,
-      endereco_estrangeiro:
-        data.endereco_estrangeiro !== undefined
-          ? data.endereco_estrangeiro
-          : current.endereco_estrangeiro,
-      cmun: data.cmun !== undefined ? data.cmun : current.cmun,
-      pais_residencia:
-        data.pais_residencia !== undefined
-          ? data.pais_residencia
-          : current.pais_residencia,
       telefone: data.telefone !== undefined ? data.telefone : current.telefone,
       email: data.email !== undefined ? data.email : current.email,
       motivo_viagem:
@@ -137,7 +145,7 @@ export class InMemoryReservaHospedeRepository
     })
 
     this.items[index] = updated
-    return updated
+    return this.with_address(updated)
   }
 
   async adjust_positions(

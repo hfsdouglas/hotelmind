@@ -34,9 +34,11 @@ function to_iso_date(d: Date | string | null | undefined): string | null {
 
 // biome-ignore lint/suspicious/noExplicitAny: Prisma mapping
 function map_hospede_row(row: any): ReservaHospede {
+  const address = row.hospede?.endereco ?? null
   return new ReservaHospede({
     id: row.id,
     reserva_id: row.reserva_id,
+    hospede_id: row.hospede_id ?? null,
     posicao: row.posicao,
     ficha_status: row.ficha_status as FichaStatus,
     preenchido_por: row.preenchido_por as FichaPreenchidaPor | null,
@@ -48,18 +50,17 @@ function map_hospede_row(row: any): ReservaHospede {
     profissao: row.profissao,
     tipo_documento: row.tipo_documento,
     numero_documento: row.numero_documento,
-    logradouro: row.endereco?.logradouro ?? row.logradouro ?? null,
-    numero_endereco:
-      row.endereco?.numero_endereco ?? row.numero_endereco ?? null,
-    complemento: row.endereco?.complemento ?? row.complemento ?? null,
-    bairro: row.endereco?.bairro ?? row.bairro ?? null,
-    cidade: row.endereco?.cidade ?? row.cidade ?? null,
-    estado: row.endereco?.estado ?? row.estado ?? null,
-    cep: row.endereco?.cep ?? row.cep ?? null,
-    endereco_estrangeiro: row.endereco?.estrangeiro ?? false,
-    cmun: row.endereco?.cmun ?? null,
-    pais_residencia:
-      row.endereco?.pais_residencia ?? row.pais_residencia ?? null,
+    // The FNRH address is the linked guest's address (hospedes_enderecos).
+    logradouro: address?.logradouro ?? null,
+    numero_endereco: address?.numero ?? null,
+    complemento: address?.complemento ?? null,
+    bairro: address?.bairro ?? null,
+    cidade: address?.cidade ?? null,
+    estado: address?.estado ?? null,
+    cep: address?.cep ?? null,
+    endereco_estrangeiro: address?.estrangeiro ?? false,
+    cmun: address?.cmun ?? null,
+    pais_residencia: address?.pais ?? null,
     telefone: row.telefone,
     email: row.email,
     motivo_viagem: row.motivo_viagem,
@@ -134,6 +135,11 @@ function map_reserva_row(row: any): Reserva {
   })
 }
 
+/** Joins the linked guest's address into each ficha. */
+const FICHA_ADDRESS_INCLUDE = {
+  hospede: { include: { endereco: true } },
+} as const
+
 const RESERVA_DEFAULT_INCLUDE = {
   quarto: {
     include: {
@@ -143,9 +149,7 @@ const RESERVA_DEFAULT_INCLUDE = {
   regime_alimentacao: true,
   parceiro: true,
   hospedes: {
-    include: {
-      endereco: true,
-    },
+    include: FICHA_ADDRESS_INCLUDE,
     orderBy: {
       posicao: 'asc' as const,
     },
@@ -504,7 +508,7 @@ export class PostgresReservaHospedeRepository
   async find_by_reserva_id(reserva_id: string): Promise<ReservaHospede[]> {
     const rows = await this.prisma.reservaHospede.findMany({
       where: { reserva_id },
-      include: { endereco: true },
+      include: FICHA_ADDRESS_INCLUDE,
       orderBy: { posicao: 'asc' },
     })
     return rows.map(map_hospede_row)
@@ -521,7 +525,7 @@ export class PostgresReservaHospedeRepository
           posicao,
         },
       },
-      include: { endereco: true },
+      include: FICHA_ADDRESS_INCLUDE,
     })
     return row ? map_hospede_row(row) : null
   }
@@ -534,18 +538,6 @@ export class PostgresReservaHospedeRepository
     const existing = await this.find_by_reserva_and_posicao(reserva_id, posicao)
     if (!existing) return null
 
-    const hasEnderecoUpdates =
-      data.logradouro !== undefined ||
-      data.numero_endereco !== undefined ||
-      data.complemento !== undefined ||
-      data.bairro !== undefined ||
-      data.cidade !== undefined ||
-      data.estado !== undefined ||
-      data.cep !== undefined ||
-      data.endereco_estrangeiro !== undefined ||
-      data.cmun !== undefined ||
-      data.pais_residencia !== undefined
-
     const updated = await this.prisma.reservaHospede.update({
       where: {
         reserva_id_posicao: {
@@ -554,6 +546,7 @@ export class PostgresReservaHospedeRepository
         },
       },
       data: {
+        hospede_id: data.hospede_id,
         ficha_status: data.ficha_status,
         preenchido_por: data.preenchido_por,
         preenchido_em: data.preenchido_em
@@ -573,48 +566,8 @@ export class PostgresReservaHospedeRepository
         motivo_viagem: data.motivo_viagem,
         meio_transporte: data.meio_transporte,
         responsavel_posicao: data.responsavel_posicao,
-        endereco: hasEnderecoUpdates
-          ? {
-              upsert: {
-                create: {
-                  logradouro: data.logradouro,
-                  numero_endereco: data.numero_endereco,
-                  complemento: data.complemento,
-                  bairro: data.bairro,
-                  cidade: data.cidade,
-                  estado: data.estado,
-                  cep: data.cep,
-                  estrangeiro: data.endereco_estrangeiro ?? false,
-                  cmun: data.cmun ?? null,
-                  pais_residencia: data.pais_residencia,
-                },
-                update: {
-                  ...(data.logradouro !== undefined
-                    ? { logradouro: data.logradouro }
-                    : {}),
-                  ...(data.numero_endereco !== undefined
-                    ? { numero_endereco: data.numero_endereco }
-                    : {}),
-                  ...(data.complemento !== undefined
-                    ? { complemento: data.complemento }
-                    : {}),
-                  ...(data.bairro !== undefined ? { bairro: data.bairro } : {}),
-                  ...(data.cidade !== undefined ? { cidade: data.cidade } : {}),
-                  ...(data.estado !== undefined ? { estado: data.estado } : {}),
-                  ...(data.cep !== undefined ? { cep: data.cep } : {}),
-                  ...(data.endereco_estrangeiro !== undefined
-                    ? { estrangeiro: data.endereco_estrangeiro }
-                    : {}),
-                  ...(data.cmun !== undefined ? { cmun: data.cmun } : {}),
-                  ...(data.pais_residencia !== undefined
-                    ? { pais_residencia: data.pais_residencia }
-                    : {}),
-                },
-              },
-            }
-          : undefined,
       },
-      include: { endereco: true },
+      include: FICHA_ADDRESS_INCLUDE,
     })
 
     return map_hospede_row(updated)

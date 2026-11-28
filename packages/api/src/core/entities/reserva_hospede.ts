@@ -5,6 +5,8 @@ import { ReservaValidationError } from '@/core/errors/reserva_errors'
 export interface ReservaHospedeProps {
   id: string
   reserva_id: string
+  /** Guest (`hospedes`) that holds this ficha's address; null until linked. */
+  hospede_id?: string | null
   posicao: number
   ficha_status?: FichaStatus
   preenchido_por?: FichaPreenchidaPor | null
@@ -37,6 +39,7 @@ export interface ReservaHospedeProps {
 export class ReservaHospede {
   readonly id: string
   readonly reserva_id: string
+  readonly hospede_id: string | null
   readonly posicao: number
   readonly ficha_status: FichaStatus
   readonly preenchido_por: FichaPreenchidaPor | null
@@ -86,6 +89,7 @@ export class ReservaHospede {
 
     this.id = props.id
     this.reserva_id = props.reserva_id
+    this.hospede_id = props.hospede_id ?? null
     this.posicao = props.posicao
     this.ficha_status = props.ficha_status || 'pendente'
     this.preenchido_por = props.preenchido_por || null

@@ -7,12 +7,15 @@ import {
   ReservaNotFoundError,
   ReservaValidationError,
 } from '@/core/errors/reserva_errors'
+import { InMemoryGuestAddressRepository } from '@/core/repositories/guest_addresses/in-memory/in_memory_guest_address_repository'
+import { InMemoryGuestRepository } from '@/core/repositories/guests/in-memory/in_memory_guest_repository'
 import { InMemoryHotelRepository } from '@/core/repositories/hotels/in-memory/in_memory_hotel_repository'
 import { InMemoryHotelTemaRepository } from '@/core/repositories/hotels/in-memory/in_memory_hotel_tema_repository'
 import {
   InMemoryReservaHospedeRepository,
   InMemoryReservaRepository,
 } from '@/core/repositories/reservas/in-memory/in_memory_reserva_repository'
+import { FichaGuestAddressService } from '@/core/services/ficha_guest_address_service'
 import { BuscarFnrhPublicaUseCase } from './buscar_fnrh_publica_use_case'
 import { EnviarFnrhUseCase } from './enviar_fnrh_use_case'
 import { GerenciarLinkFnrhUseCase } from './gerenciar_link_fnrh_use_case'
@@ -42,6 +45,8 @@ describe('FNRH: link público e fichas', () => {
   let reservas_repo: InMemoryReservaRepository
   let hospedes_repo: InMemoryReservaHospedeRepository
   let hotels_repo: InMemoryHotelRepository
+  let guests_repo: InMemoryGuestRepository
+  let guest_addresses: InMemoryGuestAddressRepository
 
   let buscar: BuscarFnrhPublicaUseCase
   let enviar: EnviarFnrhUseCase
@@ -52,14 +57,20 @@ describe('FNRH: link público e fichas', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-12-02T12:00:00.000Z'))
 
-    hospedes_repo = new InMemoryReservaHospedeRepository()
+    guests_repo = new InMemoryGuestRepository()
+    guest_addresses = new InMemoryGuestAddressRepository()
+    hospedes_repo = new InMemoryReservaHospedeRepository(guest_addresses)
     reservas_repo = new InMemoryReservaRepository(hospedes_repo)
     hotels_repo = new InMemoryHotelRepository()
 
     buscar = new BuscarFnrhPublicaUseCase(reservas_repo, hotels_repo)
     enviar = new EnviarFnrhUseCase(reservas_repo, hospedes_repo)
     link = new GerenciarLinkFnrhUseCase(reservas_repo)
-    salvar = new SalvarFichaPublicaUseCase(reservas_repo, hospedes_repo)
+    salvar = new SalvarFichaPublicaUseCase(
+      reservas_repo,
+      hospedes_repo,
+      new FichaGuestAddressService(guests_repo, guest_addresses)
+    )
   })
 
   afterEach(() => {
@@ -481,6 +492,173 @@ describe('FNRH: link público e fichas', () => {
       const de_a = await hospedes_repo.find_by_reserva_id(reserva_a.id)
       expect(de_a[0].nome_completo).toBe('Hóspede A')
       expect(de_b.every(h => h.nome_completo == null)).toBe(true)
+    })
+  })
+
+  describe('SalvarFichaPublicaUseCase: endereço no cadastro de hóspedes', () => {
+    const ENDERECO = {
+      logradouro: 'Avenida Paulista',
+      numero_endereco: '1578',
+      bairro: 'Bela Vista',
+      cidade: 'São Paulo',
+      estado: 'SP',
+      cep: '01310-930',
+      cmun: '3550308',
+      pais_residencia: 'Brasil',
+    }
+
+    it('cria o hóspede com nome e documento, grava o endereço em hospedes_enderecos e o devolve na ficha', async () => {
+      const reserva = await seed_reserva({ token: 'tk-1' })
+
+      const ficha = await salvar.execute({
+        token: 'tk-1',
+        posicao: 1,
+        dados: {
+          nome_completo: 'Marcos Braz',
+          tipo_documento: 'rg',
+          numero_documento: '12345678',
+          ...ENDERECO,
+        },
+      })
+
+      expect(ficha.hospede_id).toEqual(expect.any(String))
+      const guest = await guests_repo.find_by_id(
+        HOTEL_A,
+        ficha.hospede_id ?? ''
+      )
+      expect(guest).toMatchObject({
+        nome_completo: 'Marcos Braz',
+        tipo_documento: 'rg',
+        numero_documento: '12345678',
+      })
+      expect(
+        await guest_addresses.find_by_guest_id(HOTEL_A, ficha.hospede_id ?? '')
+      ).toMatchObject({ logradouro: 'Avenida Paulista', cep: '01310930' })
+      expect(ficha).toMatchObject({
+        logradouro: 'Avenida Paulista',
+        numero_endereco: '1578',
+        cep: '01310930',
+        endereco_estrangeiro: false,
+        cmun: '3550308',
+        pais_residencia: 'Brasil',
+      })
+      const [lida] = await hospedes_repo.find_by_reserva_id(reserva.id)
+      expect(lida.cidade).toBe('São Paulo')
+    })
+
+    it('reaproveita o hóspede do mesmo hotel com o mesmo documento', async () => {
+      await seed_reserva({ token: 'tk-1' })
+      const existente = await guests_repo.create(HOTEL_A, {
+        nome_completo: 'Marcos Braz',
+        tipo_documento: 'rg',
+        numero_documento: '12345678',
+      })
+
+      const ficha = await salvar.execute({
+        token: 'tk-1',
+        posicao: 1,
+        dados: {
+          nome_completo: 'Marcos Braz',
+          tipo_documento: 'rg',
+          numero_documento: '12345678',
+          ...ENDERECO,
+        },
+      })
+
+      expect(ficha.hospede_id).toBe(existente.id)
+      expect(
+        (await guests_repo.list(HOTEL_A, { pagina: 1, limite: 50 })).meta.total
+      ).toBe(1)
+    })
+
+    it('isolamento: não vincula hóspede de outro hotel com o mesmo documento', async () => {
+      await seed_reserva({ hotel_id: HOTEL_A, token: 'tk-a' })
+      const de_b = await guests_repo.create(HOTEL_B, {
+        nome_completo: 'Marcos Braz',
+        tipo_documento: 'rg',
+        numero_documento: '12345678',
+      })
+
+      const ficha = await salvar.execute({
+        token: 'tk-a',
+        posicao: 1,
+        dados: {
+          nome_completo: 'Marcos Braz',
+          tipo_documento: 'rg',
+          numero_documento: '12345678',
+          ...ENDERECO,
+        },
+      })
+
+      expect(ficha.hospede_id).not.toBe(de_b.id)
+      expect(
+        await guest_addresses.find_by_guest_id(HOTEL_B, de_b.id)
+      ).toBeNull()
+    })
+
+    it('atualiza só os campos enviados do endereço e mantém o vínculo no salvamento seguinte', async () => {
+      await seed_reserva({ token: 'tk-1' })
+      const primeira = await salvar.execute({
+        token: 'tk-1',
+        posicao: 1,
+        dados: { nome_completo: 'Marcos Braz', ...ENDERECO },
+      })
+
+      const segunda = await salvar.execute({
+        token: 'tk-1',
+        posicao: 1,
+        dados: { numero_endereco: '2000' },
+      })
+
+      expect(segunda.hospede_id).toBe(primeira.hospede_id)
+      expect(segunda).toMatchObject({
+        logradouro: 'Avenida Paulista',
+        numero_endereco: '2000',
+        cmun: '3550308',
+      })
+      expect(guest_addresses.items).toHaveLength(1)
+    })
+
+    it('não cria hóspede quando o salvamento não envia endereço', async () => {
+      await seed_reserva({ token: 'tk-1' })
+
+      const ficha = await salvar.execute({
+        token: 'tk-1',
+        posicao: 1,
+        dados: { nome_completo: 'Marcos Braz' },
+      })
+
+      expect(ficha.hospede_id).toBeNull()
+      expect(
+        (await guests_repo.list(HOTEL_A, { pagina: 1, limite: 50 })).meta.total
+      ).toBe(0)
+    })
+
+    it('rejeita endereço sem nome completo e não grava nada', async () => {
+      await seed_reserva({ token: 'tk-1' })
+
+      await expect(
+        salvar.execute({ token: 'tk-1', posicao: 1, dados: ENDERECO })
+      ).rejects.toThrow('Informe o nome completo para salvar o endereço.')
+      expect(guest_addresses.items).toHaveLength(0)
+      expect(hospedes_repo.items[0].ficha_status).toBe('pendente')
+    })
+
+    it('rejeita estado inválido com ReservaValidationError', async () => {
+      await seed_reserva({ token: 'tk-1' })
+
+      await expect(
+        salvar.execute({
+          token: 'tk-1',
+          posicao: 1,
+          dados: {
+            nome_completo: 'Marcos Braz',
+            ...ENDERECO,
+            estado: 'São Paulo',
+          },
+        })
+      ).rejects.toThrow(ReservaValidationError)
+      expect(guest_addresses.items).toHaveLength(0)
     })
   })
 

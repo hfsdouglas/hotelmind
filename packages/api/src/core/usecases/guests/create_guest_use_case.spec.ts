@@ -3,6 +3,7 @@ import {
   GuestDocumentConflictError,
   GuestValidationError,
 } from '@/core/errors/guest_errors'
+import { InMemoryGuestAddressRepository } from '@/core/repositories/guest_addresses/in-memory/in_memory_guest_address_repository'
 import { InMemoryGuestRepository } from '@/core/repositories/guests/in-memory/in_memory_guest_repository'
 import { CreateGuestUseCase } from './create_guest_use_case'
 
@@ -23,11 +24,13 @@ const address = {
 
 describe('CreateGuestUseCase', () => {
   let repo: InMemoryGuestRepository
+  let addresses: InMemoryGuestAddressRepository
   let sut: CreateGuestUseCase
 
   beforeEach(() => {
     repo = new InMemoryGuestRepository()
-    sut = new CreateGuestUseCase(repo)
+    addresses = new InMemoryGuestAddressRepository()
+    sut = new CreateGuestUseCase(repo, addresses)
   })
 
   it('creates a guest scoped to the given hotel', async () => {
@@ -46,12 +49,17 @@ describe('CreateGuestUseCase', () => {
     })
 
     expect(guest.endereco).toMatchObject(address)
+    expect(await addresses.find_by_guest_id(HOTEL_A, guest.id)).toMatchObject(
+      address
+    )
+    expect(await addresses.find_by_guest_id(HOTEL_B, guest.id)).toBeNull()
   })
 
   it('leaves endereco null when not informed', async () => {
     const guest = await sut.execute(HOTEL_A, { nome_completo: 'Maria Silva' })
 
     expect(guest.endereco).toBeNull()
+    expect(addresses.items).toHaveLength(0)
   })
 
   it('stores the CPF with digits only', async () => {

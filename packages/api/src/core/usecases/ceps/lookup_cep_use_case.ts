@@ -1,53 +1,36 @@
 import type { CepLookupResult } from '@hotelmind/contracts'
-import {
-  CepInvalidError,
-  CepNotFoundError,
-  CepServiceUnavailableError,
-} from '@/core/errors/cep_errors'
-import type { ICepAddressRepository } from '@/core/repositories/ceps/cep_address.repository'
-import type { CepProvider } from '@/core/services/cep_provider'
+import { CepInvalidError, CepNotFoundError } from '@/core/errors/cep_errors'
+import type { ICepLookupRepository } from '@/core/repositories/guest_addresses/cep_lookup.repository'
 
 const CEP_PATTERN = /^\d{5}-?\d{3}$/
 
 /**
- * Provider first. The saved addresses are a fallback used only when the
- * provider is unavailable; a "not found" answer is final.
+ * Validates the CEP and resolves it through the lookup repository (provider
+ * and fallback live there). Throws CepInvalidError, CepNotFoundError or
+ * CepServiceUnavailableError.
  */
 export class LookupCepUseCase {
-  constructor(
-    private readonly repo: ICepAddressRepository,
-    private readonly provider: CepProvider
-  ) {}
+  constructor(private readonly cep_lookup: ICepLookupRepository) {}
 
   async execute(raw_cep: string): Promise<CepLookupResult> {
     const cep = (raw_cep ?? '').trim()
     if (!CEP_PATTERN.test(cep)) throw new CepInvalidError()
-    const digits = cep.replace('-', '')
 
-    try {
-      const address = await this.provider.lookup(digits)
-      if (!address) throw new CepNotFoundError()
-      return { ...pick_address(address), source: 'brasil_api' }
-    } catch (err) {
-      if (!(err instanceof CepServiceUnavailableError)) throw err
-    }
-
-    const saved = await this.repo.find_by_cep(digits)
-    if (!saved) throw new CepServiceUnavailableError()
-    return { ...pick_address(saved), source: 'system' }
+    const result = await this.cep_lookup.lookup(cep.replace('-', ''))
+    if (!result) throw new CepNotFoundError()
+    return pick_result(result)
   }
 }
 
-/** Explicit projection: only the 6 public address fields leave the use case. */
-function pick_address(
-  address: CepLookupResult | Omit<CepLookupResult, 'source'>
-) {
+/** Explicit projection: only the 6 public address fields and the source. */
+function pick_result(result: CepLookupResult): CepLookupResult {
   return {
-    cep: address.cep,
-    logradouro: address.logradouro,
-    bairro: address.bairro,
-    cidade: address.cidade,
-    estado: address.estado,
-    cmun: address.cmun,
+    cep: result.cep,
+    logradouro: result.logradouro,
+    bairro: result.bairro,
+    cidade: result.cidade,
+    estado: result.estado,
+    cmun: result.cmun,
+    source: result.source,
   }
 }
