@@ -372,7 +372,7 @@ describe('Orcamentos Admin Pages', () => {
         'Parceiro Comercial',
         'Regime de Alimentação',
         'Acomodação (Suítes Disponíveis pelo Tarifário)',
-        'Dados do Primeiro Contato (Lead)',
+        'Dados do Lead',
       ]) {
         expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
       }
@@ -467,7 +467,7 @@ describe('Orcamentos Admin Pages', () => {
         'Parceiro Comercial',
         'Regime de Alimentação',
         'Acomodação (Suítes Disponíveis pelo Tarifário)',
-        'Dados do Primeiro Contato (Lead)',
+        'Dados do Lead',
       ]) {
         expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
       }
