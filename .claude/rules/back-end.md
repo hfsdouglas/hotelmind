@@ -41,7 +41,9 @@ src/
 │   └── utils/
 ├── config/              # Env loading and validation
 ├── db/                  # Seeds and bootstrap
-├── lib/                 # External wrappers (prisma singleton)
+├── http/<api>/          # External API fetches + mapping (one file per endpoint)
+│   └── in-memory/       # Fake of the fetches (route specs only)
+├── lib/                 # External wrappers (prisma singleton, <api>.ts providers)
 ├── plugins/             # Fastify plugins (one file each)
 ├── prisma/              # schema.prisma + migrations
 ├── routes/<domain>/     # Route plugins (+ <domain>_routes.spec.ts)
@@ -61,6 +63,37 @@ src/
   under standard aliases.
 - **Use cases**: one per file, a single public `execute`, dependencies injected
   through the constructor, zero HTTP/framework concepts.
+
+## External APIs
+
+Every call to a third-party API goes through three layers, so swapping the
+provider changes only the outer ones (never entities, use cases or routes):
+
+| Layer | Where | Responsibility |
+|---|---|---|
+| Provider | `lib/<api>.ts` (one per external API) | Transport only: base URL, timeout, retry/backoff, headers. Exports the provider class, a default instance and one error class (`<Api>Error`) with the failure kind (`status`, `timeout`, `network`). No endpoint knowledge, no domain types. |
+| Fetch | `http/<api>/<fetch_resource>.ts` (one per endpoint) + `http/<api>/<api>_<resource>_types.ts` | Calls one endpoint through the provider, maps the response to a domain type and translates errors into domain errors from `core/errors/` (e.g. 404 → `null`, 5xx/timeout → `<Resource>ServiceUnavailableError`). Receives the provider as an optional parameter (default instance). |
+| Implementation | `core/repositories/<domain>/implementation/<api>_<resource>_repository.ts` (one per entity) | Implements the domain repository interface on top of the fetch, plus any fallback (e.g. saved data through a domain service). Never calls `fetch` or the provider directly. |
+
+- **Each entity owns its implementation**: the repository interface
+  (`<domain>/<resource>.repository.ts`) defines standard methods (`lookup`,
+  `find_*`), and use cases depend only on it. The API-specific
+  implementation lives in that entity's `implementation/` folder, never shared
+  across domains.
+- **Swapping the external API**: add a new provider and fetch, write a new
+  implementation of the same interface and change its alias in
+  `core/repositories/index.ts`. Use cases and routes stay untouched.
+- **In-memory**: the repository gets a regular in-memory fake
+  (`<domain>/in-memory/`) for use case specs; the fetch gets a fake in
+  `http/<api>/in-memory/` that route specs inject with
+  `vi.mock('@/http/<api>/<fetch_resource>')`.
+- **Composition**: routes build the implementation from `core/repositories`
+  aliases (with its fallback service when there is one); plugins never do.
+
+Reference: CEP lookup — `lib/brasil_api.ts` → `http/brasil_api/fetch_cep.ts`
+→ `core/repositories/guest_addresses/implementation/brasil_api_cep_lookup_repository.ts`
+(interface `cep_lookup.repository.ts`, alias `CepLookupRepository`, fallback
+`core/services/cep_fallback_service.ts`).
 
 ## Fastify
 
@@ -117,8 +150,10 @@ Zod only, in `schemas/<domain>/`, one file per domain operation
 ## Testing
 
 Vitest. TDD, tests first. Specs sit next to the file under test. Only
-**entities, use cases and routes** are tested; services, utils and schemas
-do not need dedicated specs (schemas are exercised through route tests).
+**entities, use cases and routes** are tested; services, utils, schemas,
+repository implementations, external API providers and fetches do not need
+dedicated specs (they are exercised through route tests, with the fetch
+replaced by its `http/<api>/in-memory/` fake).
 
 | Target | Spec | Rules |
 |---|---|---|
