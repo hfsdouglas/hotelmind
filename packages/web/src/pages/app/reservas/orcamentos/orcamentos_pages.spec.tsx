@@ -371,7 +371,7 @@ describe('Orcamentos Admin Pages', () => {
         'Período e Hóspedes',
         'Parceiro Comercial',
         'Regime de Alimentação',
-        'Acomodação (Suítes Disponíveis pelo Tarifário)',
+        'Acomodação',
         'Dados do Lead',
       ]) {
         expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
@@ -466,7 +466,7 @@ describe('Orcamentos Admin Pages', () => {
         'Período e Hóspedes',
         'Parceiro Comercial',
         'Regime de Alimentação',
-        'Acomodação (Suítes Disponíveis pelo Tarifário)',
+        'Acomodação',
         'Dados do Lead',
       ]) {
         expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
@@ -688,7 +688,7 @@ describe('NovoOrcamentoPage - pets, grid de diárias e descontos (spec 042)', ()
       await until_suite(user)
 
       const acomodacao = screen.getByRole('heading', {
-        name: 'Acomodação (Suítes Disponíveis pelo Tarifário)',
+        name: 'Acomodação',
       })
       const dailyRates = screen.getByRole('heading', { name: 'Diárias' })
       expect(
