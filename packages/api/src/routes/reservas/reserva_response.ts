@@ -68,6 +68,12 @@ export function reserva_to_response(r: Reserva) {
     token_fnrh: r.token_fnrh,
     token_fnrh_ativo: r.token_fnrh_ativo,
     fnrh_enviada_em: r.fnrh_enviada_em ? r.fnrh_enviada_em.toISOString() : null,
+    check_in_realizado_em: r.check_in_realizado_em
+      ? r.check_in_realizado_em.toISOString()
+      : null,
+    check_out_realizado_em: r.check_out_realizado_em
+      ? r.check_out_realizado_em.toISOString()
+      : null,
     fichas_preenchidas: r.fichas_preenchidas,
     total_hospedes: r.total_hospedes,
     observacoes: r.observacoes,

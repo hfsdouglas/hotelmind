@@ -772,6 +772,76 @@ describe('Reservas Routes', () => {
 
       expect(response.statusCode).toBe(400)
     })
+
+    describe('instantes de check-in e check-out realizados', () => {
+      const CHECK_IN_AT = '2026-11-28T14:05:00.000Z'
+      const CHECK_OUT_AT = '2026-11-30T11:40:00.000Z'
+
+      function patch_status(reserva_id: string, status: string, token: string) {
+        return app.inject({
+          method: 'PATCH',
+          url: `/reservas/${reserva_id}/status`,
+          cookies: { token },
+          payload: { status },
+        })
+      }
+
+      beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['Date'] })
+        vi.setSystemTime(new Date(CHECK_IN_AT))
+      })
+
+      afterEach(() => {
+        vi.useRealTimers()
+      })
+
+      it('devolve check_in_realizado_em com o instante atual e check_out_realizado_em null no check-in (CA01)', async () => {
+        const token = make_token(app, HOTEL_ID)
+        const reserva = await criar_reserva(HOTEL_ID, 'confirmada')
+
+        const response = await patch_status(reserva.id, 'check_in', token)
+
+        expect(response.statusCode).toBe(200)
+        expect(response.json()).toMatchObject({
+          status: 'check_in',
+          check_in_realizado_em: CHECK_IN_AT,
+          check_out_realizado_em: null,
+        })
+      })
+
+      it('devolve check_out_realizado_em no check-out e mantém check_in_realizado_em (CA02)', async () => {
+        const token = make_token(app, HOTEL_ID)
+        const reserva = await criar_reserva(HOTEL_ID, 'confirmada')
+        await patch_status(reserva.id, 'check_in', token)
+        vi.setSystemTime(new Date(CHECK_OUT_AT))
+        const later_token = make_token(app, HOTEL_ID)
+
+        const response = await patch_status(
+          reserva.id,
+          'check_out',
+          later_token
+        )
+
+        expect(response.statusCode).toBe(200)
+        expect(response.json()).toMatchObject({
+          status: 'check_out',
+          check_in_realizado_em: CHECK_IN_AT,
+          check_out_realizado_em: CHECK_OUT_AT,
+        })
+      })
+
+      it('retorna 404 quando o hotel B faz check-in na reserva do hotel A e não grava o instante (CA12)', async () => {
+        const token_b = make_token(app, OTHER_HOTEL_ID)
+        const reserva = await criar_reserva(HOTEL_ID, 'confirmada')
+
+        const response = await patch_status(reserva.id, 'check_in', token_b)
+
+        expect(response.statusCode).toBe(404)
+        const atual = await reservas_repo.find_by_id(reserva.id, HOTEL_ID)
+        expect(atual?.status).toBe('confirmada')
+        expect(atual?.check_in_realizado_em).toBeNull()
+      })
+    })
   })
   describe('GET /reservas/:id', () => {
     const OTHER_HOTEL_ID = 'hotel-res-outro'

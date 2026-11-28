@@ -110,6 +110,8 @@ function map_reserva_row(row: any): Reserva {
     token_fnrh: row.token_fnrh,
     token_fnrh_ativo: row.token_fnrh_ativo,
     fnrh_enviada_em: row.fnrh_enviada_em,
+    check_in_realizado_em: row.check_in_realizado_em,
+    check_out_realizado_em: row.check_out_realizado_em,
     observacoes: row.observacoes,
     orcamento_id: row.orcamento_id ?? null,
     quarto: row.quarto
@@ -304,6 +306,8 @@ export class PostgresReservaRepository implements IReservaRepository {
           fnrh_enviada_em: data.fnrh_enviada_em
             ? new Date(data.fnrh_enviada_em)
             : undefined,
+          check_in_realizado_em: data.check_in_realizado_em,
+          check_out_realizado_em: data.check_out_realizado_em,
           observacoes: data.observacoes,
         },
         include: RESERVA_DEFAULT_INCLUDE,

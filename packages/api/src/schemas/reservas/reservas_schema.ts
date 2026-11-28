@@ -264,6 +264,8 @@ export const reserva_response_schema = z.object({
   token_fnrh: z.string(),
   token_fnrh_ativo: z.boolean(),
   fnrh_enviada_em: z.string().nullable(),
+  check_in_realizado_em: z.string().nullable(),
+  check_out_realizado_em: z.string().nullable(),
   fichas_preenchidas: z.number(),
   total_hospedes: z.number(),
   observacoes: z.string().nullable(),

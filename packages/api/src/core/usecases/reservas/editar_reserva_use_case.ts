@@ -22,7 +22,10 @@ import {
   type DiscountDeps,
   DiscountRequestService,
 } from '@/core/services/discount_request_service'
-import { ReservaStatusService } from '@/core/services/reserva_status_service'
+import {
+  type RealizationTimestamps,
+  ReservaStatusService,
+} from '@/core/services/reserva_status_service'
 import { TarifarioPricingService } from '@/core/services/tarifario_pricing_service'
 import { ConsultarDisponibilidadeUseCase } from '@/core/usecases/reservas/consultar_disponibilidade_use_case'
 
@@ -49,7 +52,8 @@ export class EditarReservaUseCase {
       tarifarios_repo,
       pricing_service
     ),
-    discounts?: DiscountDeps
+    discounts?: DiscountDeps,
+    private readonly now: () => Date = () => new Date()
   ) {
     this.discount_request = new DiscountRequestService(discounts)
   }
@@ -252,9 +256,15 @@ export class EditarReservaUseCase {
     }
 
     let status_final: ReservaStatus = reserva.status
+    let realization_timestamps: RealizationTimestamps = {}
     if (dados.status && dados.status !== reserva.status) {
       this.status_service.validar_transicao(reserva.status, dados.status)
       status_final = dados.status
+      realization_timestamps = this.status_service.realization_timestamps(
+        reserva.status,
+        dados.status,
+        this.now()
+      )
       await this.reservas_repo.create_status_historico(
         reserva.id,
         reserva.status,
@@ -293,6 +303,7 @@ export class EditarReservaUseCase {
       discount_authorized_by_id,
       detalhamento_diarias,
       status: status_final,
+      ...realization_timestamps,
       observacoes:
         dados.observacoes !== undefined
           ? dados.observacoes

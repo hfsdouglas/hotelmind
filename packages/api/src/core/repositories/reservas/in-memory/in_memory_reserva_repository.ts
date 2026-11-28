@@ -356,6 +356,14 @@ export class InMemoryReservaRepository implements IReservaRepository {
         data.fnrh_enviada_em !== undefined
           ? data.fnrh_enviada_em
           : current.fnrh_enviada_em,
+      check_in_realizado_em:
+        data.check_in_realizado_em !== undefined
+          ? data.check_in_realizado_em
+          : current.check_in_realizado_em,
+      check_out_realizado_em:
+        data.check_out_realizado_em !== undefined
+          ? data.check_out_realizado_em
+          : current.check_out_realizado_em,
       observacoes:
         data.observacoes !== undefined ? data.observacoes : current.observacoes,
       orcamento_id: current.orcamento_id,

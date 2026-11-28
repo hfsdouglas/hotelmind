@@ -485,6 +485,8 @@ model Reserva {
   token_fnrh                 String    @unique @db.VarChar(64)
   token_fnrh_ativo           Boolean   @default(true)
   fnrh_enviada_em            DateTime?
+  check_in_realizado_em      DateTime?
+  check_out_realizado_em     DateTime?
   observacoes                String?   @db.Text
   orcamento_id               String?   @unique
   valor_bruto_total          Decimal   @default(0) @db.Decimal(12, 2)
@@ -510,6 +512,8 @@ model Reserva {
   @@index([hotel_id, check_in])
   @@index([quarto_id, check_in, check_out])
   @@index([parceiro_id])
+  @@index([hotel_id, check_in_realizado_em])
+  @@index([hotel_id, check_out_realizado_em])
   @@map("reservas")
 }
 

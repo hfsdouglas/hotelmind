@@ -86,6 +86,8 @@ function criar_fixtures_reservas(): Reserva[] {
     detalhamento_diarias: [],
     token_fnrh_ativo: true,
     fnrh_enviada_em: null,
+    check_in_realizado_em: null,
+    check_out_realizado_em: null,
     orcamento_id: null,
     regime_alimentacao: REGIME_PENSAO,
     criado_em: '2026-11-01T12:00:00.000Z',

@@ -411,3 +411,143 @@ describe('EditarReservaUseCase - pets, descontos e limite (spec 042)', () => {
     })
   })
 })
+
+describe('EditarReservaUseCase - instante de check-in realizado (CA04)', () => {
+  const HOTEL = 'hotel-edit-ci'
+  const OTHER_HOTEL = 'hotel-edit-ci-outro'
+  const CHECK_IN_AT = new Date('2026-11-28T15:30:00.000Z')
+
+  let reservas_repo: InMemoryReservaRepository
+  let editar: EditarReservaUseCase
+  let quarto_id: string
+  let regime_id: string
+
+  beforeEach(async () => {
+    const hospedes_repo = new InMemoryReservaHospedeRepository(
+      undefined,
+      new InMemoryGuestRepository()
+    )
+    reservas_repo = new InMemoryReservaRepository(hospedes_repo)
+    const quartos_repo = new InMemoryQuartoRepository()
+    const regimes_repo = new InMemoryRegimeAlimentacaoRepository()
+    const tarifarios_repo = new InMemoryTarifarioRepository()
+
+    editar = new EditarReservaUseCase(
+      reservas_repo,
+      hospedes_repo,
+      quartos_repo,
+      regimes_repo,
+      tarifarios_repo,
+      undefined,
+      undefined,
+      new ReservaStatusService(),
+      undefined,
+      undefined,
+      () => CHECK_IN_AT
+    )
+
+    const regime = await regimes_repo.create({
+      hotel_id: HOTEL,
+      titulo: 'Café da Manhã',
+      cor_pulseira: '#22c55e',
+      ativo: true,
+    })
+    regime_id = regime.id
+    const quarto = await quartos_repo.create({
+      hotel_id: HOTEL,
+      categoria_id: 'cat-luxo',
+      identificacao: '101',
+      limite_hospedes: 4,
+      camas: [{ tipo: 'casal', quantidade: 1 }],
+    })
+    quarto_id = quarto.id
+  })
+
+  async function create_reserva(status: 'a_confirmar' | 'confirmada') {
+    return reservas_repo.create({
+      hotel_id: HOTEL,
+      codigo: 'RES-0201',
+      titular_nome: 'Carlos Silva',
+      quarto_id,
+      regime_alimentacao_id: regime_id,
+      check_in: '2026-11-28',
+      check_out: '2026-11-30',
+      quantidade_adultos: 2,
+      valor_total: '500.00',
+      detalhamento_diarias: [],
+      token_fnrh: 'token-edit-ci-1234567890abcdef',
+      status,
+    })
+  }
+
+  it('grava check_in_realizado_em com o instante do relógio quando o body muda o status para check_in', async () => {
+    const reserva = await create_reserva('confirmada')
+
+    const result = await editar.execute({
+      reserva_id: reserva.id,
+      hotel_id: HOTEL,
+      dados: { status: 'check_in' },
+    })
+
+    expect(result.status).toBe('check_in')
+    expect(result.check_in_realizado_em).toEqual(CHECK_IN_AT)
+    expect(result.check_out_realizado_em).toBeNull()
+    const stored = await reservas_repo.find_by_id(reserva.id, HOTEL)
+    expect(stored?.check_in_realizado_em).toEqual(CHECK_IN_AT)
+  })
+
+  it('grava check_in_realizado_em ao fazer check-in de reserva a_confirmar pela edição', async () => {
+    const reserva = await create_reserva('a_confirmar')
+
+    const result = await editar.execute({
+      reserva_id: reserva.id,
+      hotel_id: HOTEL,
+      dados: { status: 'check_in' },
+    })
+
+    expect(result.check_in_realizado_em).toEqual(CHECK_IN_AT)
+  })
+
+  it('não preenche os instantes quando a edição troca para confirmada', async () => {
+    const reserva = await create_reserva('a_confirmar')
+
+    const result = await editar.execute({
+      reserva_id: reserva.id,
+      hotel_id: HOTEL,
+      dados: { status: 'confirmada' },
+    })
+
+    expect(result.status).toBe('confirmada')
+    expect(result.check_in_realizado_em).toBeNull()
+    expect(result.check_out_realizado_em).toBeNull()
+  })
+
+  it('não preenche os instantes quando a edição não muda o status', async () => {
+    const reserva = await create_reserva('confirmada')
+
+    const result = await editar.execute({
+      reserva_id: reserva.id,
+      hotel_id: HOTEL,
+      dados: { observacoes: 'Chegada tarde' },
+    })
+
+    expect(result.check_in_realizado_em).toBeNull()
+    expect(result.check_out_realizado_em).toBeNull()
+  })
+
+  it('não grava check_in_realizado_em quando outro hotel edita o status (isolamento)', async () => {
+    const reserva = await create_reserva('confirmada')
+
+    await expect(
+      editar.execute({
+        reserva_id: reserva.id,
+        hotel_id: OTHER_HOTEL,
+        dados: { status: 'check_in' },
+      })
+    ).rejects.toThrow(ReservaNotFoundError)
+
+    const stored = await reservas_repo.find_by_id(reserva.id, HOTEL)
+    expect(stored?.status).toBe('confirmada')
+    expect(stored?.check_in_realizado_em).toBeNull()
+  })
+})

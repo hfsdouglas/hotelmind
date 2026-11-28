@@ -70,6 +70,8 @@ export interface UpdateReservaData {
   token_fnrh?: string
   token_fnrh_ativo?: boolean
   fnrh_enviada_em?: Date | string | null
+  check_in_realizado_em?: Date | null
+  check_out_realizado_em?: Date | null
   observacoes?: string | null
 }
 
