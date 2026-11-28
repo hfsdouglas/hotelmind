@@ -468,7 +468,7 @@ describe('Orcamentos Routes', () => {
 
     await tarifarios_repo.create({
       hotel_id: HOTEL_ID,
-      categoria_quarto_id: cat.id,
+      categoria_quarto_ids: [cat.id],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifa Café',
       datas: ['2026-12-05'],
@@ -542,7 +542,7 @@ describe('Orcamentos Routes', () => {
     await tarifarios_repo.create({
       hotel_id: HOTEL_ID,
       parceiro_id: parceiro.id,
-      categoria_quarto_id: cat.id,
+      categoria_quarto_ids: [cat.id],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifa Corporativa Acordada',
       datas: ['2026-12-05'],
@@ -618,7 +618,7 @@ describe('Orcamentos Routes', () => {
     await tarifarios_repo.create({
       hotel_id: HOTEL_ID,
       parceiro_id: null,
-      categoria_quarto_id: cat.id,
+      categoria_quarto_ids: [cat.id],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifa Pública',
       datas: ['2026-12-05'],
@@ -749,7 +749,7 @@ describe('Orcamentos Routes - descontos e limite (spec 042)', () => {
     )
     await tarifarios_repo.create({
       hotel_id: HOTEL_ID,
-      categoria_quarto_id: cat.id,
+      categoria_quarto_ids: [cat.id],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifa Café',
       datas: ['2026-12-05', '2026-12-06', '2026-12-07'],

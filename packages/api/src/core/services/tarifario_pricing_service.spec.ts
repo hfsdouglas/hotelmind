@@ -150,7 +150,7 @@ describe('TarifarioPricingService & CalcularTarifaReservaUseCase (CA10 & RN06)',
 
     await tarifarios_repo.create({
       hotel_id: 'hotel-1',
-      categoria_quarto_id: cat.id,
+      categoria_quarto_ids: [cat.id],
       regime_alimentacao_id: 'regime-1',
       nome: 'Março',
       datas: ['2027-03-31'],
@@ -159,7 +159,7 @@ describe('TarifarioPricingService & CalcularTarifaReservaUseCase (CA10 & RN06)',
     })
     await tarifarios_repo.create({
       hotel_id: 'hotel-1',
-      categoria_quarto_id: cat.id,
+      categoria_quarto_ids: [cat.id],
       regime_alimentacao_id: 'regime-1',
       nome: 'Abril',
       datas: ['2027-04-01'],
