@@ -444,12 +444,13 @@ export class InMemoryReservaRepository implements IReservaRepository {
       )
     }
 
-    if (params.check_in_de) {
-      filtered = filtered.filter(r => r.check_in >= params.check_in_de!)
+    const { check_in_de, check_in_ate } = params
+    if (check_in_de) {
+      filtered = filtered.filter(r => r.check_in >= check_in_de)
     }
 
-    if (params.check_in_ate) {
-      filtered = filtered.filter(r => r.check_in <= params.check_in_ate!)
+    if (check_in_ate) {
+      filtered = filtered.filter(r => r.check_in <= check_in_ate)
     }
 
     if (params.busca) {
