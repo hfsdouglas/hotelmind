@@ -53,6 +53,8 @@ function make_hospede(overrides: Partial<Hospede> = {}): Hospede {
     estado: null,
     cep: null,
     pais_residencia: null,
+    endereco_estrangeiro: false,
+    cmun: null,
     telefone: null,
     email: null,
     motivo_viagem: null,
@@ -110,4 +112,26 @@ export const fnrh_handlers = [
     }
     return HttpResponse.json(view)
   }),
+
+  // Saves a public ficha (E2E): echoes the guest with the sent data, so the
+  // public page never falls through to a real API.
+  http.put(
+    `${BASE_URL}/reservas/publico/:token/hospedes/:posicao`,
+    async ({ params, request }) => {
+      const view = views_por_token[String(params.token)]
+      const posicao = Number(params.posicao)
+      const atual = view?.hospedes.find(h => h.posicao === posicao)
+      if (!view || !atual) {
+        return HttpResponse.json({ message: 'Não encontrado' }, { status: 404 })
+      }
+      const { concluir: _concluir, ...dados } =
+        (await request.json()) as Record<string, unknown>
+      return HttpResponse.json({
+        ...atual,
+        ...dados,
+        ficha_status: 'preenchida',
+        preenchido_por: 'cliente',
+      })
+    }
+  ),
 ]

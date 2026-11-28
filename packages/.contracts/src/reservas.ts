@@ -30,6 +30,8 @@ export interface FichaFnrh {
   cidade: string | null
   estado: string | null
   cep: string | null
+  endereco_estrangeiro: boolean
+  cmun: string | null
   pais_residencia: string | null
   telefone: string | null
   email: string | null

@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import * as guest_contact_format from './guest_contact_format'
 import {
-  format_guest_cep,
   format_guest_phone,
   is_brazil,
-  normalize_guest_cep,
   normalize_guest_phone,
 } from './guest_contact_format'
 
@@ -85,42 +84,9 @@ describe('normalize_guest_phone', () => {
   })
 })
 
-describe('format_guest_cep', () => {
-  it('masks a Brazilian CEP when the country is empty or Brazil', () => {
-    expect(format_guest_cep('35500000', null)).toBe('35500-000')
-    expect(format_guest_cep('35500000', '')).toBe('35500-000')
-    expect(format_guest_cep('35500000', 'Brasil')).toBe('35500-000')
-  })
-
-  it('re-formats a legacy CEP saved with formatting', () => {
-    expect(format_guest_cep('35500-000', 'Brasil')).toBe('35500-000')
-    expect(format_guest_cep('35.500-000', null)).toBe('35500-000')
-  })
-
-  it('keeps a foreign postal code as saved', () => {
-    expect(format_guest_cep('1000-001', 'Portugal')).toBe('1000-001')
-    expect(format_guest_cep('SW1A 1AA', 'Reino Unido')).toBe('SW1A 1AA')
-  })
-
-  it('returns an empty string for an empty value', () => {
-    expect(format_guest_cep(null, 'Brasil')).toBe('')
-    expect(format_guest_cep(undefined, 'Portugal')).toBe('')
-  })
-})
-
-describe('normalize_guest_cep', () => {
-  it('sends a Brazilian CEP with digits only', () => {
-    expect(normalize_guest_cep('35500-000', 'Brasil')).toBe('35500000')
-    expect(normalize_guest_cep('35500-000', null)).toBe('35500000')
-  })
-
-  it('sends a foreign postal code trimmed', () => {
-    expect(normalize_guest_cep(' 1000-001 ', 'Portugal')).toBe('1000-001')
-  })
-
-  it('sends null for an empty value', () => {
-    expect(normalize_guest_cep('', 'Brasil')).toBeNull()
-    expect(normalize_guest_cep('  ', 'Portugal')).toBeNull()
-    expect(normalize_guest_cep(null, null)).toBeNull()
+describe('CEP helpers moved to lib/address_cep', () => {
+  it('no longer exports the country-based guest CEP helpers', () => {
+    expect(guest_contact_format).not.toHaveProperty('format_guest_cep')
+    expect(guest_contact_format).not.toHaveProperty('normalize_guest_cep')
   })
 })

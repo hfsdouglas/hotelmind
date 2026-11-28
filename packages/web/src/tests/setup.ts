@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom'
 import { configure } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, vi } from 'vitest'
+import { reset_cep_lookup_requests } from '@/mocks/ceps/ceps_handlers'
 import { reset_guests_store } from '@/mocks/guests/guests_handlers'
 import { reset_orcamentos_com_descontos } from '@/mocks/orcamentos/orcamentos_handlers'
 import { reset_perfil_state } from '@/mocks/perfil/perfil_handlers'
@@ -17,6 +18,7 @@ afterEach(() => {
   reset_orcamentos_com_descontos()
   reset_perfil_state()
   reset_guests_store()
+  reset_cep_lookup_requests()
 })
 afterAll(() => server.close())
 

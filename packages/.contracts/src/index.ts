@@ -1,5 +1,6 @@
 export * from './auth.js'
 export * from './categorias_quartos.js'
+export * from './ceps.js'
 export * from './discount.js'
 export * from './grupos.js'
 export * from './guests.js'

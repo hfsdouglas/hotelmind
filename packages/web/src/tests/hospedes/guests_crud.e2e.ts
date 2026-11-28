@@ -156,6 +156,7 @@ test.describe('Recepção - cadastro de hóspedes', () => {
       await page.getByLabel(/^telefone/i).pressSequentially('+1 415 555 0100')
       const country = page.getByLabel(/^país/i)
       await country.fill('Portugal')
+      await page.getByRole('checkbox', { name: 'Estrangeiro' }).click()
       await page.getByLabel(/^cep/i).pressSequentially('1000-001')
       await expect(page.getByLabel(/^telefone/i)).toHaveValue('+1 415 555 0100')
       await expect(page.getByLabel(/^cep/i)).toHaveValue('1000-001')
@@ -170,6 +171,9 @@ test.describe('Recepção - cadastro de hóspedes', () => {
 
       await expect(page.getByLabel(/^telefone/i)).toHaveValue('+14155550100')
       await expect(page.getByLabel(/^cep/i)).toHaveValue('1000-001')
+      await expect(
+        page.getByRole('checkbox', { name: 'Estrangeiro' })
+      ).toBeChecked()
     })
   })
 

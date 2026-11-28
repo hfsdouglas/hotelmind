@@ -1,4 +1,5 @@
 import type {
+  CepLookupResult,
   FichaFnrh,
   ReservaHospede,
   SaveFichaPayload,
@@ -22,7 +23,10 @@ import {
 import { Compass, Copy, MapPin, Phone, User } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { lookup_cep } from '@/api/ceps.service'
+import { CepField } from '@/components/address/cep_field'
 import { mask_phone } from '@/hooks/use_phone_mask'
+import { format_cep, normalize_cep, validate_cep } from '@/lib/address_cep'
 
 interface ModalEditarFichaFnrhProps {
   open: boolean
@@ -44,6 +48,8 @@ export function ModalEditarFichaFnrh({
   isPending,
 }: ModalEditarFichaFnrhProps) {
   const [formDataFicha, setFormDataFicha] = useState<Partial<FichaFnrh>>({})
+  const [cepError, setCepError] = useState<string | undefined>()
+  const endereco_estrangeiro = formDataFicha.endereco_estrangeiro ?? false
 
   useEffect(() => {
     if (hospede) {
@@ -67,7 +73,9 @@ export function ModalEditarFichaFnrh({
         bairro: hospede.bairro || '',
         cidade: hospede.cidade || '',
         estado: hospede.estado || '',
-        cep: hospede.cep || '',
+        cep: format_cep(hospede.cep, hospede.endereco_estrangeiro ?? false),
+        endereco_estrangeiro: hospede.endereco_estrangeiro ?? false,
+        cmun: hospede.cmun ?? null,
         pais_residencia: hospede.pais_residencia || 'Brasil',
         telefone: hospede.telefone || fallback_telefone,
         email: hospede.email || fallback_email,
@@ -78,6 +86,7 @@ export function ModalEditarFichaFnrh({
     } else {
       setFormDataFicha({})
     }
+    setCepError(undefined)
   }, [hospede, titularContato?.telefone, titularContato?.email])
 
   const copiarEnderecoPrincipal = () => {
@@ -85,9 +94,16 @@ export function ModalEditarFichaFnrh({
       toast.error('Dados do hóspede principal não disponíveis.')
       return
     }
+    const principal_estrangeiro = hospedePrincipal.endereco_estrangeiro ?? false
     setFormDataFicha(prev => ({
       ...prev,
-      cep: hospedePrincipal.cep || prev.cep,
+      cep: hospedePrincipal.cep
+        ? format_cep(hospedePrincipal.cep, principal_estrangeiro)
+        : prev.cep,
+      endereco_estrangeiro: hospedePrincipal.cep
+        ? principal_estrangeiro
+        : prev.endereco_estrangeiro,
+      cmun: hospedePrincipal.cep ? (hospedePrincipal.cmun ?? null) : prev.cmun,
       logradouro: hospedePrincipal.logradouro || prev.logradouro,
       numero_endereco: hospedePrincipal.numero_endereco || prev.numero_endereco,
       complemento: hospedePrincipal.complemento || prev.complemento,
@@ -99,12 +115,30 @@ export function ModalEditarFichaFnrh({
     toast.success('Endereço do hóspede principal copiado com sucesso!')
   }
 
+  const preencherEndereco = (result: CepLookupResult) => {
+    setFormDataFicha(p => ({
+      ...p,
+      logradouro: result.logradouro ?? '',
+      bairro: result.bairro ?? '',
+      cidade: result.cidade ?? '',
+      estado: result.estado ?? '',
+      pais_residencia: 'Brasil',
+      cmun: result.cmun,
+    }))
+  }
+
   const handleSalvar = () => {
     if (!hospede) return
+    const cep_message = validate_cep(formDataFicha.cep, endereco_estrangeiro)
+    setCepError(cep_message ?? undefined)
+    if (cep_message) return
     onSubmit({
       posicao: hospede.posicao,
       data: {
         ...formDataFicha,
+        cep: normalize_cep(formDataFicha.cep, endereco_estrangeiro),
+        endereco_estrangeiro,
+        cmun: endereco_estrangeiro ? null : (formDataFicha.cmun ?? null),
         concluir: true,
       },
     })
@@ -322,18 +356,26 @@ export function ModalEditarFichaFnrh({
               )}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="space-y-1">
-                <Label htmlFor="fnrh_cep">CEP</Label>
-                <Input
-                  id="fnrh_cep"
-                  value={formDataFicha.cep || ''}
-                  onChange={e =>
-                    setFormDataFicha(p => ({ ...p, cep: e.target.value }))
-                  }
-                  placeholder="00000-000"
-                  className="h-9"
-                />
-              </div>
+              <CepField
+                id="fnrh_cep"
+                className="sm:col-span-3 sm:max-w-sm"
+                cep={formDataFicha.cep || ''}
+                estrangeiro={endereco_estrangeiro}
+                onCepChange={value => {
+                  setCepError(undefined)
+                  setFormDataFicha(p => ({ ...p, cep: value, cmun: null }))
+                }}
+                onEstrangeiroChange={value =>
+                  setFormDataFicha(p => ({
+                    ...p,
+                    endereco_estrangeiro: value,
+                    cmun: value ? null : p.cmun,
+                  }))
+                }
+                onAddressFound={preencherEndereco}
+                fetcher={lookup_cep}
+                error={cepError}
+              />
 
               <div className="sm:col-span-2 space-y-1">
                 <Label htmlFor="fnrh_logradouro">Logradouro / Rua *</Label>
@@ -399,7 +441,11 @@ export function ModalEditarFichaFnrh({
                   id="fnrh_cidade"
                   value={formDataFicha.cidade || ''}
                   onChange={e =>
-                    setFormDataFicha(p => ({ ...p, cidade: e.target.value }))
+                    setFormDataFicha(p => ({
+                      ...p,
+                      cidade: e.target.value,
+                      cmun: null,
+                    }))
                   }
                   className="h-9"
                 />
@@ -411,7 +457,11 @@ export function ModalEditarFichaFnrh({
                   id="fnrh_estado"
                   value={formDataFicha.estado || ''}
                   onChange={e =>
-                    setFormDataFicha(p => ({ ...p, estado: e.target.value }))
+                    setFormDataFicha(p => ({
+                      ...p,
+                      estado: e.target.value,
+                      cmun: null,
+                    }))
                   }
                   placeholder="MG, SP..."
                   maxLength={2}

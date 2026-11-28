@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { AddressValidationError } from '@/core/errors/address_errors'
 import {
   GuestDocumentConflictError,
   GuestLinkedToReservationsError,
@@ -37,6 +38,7 @@ const TAGS = ['Hóspedes']
 
 function guest_error_status(err: unknown): 400 | 404 | 409 | null {
   if (err instanceof GuestValidationError) return 400
+  if (err instanceof AddressValidationError) return 400
   if (err instanceof GuestNotFoundError) return 404
   if (err instanceof GuestDocumentConflictError) return 409
   if (err instanceof GuestLinkedToReservationsError) return 409

@@ -81,8 +81,10 @@ model HotelEndereco {
   cep         String   @db.VarChar(8)
   cidade      String   @db.VarChar(50)
   estado      String   @db.VarChar(2)
+  cmun        String?  @db.VarChar(7)
 
   @@index([hotel_id])
+  @@index([cep])
   @@map("hoteis_enderecos")
 }
 
@@ -425,12 +427,15 @@ model ParceiroEndereco {
   estado      String?  @db.VarChar(2)
   cep         String?  @db.VarChar(10)
   pais        String   @default("Brasil") @db.VarChar(50)
+  estrangeiro Boolean  @default(false)
+  cmun        String?  @db.VarChar(7)
   created_at  DateTime @default(now())
   updated_at  DateTime @updatedAt
 
   parceiro    Parceiro @relation(fields: [parceiro_id], references: [id], onDelete: Cascade)
 
   @@index([parceiro_id])
+  @@index([cep])
   @@map("parceiros_enderecos")
 }
 
@@ -549,12 +554,15 @@ model ReservaHospedeEndereco {
   estado             String?        @db.VarChar(2)
   cep                String?        @db.VarChar(10)
   pais_residencia    String?        @db.VarChar(60)
+  estrangeiro        Boolean        @default(false)
+  cmun               String?        @db.VarChar(7)
   created_at         DateTime       @default(now())
   updated_at         DateTime       @updatedAt
 
   reserva_hospede    ReservaHospede @relation(fields: [reserva_hospede_id], references: [id], onDelete: Cascade)
 
   @@index([reserva_hospede_id])
+  @@index([cep])
   @@map("reservas_hospedes_enderecos")
 }
 
@@ -597,12 +605,15 @@ model HospedeEndereco {
   estado          String?  @db.VarChar(2)
   cep             String?  @db.VarChar(10)
   pais_residencia String?  @db.VarChar(60)
+  estrangeiro     Boolean  @default(false)
+  cmun            String?  @db.VarChar(7)
   created_at      DateTime @default(now())
   updated_at      DateTime @updatedAt
 
   hospede         Hospede  @relation(fields: [hospede_id], references: [id], onDelete: Cascade)
 
   @@index([hospede_id])
+  @@index([cep])
   @@map("hospedes_enderecos")
 }
 

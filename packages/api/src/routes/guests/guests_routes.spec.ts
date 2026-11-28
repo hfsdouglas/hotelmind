@@ -466,6 +466,7 @@ describe('guests_routes', () => {
             ...address,
             cep: ' 1000-001 ',
             pais_residencia: 'Portugal',
+            estrangeiro: true,
           },
         },
       })
@@ -515,6 +516,7 @@ describe('guests_routes', () => {
             ...address,
             cep: 'SW1A 1AA 12',
             pais_residencia: 'Reino Unido',
+            estrangeiro: true,
           },
         },
       ],
@@ -548,6 +550,200 @@ describe('guests_routes', () => {
       expect((await guestRepo.find_by_id(HOTEL_ID, guest.id))?.telefone).toBe(
         '37999990000'
       )
+    })
+  })
+
+  describe('address estrangeiro and cmun (CEP lookup)', () => {
+    const looked_up = {
+      ...address,
+      logradouro: 'Avenida Paulista',
+      bairro: 'Bela Vista',
+      cep: '01310930',
+      estrangeiro: false,
+      cmun: '3550308',
+    }
+
+    it('saves estrangeiro and cmun on POST and returns them on GET (CA01, CA12)', async () => {
+      const created = await app.inject({
+        method: 'POST',
+        url: '/guests',
+        cookies: { token },
+        payload: { nome_completo: 'Maria Silva', endereco: looked_up },
+      })
+
+      expect(created.statusCode).toBe(201)
+      expect(created.json().endereco).toMatchObject({
+        cep: '01310930',
+        estrangeiro: false,
+        cmun: '3550308',
+      })
+
+      const fetched = await app.inject({
+        method: 'GET',
+        url: `/guests/${created.json().id}`,
+        cookies: { token },
+      })
+
+      expect(fetched.statusCode).toBe(200)
+      expect(fetched.json().endereco).toMatchObject({
+        estrangeiro: false,
+        cmun: '3550308',
+      })
+    })
+
+    it('defaults estrangeiro to false and cmun to null when the body omits them', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/guests',
+        cookies: { token },
+        payload: { nome_completo: 'Maria Silva', endereco: address },
+      })
+
+      expect(res.statusCode).toBe(201)
+      expect(res.json().endereco).toMatchObject({
+        estrangeiro: false,
+        cmun: null,
+      })
+    })
+
+    it('keeps a foreign postal code and stores cmun as null when estrangeiro is true (CA03, CA11)', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/guests',
+        cookies: { token },
+        payload: {
+          nome_completo: 'John Smith',
+          endereco: {
+            ...address,
+            cep: 'SW1A 1AA',
+            pais_residencia: 'Reino Unido',
+            estrangeiro: true,
+            cmun: '3550308',
+          },
+        },
+      })
+
+      expect(res.statusCode).toBe(201)
+      expect(res.json().endereco).toMatchObject({
+        cep: 'SW1A 1AA',
+        estrangeiro: true,
+        cmun: null,
+      })
+      const stored = await guestRepo.find_by_id(HOTEL_ID, res.json().id)
+      expect(stored?.endereco?.cmun).toBeNull()
+    })
+
+    it('uses the flag and not the country: a Brazilian-country address with estrangeiro keeps the code', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/guests',
+        cookies: { token },
+        payload: {
+          nome_completo: 'Maria Silva',
+          endereco: {
+            ...address,
+            cep: 'ABC 123',
+            pais_residencia: 'Brasil',
+            estrangeiro: true,
+          },
+        },
+      })
+
+      expect(res.statusCode).toBe(201)
+      expect(res.json().endereco.cep).toBe('ABC 123')
+    })
+
+    it.each([
+      [
+        'estrangeiro false and a CEP without 8 digits',
+        { ...looked_up, cep: '0131093' },
+      ],
+      [
+        'estrangeiro false and a foreign-country CEP that is not 8 digits',
+        { ...looked_up, cep: '1000-001', pais_residencia: 'Portugal' },
+      ],
+      [
+        'estrangeiro true and more than 10 characters',
+        { ...looked_up, cep: 'SW1A 1AA 12', estrangeiro: true, cmun: null },
+      ],
+      ['a cmun with 6 digits', { ...looked_up, cmun: '355030' }],
+      ['a cmun with letters', { ...looked_up, cmun: '35503O8' }],
+    ])('returns 400 on POST for %s and creates nothing (CA11)', async (_case, endereco) => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/guests',
+        cookies: { token },
+        payload: { nome_completo: 'Maria Silva', endereco },
+      })
+
+      expect(res.statusCode).toBe(400)
+      const list = await guestRepo.list(HOTEL_ID, { pagina: 1, limite: 50 })
+      expect(list.meta.total).toBe(0)
+    })
+
+    it('updates estrangeiro and cmun on PUT', async () => {
+      const guest = await guestRepo.create(HOTEL_ID, {
+        nome_completo: 'Maria Silva',
+        endereco: address,
+      })
+
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/guests/${guest.id}`,
+        cookies: { token },
+        payload: { nome_completo: 'Maria Silva', endereco: looked_up },
+      })
+
+      expect(res.statusCode).toBe(200)
+      expect(res.json().endereco).toMatchObject({
+        cep: '01310930',
+        estrangeiro: false,
+        cmun: '3550308',
+      })
+      const stored = await guestRepo.find_by_id(HOTEL_ID, guest.id)
+      expect(stored?.endereco?.cmun).toBe('3550308')
+    })
+
+    it('returns 404 on PUT for another hotel guest and keeps its estrangeiro and cmun (CA15)', async () => {
+      const other = await guestRepo.create(HOTEL_B_ID, {
+        nome_completo: 'Maria Outro Hotel',
+        endereco: looked_up,
+      })
+
+      const res = await app.inject({
+        method: 'PUT',
+        url: `/guests/${other.id}`,
+        cookies: { token },
+        payload: {
+          nome_completo: 'Invasor',
+          endereco: { ...looked_up, cep: 'XYZ', estrangeiro: true },
+        },
+      })
+
+      expect(res.statusCode).toBe(404)
+      expect(res.json()).toEqual(NOT_FOUND)
+      const stored = await guestRepo.find_by_id(HOTEL_B_ID, other.id)
+      expect(stored?.endereco).toMatchObject({
+        cep: '01310930',
+        estrangeiro: false,
+        cmun: '3550308',
+      })
+    })
+
+    it('returns 404 on GET for another hotel guest without exposing its address (CA15)', async () => {
+      const other = await guestRepo.create(HOTEL_B_ID, {
+        nome_completo: 'Maria Outro Hotel',
+        endereco: looked_up,
+      })
+
+      const res = await app.inject({
+        method: 'GET',
+        url: `/guests/${other.id}`,
+        cookies: { token },
+      })
+
+      expect(res.statusCode).toBe(404)
+      expect(res.json()).toEqual(NOT_FOUND)
     })
   })
 

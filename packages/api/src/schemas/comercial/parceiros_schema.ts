@@ -77,6 +77,12 @@ export const create_parceiro_body_schema = z.object({
   cidade: z.string().trim().max(60).nullable().optional(),
   estado: z.string().trim().max(2).nullable().optional(),
   cep: z.string().trim().max(10).nullable().optional(),
+  endereco_estrangeiro: z.boolean().optional(),
+  cmun: z
+    .string()
+    .regex(/^\d{7}$/)
+    .nullable()
+    .optional(),
   pais: z.string().trim().max(50).default('Brasil'),
 
   // Regras Comerciais
@@ -111,6 +117,12 @@ export const update_parceiro_body_schema = z.object({
   cidade: z.string().trim().max(60).nullable().optional(),
   estado: z.string().trim().max(2).nullable().optional(),
   cep: z.string().trim().max(10).nullable().optional(),
+  endereco_estrangeiro: z.boolean().optional(),
+  cmun: z
+    .string()
+    .regex(/^\d{7}$/)
+    .nullable()
+    .optional(),
   pais: z.string().trim().max(50).optional(),
 
   // Regras Comerciais
@@ -151,6 +163,8 @@ export const parceiro_response_schema = z.object({
   cidade: z.string().nullable().optional(),
   estado: z.string().nullable().optional(),
   cep: z.string().nullable().optional(),
+  endereco_estrangeiro: z.boolean(),
+  cmun: z.string().nullable(),
   pais: z.string(),
 
   modelo_tarifario: z.string(),

@@ -24,6 +24,12 @@ export const guest_address_schema = z.object({
     .default(null),
   cep: address_text(10),
   pais_residencia: address_text(60),
+  estrangeiro: z.boolean().optional(),
+  cmun: z
+    .string()
+    .regex(/^\d{7}$/)
+    .nullable()
+    .optional(),
 })
 
 /** Request body shared by POST (create) and PUT (full replace). */
@@ -70,6 +76,8 @@ export const guest_response_schema = z.object({
       estado: z.string().nullable(),
       cep: z.string().nullable(),
       pais_residencia: z.string().nullable(),
+      estrangeiro: z.boolean(),
+      cmun: z.string().nullable(),
     })
     .nullable(),
   created_at: z.string(),

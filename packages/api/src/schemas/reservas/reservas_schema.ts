@@ -178,6 +178,12 @@ export const save_ficha_body_schema = z.object({
   cidade: z.string().trim().max(60).nullable().optional(),
   estado: z.string().trim().max(2).nullable().optional(),
   cep: z.string().trim().max(10).nullable().optional(),
+  endereco_estrangeiro: z.boolean().optional(),
+  cmun: z
+    .string()
+    .regex(/^\d{7}$/)
+    .nullable()
+    .optional(),
   pais_residencia: z.string().trim().max(60).nullable().optional(),
   telefone: z.string().trim().max(30).nullable().optional(),
   email: z
@@ -213,6 +219,8 @@ export const hospede_response_schema = z.object({
   cidade: z.string().nullable(),
   estado: z.string().nullable(),
   cep: z.string().nullable(),
+  endereco_estrangeiro: z.boolean(),
+  cmun: z.string().nullable(),
   pais_residencia: z.string().nullable(),
   telefone: z.string().nullable(),
   email: z.string().nullable(),

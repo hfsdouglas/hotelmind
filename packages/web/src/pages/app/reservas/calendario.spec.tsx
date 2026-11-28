@@ -145,6 +145,8 @@ describe('Página de Calendário de Reservas', () => {
           estado: null,
           cep: null,
           pais_residencia: null,
+          endereco_estrangeiro: false,
+          cmun: null,
           telefone: '(11) 99999-9999',
           email: 'joao@example.com',
           motivo_viagem: null,

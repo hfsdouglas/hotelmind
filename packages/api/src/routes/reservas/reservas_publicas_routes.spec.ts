@@ -6,12 +6,14 @@ import {
 } from 'fastify-type-provider-zod'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { HotelTema } from '@/core/entities/hotel_tema'
+import { InMemoryCepAddressRepository } from '@/core/repositories/ceps/in-memory/in_memory_cep_address_repository'
 import { InMemoryHotelRepository } from '@/core/repositories/hotels/in-memory/in_memory_hotel_repository'
 import { InMemoryHotelTemaRepository } from '@/core/repositories/hotels/in-memory/in_memory_hotel_tema_repository'
 import {
   InMemoryReservaHospedeRepository,
   InMemoryReservaRepository,
 } from '@/core/repositories/reservas/in-memory/in_memory_reserva_repository'
+import { FakeCepProvider } from '@/core/services/in-memory/fake_cep_provider'
 import { setRateLimit } from '@/plugins/rate_limit_plugin'
 import { reservas_publicas_routes } from './reservas_publicas_routes'
 
@@ -21,6 +23,8 @@ let reservas_repo: InMemoryReservaRepository
 let hospedes_repo: InMemoryReservaHospedeRepository
 let hotels_repo: InMemoryHotelRepository
 let temas_repo: InMemoryHotelTemaRepository
+let cep_repo: InMemoryCepAddressRepository
+let cep_provider: FakeCepProvider
 
 vi.mock('@/lib/prisma', () => ({ db: {} }))
 
@@ -58,6 +62,23 @@ vi.mock(
   })
 )
 
+vi.mock(
+  '@/core/repositories/ceps/implementation/postgres_cep_address_repository',
+  () => ({
+    // biome-ignore lint/complexity/useArrowFunction: constructor function for new operator
+    PostgresCepAddressRepository: vi.fn(function () {
+      return cep_repo
+    }),
+  })
+)
+
+vi.mock('@/lib/brasil_api/brasil_api_cep_provider', () => ({
+  // biome-ignore lint/complexity/useArrowFunction: constructor function for new operator
+  BrasilApiCepProvider: vi.fn(function () {
+    return cep_provider
+  }),
+}))
+
 async function build_app(): Promise<FastifyInstance> {
   const app = fastify().withTypeProvider<ZodTypeProvider>()
   app.setValidatorCompiler(validatorCompiler)
@@ -78,6 +99,8 @@ describe('Reservas Públicas (FNRH) Routes', () => {
     reservas_repo = new InMemoryReservaRepository(hospedes_repo)
     hotels_repo = new InMemoryHotelRepository()
     temas_repo = new InMemoryHotelTemaRepository()
+    cep_repo = new InMemoryCepAddressRepository()
+    cep_provider = new FakeCepProvider()
 
     app = await build_app()
   })
@@ -304,6 +327,320 @@ describe('Reservas Públicas (FNRH) Routes', () => {
         message: 'Link de preenchimento da FNRH inválido ou expirado.',
       })
       expect(response.json()).not.toHaveProperty('tema')
+    })
+  })
+
+  describe('endereço da ficha pública: endereco_estrangeiro e cmun', () => {
+    const TOKEN = 'token-ficha-cep-1234567890abcdef'
+
+    async function seed_reserva() {
+      const reserva = await reservas_repo.create({
+        hotel_id: HOTEL_ID,
+        codigo: 'RES-CEP-0001',
+        titular_nome: 'Marcos Braz',
+        quarto_id: 'q1',
+        regime_alimentacao_id: 'r1',
+        check_in: '2026-12-01',
+        check_out: '2099-12-10',
+        quantidade_adultos: 1,
+        quantidade_criancas: 0,
+        valor_total: '500.00',
+        detalhamento_diarias: [],
+        token_fnrh: TOKEN,
+        token_fnrh_ativo: true,
+        status: 'confirmada',
+      })
+      await hospedes_repo.create_many([
+        { reserva_id: reserva.id, posicao: 1, ficha_status: 'pendente' },
+      ])
+      return reserva
+    }
+
+    it('salva CEP só com dígitos, endereco_estrangeiro e cmun e devolve no GET público (CA01, CA12)', async () => {
+      await seed_reserva()
+
+      const salvo = await app.inject({
+        method: 'PUT',
+        url: `/reservas/publico/${TOKEN}/hospedes/1`,
+        payload: {
+          nome_completo: 'Marcos Braz',
+          cep: '01310-930',
+          logradouro: 'Avenida Paulista',
+          cidade: 'São Paulo',
+          estado: 'SP',
+          endereco_estrangeiro: false,
+          cmun: '3550308',
+        },
+      })
+
+      expect(salvo.statusCode).toBe(200)
+      expect(salvo.json()).toMatchObject({
+        cep: '01310930',
+        endereco_estrangeiro: false,
+        cmun: '3550308',
+      })
+
+      const visao = await app.inject({
+        method: 'GET',
+        url: `/reservas/publico/${TOKEN}`,
+      })
+
+      expect(visao.statusCode).toBe(200)
+      expect(visao.json().hospedes[0]).toMatchObject({
+        cep: '01310930',
+        endereco_estrangeiro: false,
+        cmun: '3550308',
+      })
+    })
+
+    it('mantém o código postal estrangeiro e salva cmun como null (CA03, CA11)', async () => {
+      await seed_reserva()
+
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/reservas/publico/${TOKEN}/hospedes/1`,
+        payload: {
+          cep: 'SW1A 1AA',
+          pais_residencia: 'Reino Unido',
+          endereco_estrangeiro: true,
+          cmun: '3550308',
+        },
+      })
+
+      expect(response.statusCode).toBe(200)
+      expect(response.json()).toMatchObject({
+        cep: 'SW1A 1AA',
+        endereco_estrangeiro: true,
+        cmun: null,
+      })
+    })
+
+    it.each([
+      ['CEP brasileiro com 7 dígitos', { cep: '0131093' }],
+      ['cmun inválido', { cep: '01310930', cmun: '35503' }],
+    ])('responde 400 para %s (CA11)', async (_caso, payload) => {
+      await seed_reserva()
+
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/reservas/publico/${TOKEN}/hospedes/1`,
+        payload,
+      })
+
+      expect(response.statusCode).toBe(400)
+    })
+  })
+
+  describe('GET /reservas/publico/:token/ceps/:cep', () => {
+    const TOKEN = 'token-consulta-cep-1234567890ab'
+    const PAULISTA = {
+      cep: '01310930',
+      logradouro: 'Avenida Paulista',
+      bairro: 'Bela Vista',
+      cidade: 'São Paulo',
+      estado: 'SP',
+      cmun: '3550308',
+    }
+    const EXACT_KEYS = [
+      'bairro',
+      'cep',
+      'cidade',
+      'cmun',
+      'estado',
+      'logradouro',
+      'source',
+    ]
+
+    async function seed_reserva(
+      overrides: {
+        token_fnrh_ativo?: boolean
+        check_in?: string
+        check_out?: string
+        status?: 'confirmada' | 'cancelada' | 'check_out'
+      } = {}
+    ) {
+      return reservas_repo.create({
+        hotel_id: HOTEL_ID,
+        codigo: 'RES-CEP-0002',
+        titular_nome: 'Marcos Braz',
+        quarto_id: 'q1',
+        regime_alimentacao_id: 'r1',
+        check_in: overrides.check_in ?? '2026-12-01',
+        check_out: overrides.check_out ?? '2099-12-10',
+        quantidade_adultos: 1,
+        quantidade_criancas: 0,
+        valor_total: '500.00',
+        detalhamento_diarias: [],
+        token_fnrh: TOKEN,
+        token_fnrh_ativo: overrides.token_fnrh_ativo ?? true,
+        status: overrides.status ?? 'confirmada',
+      })
+    }
+
+    it('responde 200 com o endereço do provedor sem autenticação JWT (token FNRH)', async () => {
+      await seed_reserva()
+      cep_provider.set_result(PAULISTA)
+
+      const response = await app.inject({
+        method: 'GET',
+        url: `/reservas/publico/${TOKEN}/ceps/01310930`,
+      })
+
+      expect(response.statusCode).toBe(200)
+      expect(response.json()).toStrictEqual({
+        ...PAULISTA,
+        source: 'brasil_api',
+      })
+    })
+
+    it('chama o provedor mesmo com o CEP salvo e não lê o fallback (CA04)', async () => {
+      await seed_reserva()
+      cep_repo.items.push({
+        id: 'salvo',
+        hotel_id: HOTEL_ID,
+        estrangeiro: false,
+        updated_at: new Date('2026-11-01T00:00:00.000Z'),
+        ...PAULISTA,
+        logradouro: 'Av. Paulista (salvo)',
+      })
+      cep_provider.set_result(PAULISTA)
+
+      const response = await app.inject({
+        method: 'GET',
+        url: `/reservas/publico/${TOKEN}/ceps/01310930`,
+      })
+
+      expect(response.statusCode).toBe(200)
+      expect(response.json().source).toBe('brasil_api')
+      expect(cep_repo.calls).toHaveLength(0)
+    })
+
+    it('indisponível: devolve endereço de outro hotel com exatamente as 7 chaves públicas (CA05, CA06)', async () => {
+      await seed_reserva()
+      cep_provider.set_unavailable()
+      cep_repo.items.push({
+        id: 'endereco-outro-hotel',
+        tabela: 'hospedes_enderecos',
+        hotel_id: 'hotel-outro-456',
+        hospede_id: 'hospede-outro',
+        nome_completo: 'Joana Outro Hotel',
+        numero_documento: '52998224725',
+        numero_endereco: '1578',
+        complemento: 'Apto 91',
+        estrangeiro: false,
+        updated_at: new Date('2026-11-01T00:00:00.000Z'),
+        ...PAULISTA,
+      })
+
+      const response = await app.inject({
+        method: 'GET',
+        url: `/reservas/publico/${TOKEN}/ceps/01310930`,
+      })
+
+      expect(response.statusCode).toBe(200)
+      expect(Object.keys(response.json()).sort()).toEqual(EXACT_KEYS)
+      expect(response.json().source).toBe('system')
+      for (const vazado of [
+        'hotel-outro-456',
+        'hospede-outro',
+        'Joana',
+        '52998224725',
+        '1578',
+        'Apto 91',
+      ]) {
+        expect(response.body).not.toContain(vazado)
+      }
+    })
+
+    it.each([
+      ['inexistente', null],
+      ['inativo', { token_fnrh_ativo: false }],
+      [
+        'expirado (após o check-out)',
+        { check_in: '2026-01-01', check_out: '2026-01-05' },
+      ],
+      ['de reserva cancelada', { status: 'cancelada' as const }],
+    ])('responde 404 para token %s e não consulta nada (CA10)', async (_caso, overrides) => {
+      if (overrides) await seed_reserva(overrides)
+      cep_repo.items.push({
+        id: 'e1',
+        hotel_id: HOTEL_ID,
+        estrangeiro: false,
+        updated_at: new Date('2026-11-01T00:00:00.000Z'),
+        ...PAULISTA,
+      })
+
+      const response = await app.inject({
+        method: 'GET',
+        url: `/reservas/publico/${TOKEN}/ceps/01310930`,
+      })
+
+      expect(response.statusCode).toBe(404)
+      expect(response.json()).toEqual({
+        message: 'Link de preenchimento da FNRH inválido ou expirado.',
+      })
+      expect(cep_provider.calls).toHaveLength(0)
+      expect(cep_repo.calls).toHaveLength(0)
+      expect(response.body).not.toContain('Avenida Paulista')
+    })
+
+    it('responde 400 para CEP inválido com token válido', async () => {
+      await seed_reserva()
+
+      const response = await app.inject({
+        method: 'GET',
+        url: `/reservas/publico/${TOKEN}/ceps/123`,
+      })
+
+      expect(response.statusCode).toBe(400)
+      expect(cep_provider.calls).toHaveLength(0)
+    })
+
+    it('responde 404 { message } quando o provedor não encontra o CEP, sem fallback (CA09)', async () => {
+      await seed_reserva()
+      cep_provider.set_result(null)
+
+      const response = await app.inject({
+        method: 'GET',
+        url: `/reservas/publico/${TOKEN}/ceps/99999999`,
+      })
+
+      expect(response.statusCode).toBe(404)
+      expect(response.json()).toEqual({ message: 'CEP não encontrado.' })
+    })
+
+    it('responde 503 { message } quando o serviço está indisponível e não há fallback (CA08)', async () => {
+      await seed_reserva()
+      cep_provider.set_unavailable()
+
+      const response = await app.inject({
+        method: 'GET',
+        url: `/reservas/publico/${TOKEN}/ceps/00000000`,
+      })
+
+      expect(response.statusCode).toBe(503)
+      expect(response.json()).toEqual({
+        message: 'Serviço de consulta de endereços indisponível no momento.',
+      })
+    })
+
+    it('limita a 20 requisições por minuto (RNF02)', async () => {
+      await seed_reserva()
+      cep_provider.set_result(PAULISTA)
+
+      for (let i = 0; i < 20; i++) {
+        const ok = await app.inject({
+          method: 'GET',
+          url: `/reservas/publico/${TOKEN}/ceps/01310930`,
+        })
+        expect(ok.statusCode).toBe(200)
+      }
+      const limitada = await app.inject({
+        method: 'GET',
+        url: `/reservas/publico/${TOKEN}/ceps/01310930`,
+      })
+
+      expect(limitada.statusCode).toBe(429)
     })
   })
 })

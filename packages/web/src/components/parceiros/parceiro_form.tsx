@@ -1,4 +1,5 @@
 import type {
+  CepLookupResult,
   CreateParceiroComercialPayload,
   ParceiroContatoItem,
   TipoParceiro,
@@ -17,7 +18,11 @@ import {
 } from '@hotelmind/ui'
 import { Building2, Globe, MapPin } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { lookup_cep } from '@/api/ceps.service'
+import { CepField } from '@/components/address/cep_field'
 import { CrudFormLayout } from '@/components/forms/crud_form_layout'
+import { mask_cep } from '@/hooks/use_cep_mask'
+import { format_cep, normalize_cep, validate_cep } from '@/lib/address_cep'
 import { ContatosFormSection } from './contatos_form_section'
 import {
   type RegrasComerciaisData,
@@ -75,7 +80,14 @@ export function ParceiroForm({
   )
 
   // Endereço
-  const [cep, setCep] = useState(initialData?.cep ?? '')
+  const [enderecoEstrangeiro, setEnderecoEstrangeiro] = useState(
+    initialData?.endereco_estrangeiro ?? false
+  )
+  const [cep, setCep] = useState(
+    format_cep(initialData?.cep, initialData?.endereco_estrangeiro ?? false)
+  )
+  const [cmun, setCmun] = useState<string | null>(initialData?.cmun ?? null)
+  const [cepError, setCepError] = useState<string | undefined>()
   const [logradouro, setLogradouro] = useState(initialData?.logradouro ?? '')
   const [numero, setNumero] = useState(initialData?.numero ?? '')
   const [complemento, setComplemento] = useState(initialData?.complemento ?? '')
@@ -136,7 +148,11 @@ export function ParceiroForm({
       if (initialData.registro_embratur !== undefined)
         setRegistroEmbratur(initialData.registro_embratur ?? '')
 
-      if (initialData.cep !== undefined) setCep(initialData.cep ?? '')
+      const endereco_estrangeiro = initialData.endereco_estrangeiro ?? false
+      setEnderecoEstrangeiro(endereco_estrangeiro)
+      if (initialData.cep !== undefined)
+        setCep(format_cep(initialData.cep, endereco_estrangeiro))
+      setCmun(initialData.cmun ?? null)
       if (initialData.logradouro !== undefined)
         setLogradouro(initialData.logradouro ?? '')
       if (initialData.numero !== undefined) setNumero(initialData.numero ?? '')
@@ -163,9 +179,40 @@ export function ParceiroForm({
     }
   }, [initialData])
 
+  /** RF14: the partner flag is copied to the address flag (still editable). */
+  function handleParceiroEstrangeiroChange(value: boolean) {
+    setEstrangeiro(value)
+    handleEnderecoEstrangeiroChange(value)
+    if (!value && cep) setCep(mask_cep(cep))
+  }
+
+  function handleEnderecoEstrangeiroChange(value: boolean) {
+    setEnderecoEstrangeiro(value)
+    if (value) setCmun(null)
+  }
+
+  function handleCepChange(value: string) {
+    setCep(value)
+    setCmun(null)
+    setCepError(undefined)
+  }
+
+  function handleAddressFound(result: CepLookupResult) {
+    setLogradouro(result.logradouro ?? '')
+    setBairro(result.bairro ?? '')
+    setCidade(result.cidade ?? '')
+    setEstado(result.estado ?? '')
+    setPais('Brasil')
+    setCmun(result.cmun)
+  }
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setErrorMsg(null)
+
+    const cep_message = validate_cep(cep, enderecoEstrangeiro)
+    setCepError(cep_message ?? undefined)
+    if (cep_message) return
 
     if (!razaoSocial.trim()) {
       setErrorMsg(
@@ -203,7 +250,9 @@ export function ParceiroForm({
       bairro: bairro.trim() || null,
       cidade: cidade.trim() || null,
       estado: estado.trim().toUpperCase() || null,
-      cep: cep.trim() || null,
+      cep: normalize_cep(cep, enderecoEstrangeiro),
+      endereco_estrangeiro: enderecoEstrangeiro,
+      cmun: enderecoEstrangeiro ? null : cmun,
       pais: pais.trim() || 'Brasil',
 
       ...regras,
@@ -285,7 +334,9 @@ export function ParceiroForm({
               <Checkbox
                 id="estrangeiro"
                 checked={estrangeiro}
-                onCheckedChange={v => setEstrangeiro(Boolean(v))}
+                onCheckedChange={v =>
+                  handleParceiroEstrangeiroChange(v === true)
+                }
               />
               <Label htmlFor="estrangeiro" className="cursor-pointer">
                 Parceiro Estrangeiro / Internacional (sem CPF/CNPJ)
@@ -410,15 +461,19 @@ export function ParceiroForm({
             Endereço Postal
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-5">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cep">CEP / Código Postal</Label>
-              <Input
-                id="cep"
-                value={cep}
-                onChange={e => setCep(e.target.value)}
-                placeholder="00000-000"
-              />
-            </div>
+            <CepField
+              id="cep"
+              className="md:col-span-3 lg:col-span-4 md:max-w-md"
+              label="CEP / Código Postal"
+              cep={cep}
+              estrangeiro={enderecoEstrangeiro}
+              onCepChange={handleCepChange}
+              onEstrangeiroChange={handleEnderecoEstrangeiroChange}
+              onAddressFound={handleAddressFound}
+              fetcher={lookup_cep}
+              disabled={isSubmitting}
+              error={cepError}
+            />
 
             <div className="flex flex-col gap-1.5 md:col-span-2">
               <Label htmlFor="logradouro">Logradouro / Rua</Label>
@@ -465,7 +520,10 @@ export function ParceiroForm({
               <Input
                 id="cidade"
                 value={cidade}
-                onChange={e => setCidade(e.target.value)}
+                onChange={e => {
+                  setCidade(e.target.value)
+                  setCmun(null)
+                }}
                 placeholder="Cidade"
               />
             </div>
@@ -476,7 +534,10 @@ export function ParceiroForm({
                 id="estado"
                 maxLength={2}
                 value={estado}
-                onChange={e => setEstado(e.target.value)}
+                onChange={e => {
+                  setEstado(e.target.value)
+                  setCmun(null)
+                }}
                 placeholder="SP"
               />
             </div>

@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import type { Guest, GuestInput } from '@hotelmind/contracts'
+import type { CepLookupResult, Guest, GuestInput } from '@hotelmind/contracts'
 import {
   Button,
   Input,
@@ -13,11 +13,10 @@ import {
 import type { ComponentProps, ReactNode } from 'react'
 import { Controller, type FieldError, useForm } from 'react-hook-form'
 import { Link } from 'react-router-dom'
+import { lookup_cep } from '@/api/ceps.service'
+import { CepField } from '@/components/address/cep_field'
 import { CrudFormLayout, SaveButton } from '@/components/forms/crud_form_layout'
-import {
-  format_guest_cep,
-  format_guest_phone,
-} from '@/lib/guest_contact_format'
+import { format_guest_phone } from '@/lib/guest_contact_format'
 import {
   DOCUMENT_TYPE_OPTIONS,
   type GuestFormData,
@@ -28,6 +27,8 @@ import {
 } from '@/schemas/guests/guest_schema'
 
 const LIST_PATH = '/recepcao/hospedes'
+
+type GuestTextField = Exclude<keyof GuestFormData, 'estrangeiro' | 'cmun'>
 const NONE = 'none'
 
 export interface GuestFormProps {
@@ -69,17 +70,33 @@ export function GuestForm({
     register,
     control,
     handleSubmit,
-    getValues,
     setValue,
+    watch,
     formState: { errors },
   } = useForm<GuestFormData>({
     resolver: zodResolver(guestFormSchema as never),
     defaultValues: to_guest_form_values(defaultValues),
   })
 
+  const cep = watch('cep')
+  const estrangeiro = watch('estrangeiro')
+  const set_options = { shouldDirty: true } as const
+  /** A city or UF edited after a lookup no longer matches the IBGE code. */
+  const clear_cmun = { onChange: () => setValue('cmun', null) }
+
+  function fill_address(result: CepLookupResult) {
+    setValue('logradouro', result.logradouro ?? '', set_options)
+    setValue('bairro', result.bairro ?? '', set_options)
+    setValue('cidade', result.cidade ?? '', set_options)
+    setValue('estado', result.estado ?? '', set_options)
+    setValue('pais_residencia', 'Brasil', set_options)
+    setValue('cmun', result.cmun, set_options)
+  }
+
   function text_input(
-    name: keyof GuestFormData,
-    props: ComponentProps<typeof Input> = {}
+    name: GuestTextField,
+    props: ComponentProps<typeof Input> = {},
+    options: { onChange?: () => void } = {}
   ) {
     return (
       <Input
@@ -87,7 +104,7 @@ export function GuestForm({
         aria-invalid={Boolean(errors[name])}
         disabled={isPending}
         {...props}
-        {...register(name)}
+        {...register(name, options)}
       />
     )
   }
@@ -237,6 +254,25 @@ export function GuestForm({
 
         <section className="grid gap-4 border-t pt-6 md:grid-cols-4">
           <h2 className="text-base font-semibold md:col-span-4">Endereço</h2>
+          <CepField
+            id="cep"
+            className="md:col-span-4 md:max-w-md"
+            cep={cep}
+            estrangeiro={estrangeiro}
+            onCepChange={value => {
+              setValue('cep', value, set_options)
+              setValue('cmun', null)
+            }}
+            onEstrangeiroChange={value => {
+              setValue('estrangeiro', value, set_options)
+              if (value) setValue('cmun', null)
+            }}
+            onAddressFound={fill_address}
+            fetcher={lookup_cep}
+            disabled={isPending}
+            error={errors.cep?.message}
+          />
+
           <Field
             id="logradouro"
             label="Logradouro"
@@ -278,38 +314,11 @@ export function GuestForm({
             error={errors.cidade}
             className="md:col-span-2"
           >
-            {text_input('cidade')}
+            {text_input('cidade', {}, clear_cmun)}
           </Field>
 
           <Field id="estado" label="UF" error={errors.estado}>
-            {text_input('estado', { maxLength: 2 })}
-          </Field>
-
-          <Field id="cep" label="CEP" error={errors.cep}>
-            <Controller
-              name="cep"
-              control={control}
-              render={({ field }) => (
-                <Input
-                  id="cep"
-                  inputMode="text"
-                  aria-invalid={Boolean(errors.cep)}
-                  disabled={isPending}
-                  name={field.name}
-                  ref={field.ref}
-                  value={field.value}
-                  onBlur={field.onBlur}
-                  onChange={e =>
-                    field.onChange(
-                      format_guest_cep(
-                        e.target.value,
-                        getValues('pais_residencia')
-                      )
-                    )
-                  }
-                />
-              )}
-            />
+            {text_input('estado', { maxLength: 2 }, clear_cmun)}
           </Field>
 
           <Field
@@ -318,19 +327,7 @@ export function GuestForm({
             error={errors.pais_residencia}
             className="md:col-span-2"
           >
-            <Input
-              id="pais_residencia"
-              aria-invalid={Boolean(errors.pais_residencia)}
-              disabled={isPending}
-              {...register('pais_residencia', {
-                // Re-masks the CEP on every keystroke of the country.
-                onChange: event =>
-                  setValue(
-                    'cep',
-                    format_guest_cep(getValues('cep'), event.target.value)
-                  ),
-              })}
-            />
+            {text_input('pais_residencia')}
           </Field>
         </section>
       </div>

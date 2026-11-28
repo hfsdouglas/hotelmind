@@ -61,6 +61,8 @@ export function reserva_to_response(r: Reserva) {
       cidade: h.cidade,
       estado: h.estado,
       cep: h.cep,
+      endereco_estrangeiro: h.endereco_estrangeiro,
+      cmun: h.cmun,
       pais_residencia: h.pais_residencia,
       telefone: h.telefone,
       email: h.email,

@@ -1,6 +1,7 @@
 import type {
   Guest,
   GuestAddress,
+  GuestAddressInput,
   GuestInput,
   TipoDocumento,
 } from '@hotelmind/contracts'
@@ -30,6 +31,8 @@ function map_address(row: HospedeEndereco | null): GuestAddress | null {
     estado: row.estado,
     cep: row.cep,
     pais_residencia: row.pais_residencia,
+    estrangeiro: row.estrangeiro,
+    cmun: row.cmun,
   }
 }
 
@@ -67,7 +70,7 @@ function to_scalar_data(data: GuestInput) {
   }
 }
 
-function to_address_data(address: GuestAddress) {
+function to_address_data(address: GuestAddressInput) {
   return {
     logradouro: address.logradouro ?? null,
     numero_endereco: address.numero_endereco ?? null,
@@ -77,6 +80,8 @@ function to_address_data(address: GuestAddress) {
     estado: address.estado ?? null,
     cep: address.cep ?? null,
     pais_residencia: address.pais_residencia ?? null,
+    estrangeiro: address.estrangeiro ?? false,
+    cmun: address.cmun ?? null,
   }
 }
 

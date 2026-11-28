@@ -45,6 +45,8 @@ function map_row(row: any): ParceiroComercial {
     cidade: row.endereco?.cidade ?? row.cidade ?? null,
     estado: row.endereco?.estado ?? row.estado ?? null,
     cep: row.endereco?.cep ?? row.cep ?? null,
+    endereco_estrangeiro: row.endereco?.estrangeiro ?? false,
+    cmun: row.endereco?.cmun ?? null,
     pais: row.endereco?.pais ?? row.pais ?? 'Brasil',
 
     modelo_tarifario: row.modelo_tarifario as ModeloTarifario,
@@ -121,6 +123,8 @@ export class PostgresParceiroComercialRepository
             cidade: data.cidade,
             estado: data.estado,
             cep: data.cep,
+            estrangeiro: data.endereco_estrangeiro ?? false,
+            cmun: data.cmun ?? null,
             pais: data.pais ?? 'Brasil',
           },
         },
@@ -152,6 +156,8 @@ export class PostgresParceiroComercialRepository
       data.cidade !== undefined ||
       data.estado !== undefined ||
       data.cep !== undefined ||
+      data.endereco_estrangeiro !== undefined ||
+      data.cmun !== undefined ||
       data.pais !== undefined
 
     const updateData: Prisma.ParceiroUncheckedUpdateInput = {
@@ -222,6 +228,8 @@ export class PostgresParceiroComercialRepository
           cidade: data.cidade,
           estado: data.estado,
           cep: data.cep,
+          estrangeiro: data.endereco_estrangeiro ?? false,
+          cmun: data.cmun ?? null,
           pais: data.pais ?? 'Brasil',
         },
         update: {
@@ -236,6 +244,10 @@ export class PostgresParceiroComercialRepository
           ...(data.cidade !== undefined ? { cidade: data.cidade } : {}),
           ...(data.estado !== undefined ? { estado: data.estado } : {}),
           ...(data.cep !== undefined ? { cep: data.cep } : {}),
+          ...(data.endereco_estrangeiro !== undefined
+            ? { estrangeiro: data.endereco_estrangeiro }
+            : {}),
+          ...(data.cmun !== undefined ? { cmun: data.cmun } : {}),
           ...(data.pais !== undefined ? { pais: data.pais } : {}),
         },
       })
