@@ -14,6 +14,7 @@ import { perfil_handlers } from './perfil/perfil_handlers'
 import { quartos_handlers } from './quartos/quartos_handlers'
 import { regimes_alimentacao_handlers } from './regimes_alimentacao/regimes_alimentacao_handlers'
 import { reservas_handlers } from './reservas/reservas_handlers'
+import { stations_handlers } from './stations/stations_handlers'
 import { tarifarios_handlers } from './tarifarios/tarifarios_handlers'
 import { usuarios_handlers } from './usuarios/usuarios_handlers'
 
@@ -36,4 +37,5 @@ export const handlers = [
   ...perfil_handlers,
   ...dashboard_handlers,
   ...holidays_handlers,
+  ...stations_handlers,
 ]

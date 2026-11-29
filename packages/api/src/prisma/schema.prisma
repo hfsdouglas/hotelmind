@@ -65,6 +65,8 @@ model Hotel {
   parceiros           Parceiro[]
   reservas            Reserva[]
   tema                HotelTema?
+  estacoes            Estacao[]
+  mesas               Mesa[]
 
   @@map("hoteis")
 }
@@ -651,4 +653,54 @@ model HotelTema {
 
   @@index([hotel_id])
   @@map("hoteis_temas")
+}
+
+// -------------------------------------------------------------
+// 5. PDV: ESTAÇÕES E MESAS
+// -------------------------------------------------------------
+enum FormatoMesa {
+  QUADRADA
+  REDONDA
+  RETANGULAR
+}
+
+model Estacao {
+  id           String   @id @default(uuid())
+  hotel_id     String
+  descricao    String   @db.VarChar(100)
+  mapa_colunas Int      @default(20)
+  mapa_linhas  Int      @default(12)
+  ativa        Boolean  @default(true)
+  created_at   DateTime @default(now())
+  updated_at   DateTime @updatedAt
+
+  hotel Hotel  @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
+  mesas Mesa[]
+
+  @@unique([hotel_id, descricao])
+  @@index([hotel_id])
+  @@index([hotel_id, ativa])
+  @@map("estacoes")
+}
+
+model Mesa {
+  id            String      @id @default(uuid())
+  hotel_id      String
+  estacao_id    String
+  identificacao String      @db.VarChar(20)
+  lugares       Int
+  formato       FormatoMesa
+  posicao_x     Int
+  posicao_y     Int
+  rotacao       Int         @default(0)
+  created_at    DateTime    @default(now())
+  updated_at    DateTime    @updatedAt
+
+  hotel   Hotel   @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
+  estacao Estacao @relation(fields: [estacao_id], references: [id], onDelete: Restrict)
+
+  @@unique([estacao_id, identificacao])
+  @@index([hotel_id])
+  @@index([estacao_id])
+  @@map("mesas")
 }

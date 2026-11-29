@@ -41,4 +41,12 @@ export const menu_rotas_fixture: RotaMenu[] = [
     icone: 'Settings',
     ordem: 5,
   },
+  {
+    id: 'rota-6',
+    modulo: 'Configurações',
+    recurso: 'Estações',
+    rota: '/configuracoes/estacoes',
+    icone: 'Store',
+    ordem: 44,
+  },
 ]

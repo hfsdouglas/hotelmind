@@ -21,6 +21,7 @@ import { reservas_publicas_routes } from '@/routes/reservas/reservas_publicas_ro
 import { reservas_routes } from '@/routes/reservas/reservas_routes'
 import { admin_routes_routes } from '@/routes/routes/admin/routes_routes'
 import { routes_routes } from '@/routes/routes/web/routes_routes'
+import { stations_routes } from '@/routes/stations/stations_routes'
 import { admin_suporte_routes } from '@/routes/suporte/admin/suporte_routes'
 import { tarifarios_routes } from '@/routes/tarifarios/tarifarios_routes'
 import { users_routes } from '@/routes/users/users_routes'
@@ -53,4 +54,5 @@ export function setRoutes(app: FastifyTypedInstance) {
   app.register(admin_cnpjs_routes)
   app.register(dashboard_routes)
   app.register(holidays_routes)
+  app.register(stations_routes)
 }
