@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react'
 import { useState } from 'react'
+import { useHolidays } from '@/hooks/use_holidays'
 import {
   type CalendarBulkSelectMode,
   type CalendarMonthsViewCount,
@@ -137,6 +138,12 @@ export function TarifarioCalendar({
     months_count
   )
   const selected_set = new Set(selectedDates)
+  // Every year with a rendered cell, including the adjacent-month padding days.
+  const holidays_by_date = useHolidays(
+    visible_months.flatMap(month_block =>
+      month_block.cells.map(cell => Number(cell.iso_date.slice(0, 4)))
+    )
+  )
 
   const visible_occupied_periods = occupiedPeriods.filter(
     p => !excludeTarifarioId || p.id !== excludeTarifarioId
@@ -504,6 +511,7 @@ export function TarifarioCalendar({
                       occupiedPeriods={day_occupied}
                       onToggleDay={onToggleDate}
                       onInspectPeriod={period => setInspectedPeriod(period)}
+                      holidayName={holidays_by_date.get(cell.iso_date)?.name}
                     />
                   )
                 })}
@@ -535,6 +543,10 @@ export function TarifarioCalendar({
             <AlertTriangle className="h-2.5 w-2.5 text-destructive" />
           </span>
           <span>Conflito de data</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="inline-block h-3 w-3 rounded border border-rose-500/50 bg-rose-500/10" />
+          <span>Feriado nacional</span>
         </div>
       </div>
 

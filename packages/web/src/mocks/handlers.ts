@@ -7,6 +7,7 @@ import { dashboard_handlers } from './dashboard/dashboard_handlers'
 import { fnrh_handlers } from './fnrh/fnrh_handlers'
 import { grupos_handlers } from './grupos/grupos_handlers'
 import { guests_handlers } from './guests/guests_handlers'
+import { holidays_handlers } from './holidays/holidays_handlers'
 import { hotel_configuracao_handlers } from './hotel_configuracao/hotel_configuracao_handlers'
 import { orcamentos_handlers } from './orcamentos/orcamentos_handlers'
 import { perfil_handlers } from './perfil/perfil_handlers'
@@ -34,4 +35,5 @@ export const handlers = [
   ...hotel_configuracao_handlers,
   ...perfil_handlers,
   ...dashboard_handlers,
+  ...holidays_handlers,
 ]
