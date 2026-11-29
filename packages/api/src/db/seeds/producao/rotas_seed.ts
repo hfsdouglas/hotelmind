@@ -102,6 +102,13 @@ export const BASE_ROUTES: RouteSeedItem[] = [
     icone: 'BedDouble',
     ordem: 43,
   },
+  {
+    modulo: 'Configurações',
+    recurso: 'Estações',
+    rota: '/configuracoes/estacoes',
+    icone: 'Store',
+    ordem: 44,
+  },
 ]
 
 export async function seedRoutes(client: DB = db) {

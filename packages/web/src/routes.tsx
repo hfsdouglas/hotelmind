@@ -8,6 +8,9 @@ import { NovaCategoriaQuartoPage } from '@/pages/app/categorias_quartos/novo'
 import { ParceirosComerciaisPage } from '@/pages/app/comercial/parceiros'
 import { EditarParceiroPage } from '@/pages/app/comercial/parceiros/[id]/editar'
 import { NovoParceiroPage } from '@/pages/app/comercial/parceiros/novo'
+import { EditStationPage } from '@/pages/app/configuracoes/estacoes/[id]/editar'
+import { StationsPage } from '@/pages/app/configuracoes/estacoes/index'
+import { NewStationPage } from '@/pages/app/configuracoes/estacoes/novo'
 import { HotelConfiguracoesPage } from '@/pages/app/configuracoes/hotel'
 import { DashboardPage } from '@/pages/app/dashboard'
 import { EditarGrupoPage } from '@/pages/app/grupos/[id]/editar'
@@ -145,6 +148,12 @@ export const router = createBrowserRouter([
       {
         path: '/configuracoes/hotel',
         element: <HotelConfiguracoesPage />,
+      },
+      { path: '/configuracoes/estacoes', element: <StationsPage /> },
+      { path: '/configuracoes/estacoes/novo', element: <NewStationPage /> },
+      {
+        path: '/configuracoes/estacoes/:id/editar',
+        element: <EditStationPage />,
       },
     ],
   },

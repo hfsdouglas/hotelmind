@@ -44,6 +44,7 @@ describe('routes_seed', () => {
         42
       ),
       item('Configurações', 'Quartos', '/quartos', 'BedDouble', 43),
+      item('Configurações', 'Estações', '/configuracoes/estacoes', 'Store', 44),
     ])
   })
 
