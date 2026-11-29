@@ -134,6 +134,7 @@ export {
   TooltipTrigger,
 } from './components/tooltip/tooltip'
 export { cn } from './lib/cn'
+export { format_cnpj, strip_cnpj } from './lib/cnpj_mask'
 export {
   date_display_to_iso,
   iso_to_date_display,
@@ -161,6 +162,10 @@ export {
   type CheckboxGroup,
   CheckboxGroupList,
 } from './patterns/checkbox_group_list/checkbox_group_list'
+export {
+  CnpjInput,
+  type CnpjInputProps,
+} from './patterns/cnpj_input/cnpj_input'
 export {
   CrudFormLayout,
   type CrudFormLayoutProps,

@@ -19,7 +19,8 @@
     "noUncheckedSideEffectImports": true,
     "types": ["vite/client", "vitest/globals"],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@hotelmind/contracts": ["../.contracts/src/index.ts"]
     }
   },
   "include": ["src"]

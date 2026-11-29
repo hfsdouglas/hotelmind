@@ -2,6 +2,7 @@ import { auth_handlers } from './auth/auth_handlers'
 import { discount_authorization_handlers } from './auth/discount_authorization_handlers'
 import { categorias_quartos_handlers } from './categorias_quartos/categorias_quartos_handlers'
 import { ceps_handlers } from './ceps/ceps_handlers'
+import { cnpjs_handlers } from './cnpjs/cnpjs_handlers'
 import { dashboard_handlers } from './dashboard/dashboard_handlers'
 import { fnrh_handlers } from './fnrh/fnrh_handlers'
 import { grupos_handlers } from './grupos/grupos_handlers'
@@ -22,6 +23,7 @@ export const handlers = [
   ...grupos_handlers,
   ...guests_handlers,
   ...ceps_handlers,
+  ...cnpjs_handlers,
   ...categorias_quartos_handlers,
   ...quartos_handlers,
   ...regimes_alimentacao_handlers,

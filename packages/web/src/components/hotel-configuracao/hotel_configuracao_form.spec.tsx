@@ -1,9 +1,31 @@
 import type { HotelConfiguracaoDTO } from '@hotelmind/contracts'
-import { render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render as rtl_render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  CNPJ_FOUND,
+  CNPJ_UNAVAILABLE,
+  cnpj_found_fixture,
+  reset_cnpj_lookup_requests,
+} from '@/mocks/cnpjs/cnpjs_handlers'
 import { HotelConfiguracaoForm } from './hotel_configuracao_form'
+
+const toast = vi.hoisted(() => ({
+  success: vi.fn(),
+  error: vi.fn(),
+  warning: vi.fn(),
+}))
+vi.mock('sonner', () => ({ toast }))
+
+/** The form hosts CnpjField, which needs a QueryClient. */
+function render(ui: ReactElement) {
+  return rtl_render(
+    <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>
+  )
+}
 
 const MOCK_INITIAL_DATA: HotelConfiguracaoDTO = {
   id: 'hotel-1',
@@ -129,7 +151,7 @@ describe('HotelConfiguracaoForm', { timeout: 15000 }, () => {
     expect(screen.getByLabelText(/razão social/i)).toHaveValue(
       'Hotel Central LTDA'
     )
-    expect(screen.getByLabelText(/cnpj/i)).toHaveValue('12345678000190')
+    expect(screen.getByLabelText(/cnpj/i)).toHaveValue('12.345.678/0001-90')
   })
 
   it('opens theme preview modal when clicking "Visualizar Prévia do Tema"', async () => {
@@ -151,5 +173,82 @@ describe('HotelConfiguracaoForm', { timeout: 15000 }, () => {
 
     expect(screen.getByText('Prévia da Identidade Visual')).toBeInTheDocument()
     expect(screen.getByText('Hotel Central')).toBeInTheDocument()
+  })
+
+  describe('CNPJ', () => {
+    beforeEach(() => {
+      vi.clearAllMocks()
+      reset_cnpj_lookup_requests()
+    })
+
+    function setup() {
+      const onSubmit = vi.fn().mockResolvedValue(undefined)
+      render(
+        <MemoryRouter>
+          <HotelConfiguracaoForm
+            initialData={MOCK_INITIAL_DATA}
+            onSubmit={onSubmit}
+            isSubmitting={false}
+          />
+        </MemoryRouter>
+      )
+      return { user: userEvent.setup(), onSubmit }
+    }
+
+    const cnpj_input = () => screen.getByLabelText(/cnpj/i)
+    const salvar = () => screen.getByRole('button', { name: /^salvar$/i })
+
+    it('preenche pelo CNPJ e envia o CNPJ em dígitos (CA09)', async () => {
+      const { user, onSubmit } = setup()
+
+      await user.clear(cnpj_input())
+      await user.type(cnpj_input(), CNPJ_FOUND)
+      await waitFor(() =>
+        expect(screen.getByLabelText(/razão social/i)).toHaveValue(
+          cnpj_found_fixture.razao_social
+        )
+      )
+      expect(cnpj_input()).toHaveValue('19.131.243/0001-97')
+      await user.click(salvar())
+
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+      expect(onSubmit.mock.calls[0][0]).toMatchObject({
+        cnpj: CNPJ_FOUND,
+        razao_social: cnpj_found_fixture.razao_social,
+        nome_fantasia: cnpj_found_fixture.nome_fantasia,
+        email_comercial: cnpj_found_fixture.email,
+        telefone_comercial: cnpj_found_fixture.telefone,
+      })
+    })
+
+    it('continua salvável quando a consulta falha (CA12)', async () => {
+      const { user, onSubmit } = setup()
+
+      await user.clear(cnpj_input())
+      await user.type(cnpj_input(), CNPJ_UNAVAILABLE)
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(
+          'Serviço de consulta de CNPJ indisponível no momento'
+        )
+      )
+      await user.click(salvar())
+
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+      expect(onSubmit.mock.calls[0][0]).toMatchObject({
+        cnpj: CNPJ_UNAVAILABLE,
+        razao_social: 'Hotel Central LTDA',
+      })
+    })
+
+    it('reprova CNPJ com 13 dígitos (CA14)', async () => {
+      const { user, onSubmit } = setup()
+
+      await user.clear(cnpj_input())
+      await user.type(cnpj_input(), '1913124300019')
+      await user.click(salvar())
+
+      expect(await screen.findByText('CNPJ é obrigatório')).toBeInTheDocument()
+      expect(onSubmit).not.toHaveBeenCalled()
+    })
   })
 })

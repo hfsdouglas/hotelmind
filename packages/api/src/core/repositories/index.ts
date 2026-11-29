@@ -1,5 +1,6 @@
 export { PostgresAdministratorRepository as AdministratorRepository } from './administrators/implementation/postgres_administrator_repository'
 export { PostgresCategoriaQuartoRepository as CategoriaQuartoRepository } from './categorias_quartos/implementation/postgres_categoria_quarto_repository'
+export { BrasilApiCnpjLookupRepository as CnpjLookupRepository } from './companies/implementation/brasil_api_cnpj_lookup_repository'
 export { PostgresDashboardRepository as DashboardRepository } from './dashboard/implementation/postgres_dashboard_repository'
 export { PostgresGroupRepository as GroupRepository } from './groups/implementation/postgres_group_repository'
 export { BrasilApiCepLookupRepository as CepLookupRepository } from './guest_addresses/implementation/brasil_api_cep_lookup_repository'

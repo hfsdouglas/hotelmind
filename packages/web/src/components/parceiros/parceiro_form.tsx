@@ -1,5 +1,6 @@
 import type {
   CepLookupResult,
+  CnpjLookupResult,
   CreateParceiroComercialPayload,
   ParceiroContatoItem,
   TipoParceiro,
@@ -14,12 +15,14 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  strip_cnpj,
   Textarea,
 } from '@hotelmind/ui'
 import { Building2, Globe, MapPin } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { lookup_cep } from '@/api/ceps.service'
 import { CepField } from '@/components/address/cep_field'
+import { CnpjField } from '@/components/company/cnpj_field'
 import { CrudFormLayout } from '@/components/forms/crud_form_layout'
 import { mask_cep } from '@/hooks/use_cep_mask'
 import { format_cep, normalize_cep, validate_cep } from '@/lib/address_cep'
@@ -206,6 +209,42 @@ export function ParceiroForm({
     setCmun(result.cmun)
   }
 
+  /**
+   * RF07: every non-null value returned overwrites its field; null keeps the
+   * current value. The CEP is set directly, so it never triggers a CEP lookup.
+   */
+  function handleCompanyFound(company: CnpjLookupResult) {
+    setRazaoSocial(company.razao_social)
+    if (company.nome_fantasia !== null) setNomeFantasia(company.nome_fantasia)
+
+    const has_address = [
+      company.cep,
+      company.logradouro,
+      company.bairro,
+      company.cidade,
+      company.estado,
+    ].some(value => value !== null)
+    if (!has_address) return
+
+    setEnderecoEstrangeiro(false)
+    if (company.cep !== null) {
+      setCep(mask_cep(company.cep))
+      setCepError(undefined)
+    }
+    if (company.logradouro !== null) setLogradouro(company.logradouro)
+    if (company.numero !== null) setNumero(company.numero)
+    if (company.complemento !== null) setComplemento(company.complemento)
+    if (company.bairro !== null) setBairro(company.bairro)
+    if (company.cidade !== null) setCidade(company.cidade)
+    if (company.estado !== null) setEstado(company.estado)
+    if (company.cmun !== null) {
+      setCmun(company.cmun)
+    } else if (company.cidade !== null || company.estado !== null) {
+      setCmun(null)
+    }
+    setPais('Brasil')
+  }
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setErrorMsg(null)
@@ -379,18 +418,24 @@ export function ParceiroForm({
                     ? 'CPF *'
                     : 'CNPJ *'}
               </Label>
-              <Input
-                id="documento"
-                value={documento}
-                onChange={e => setDocumento(e.target.value)}
-                placeholder={
-                  estrangeiro
-                    ? 'Ex: US-TAX-98765'
-                    : tipoPessoa === 'PF'
-                      ? '000.000.000-00'
-                      : '00.000.000/0000-00'
-                }
-              />
+              {tipoPessoa === 'PJ' && !estrangeiro ? (
+                <CnpjField
+                  id="documento"
+                  value={strip_cnpj(documento)}
+                  onChange={setDocumento}
+                  onCompanyFound={handleCompanyFound}
+                  disabled={isSubmitting}
+                />
+              ) : (
+                <Input
+                  id="documento"
+                  value={documento}
+                  onChange={e => setDocumento(e.target.value)}
+                  placeholder={
+                    estrangeiro ? 'Ex: US-TAX-98765' : '000.000.000-00'
+                  }
+                />
+              )}
             </div>
 
             {tipoPessoa === 'PJ' && !estrangeiro && (
