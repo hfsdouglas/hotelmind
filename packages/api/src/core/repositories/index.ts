@@ -6,6 +6,7 @@ export { PostgresGroupRepository as GroupRepository } from './groups/implementat
 export { BrasilApiCepLookupRepository as CepLookupRepository } from './guest_addresses/implementation/brasil_api_cep_lookup_repository'
 export { PostgresGuestAddressRepository as GuestAddressRepository } from './guest_addresses/implementation/postgres_guest_address_repository'
 export { PostgresGuestRepository as GuestRepository } from './guests/implementation/postgres_guest_repository'
+export { BrasilApiHolidayLookupRepository as HolidayLookupRepository } from './holidays/implementation/brasil_api_holiday_lookup_repository'
 export { PostgresHotelAddressRepository as HotelAddressRepository } from './hotel_addresses/implementation/postgres_hotel_address_repository'
 export { PostgresHotelRepository as HotelRepository } from './hotels/implementation/postgres_hotel_repository'
 export { PostgresHotelTemaRepository as HotelTemaRepository } from './hotels/implementation/postgres_hotel_tema_repository'
