@@ -91,7 +91,7 @@ describe('Orcamentos: busca, listagem, edição, exclusão e visão pública', (
     )
     await tarifarios_repo.create({
       hotel_id,
-      categoria_quarto_id: categoria.id,
+      categoria_quarto_ids: [categoria.id],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifa Base',
       datas: [
@@ -891,7 +891,7 @@ describe('EditarOrcamentoUseCase - descontos e limite (spec 042)', () => {
     )
     await tarifarios_repo.create({
       hotel_id: HOTEL_A,
-      categoria_quarto_id: categoria.id,
+      categoria_quarto_ids: [categoria.id],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifa Base',
       datas: ['2026-12-01', '2026-12-02', '2026-12-03'],

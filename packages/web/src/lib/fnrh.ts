@@ -3,7 +3,6 @@ import type { CalendarioHospede } from '@/types/calendario_reserva'
 
 const FICHA_STATUS_LABEL: Record<FichaStatus, string> = {
   pendente: 'Pendente',
-  rascunho: 'Rascunho',
   preenchida: 'Preenchida',
 }
 
@@ -27,6 +26,7 @@ export function rotulo_hospede(
   return hospede.nome || `Hóspede ${hospede.posicao}`
 }
 
+/** Any status other than `preenchida` (incl. legacy values) reads "Pendente". */
 export function rotulo_ficha_status(status: FichaStatus): string {
-  return FICHA_STATUS_LABEL[status]
+  return FICHA_STATUS_LABEL[status] ?? FICHA_STATUS_LABEL.pendente
 }

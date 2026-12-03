@@ -30,6 +30,8 @@ export interface CreateParceiroComercialData {
   cidade?: string | null
   estado?: string | null
   cep?: string | null
+  endereco_estrangeiro?: boolean
+  cmun?: string | null
   pais?: string
 
   // Regras Comerciais
@@ -70,6 +72,8 @@ export interface UpdateParceiroComercialData {
   cidade?: string | null
   estado?: string | null
   cep?: string | null
+  endereco_estrangeiro?: boolean
+  cmun?: string | null
   pais?: string
 
   // Regras Comerciais

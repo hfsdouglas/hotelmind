@@ -36,6 +36,8 @@ export class InMemoryParceiroComercialRepository
       cidade: data.cidade ?? null,
       estado: data.estado ?? null,
       cep: data.cep ?? null,
+      endereco_estrangeiro: data.endereco_estrangeiro ?? false,
+      cmun: data.cmun ?? null,
       pais: data.pais ?? 'Brasil',
 
       modelo_tarifario: data.modelo_tarifario,
@@ -110,6 +112,11 @@ export class InMemoryParceiroComercialRepository
       cidade: data.cidade !== undefined ? data.cidade : current.cidade,
       estado: data.estado !== undefined ? data.estado : current.estado,
       cep: data.cep !== undefined ? data.cep : current.cep,
+      endereco_estrangeiro:
+        data.endereco_estrangeiro !== undefined
+          ? data.endereco_estrangeiro
+          : current.endereco_estrangeiro,
+      cmun: data.cmun !== undefined ? data.cmun : current.cmun,
       pais: data.pais !== undefined ? data.pais : current.pais,
 
       modelo_tarifario: data.modelo_tarifario ?? current.modelo_tarifario,

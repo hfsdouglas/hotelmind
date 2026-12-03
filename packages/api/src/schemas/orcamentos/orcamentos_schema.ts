@@ -72,6 +72,7 @@ export const create_orcamento_body_schema = z.object({
   ...discount_body_fields,
   lead_id: z.string().uuid().optional(),
   lead: create_lead_body_schema.optional(),
+  hospede_id: z.string().uuid().nullable().optional(),
 })
 
 export const update_orcamento_body_schema = z.object({
@@ -94,6 +95,8 @@ export const update_orcamento_body_schema = z.object({
   ...discount_body_fields,
   // 'aprovado' só é alcançado pela conversão em reserva.
   status: z.enum(['pendente', 'cancelado', 'expirado']).optional(),
+  // Ausente mantém o vínculo, null desvincula, uuid vincula.
+  hospede_id: z.string().uuid().nullable().optional(),
   lead: z
     .object({
       nome: z.string().trim().min(1).optional(),
@@ -114,6 +117,11 @@ export const orcamento_response_schema = z.object({
   id: z.string(),
   hotel_id: z.string(),
   lead_id: z.string(),
+  hospede_id: z.string().nullable(),
+  hospede: z
+    .object({ id: z.string(), nome_completo: z.string() })
+    .nullable()
+    .optional(),
   parceiro_id: z.string().nullable().optional(),
   regime_alimentacao_id: z.string(),
   categoria_quarto_id: z.string(),

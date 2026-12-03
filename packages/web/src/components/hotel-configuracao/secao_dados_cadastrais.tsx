@@ -1,3 +1,4 @@
+import type { CnpjLookupResult } from '@hotelmind/contracts'
 import {
   FormControl,
   FormField,
@@ -13,13 +14,30 @@ import {
 } from '@hotelmind/ui'
 import { Building2 } from 'lucide-react'
 import type { UseFormReturn } from 'react-hook-form'
+import { CnpjField } from '@/components/company/cnpj_field'
 import type { HotelConfiguracaoFormData } from '@/schemas/hotel_configuracao'
 
 interface SecaoDadosCadastraisProps {
   form: UseFormReturn<HotelConfiguracaoFormData>
 }
 
+const FILL_OPTIONS = { shouldDirty: true, shouldValidate: true } as const
+
 export function SecaoDadosCadastrais({ form }: SecaoDadosCadastraisProps) {
+  /** Overwrites the mapped fields with every non-null value returned (RF07). */
+  function handle_company_found(company: CnpjLookupResult) {
+    form.setValue('razao_social', company.razao_social, FILL_OPTIONS)
+    if (company.nome_fantasia !== null) {
+      form.setValue('nome_fantasia', company.nome_fantasia, FILL_OPTIONS)
+    }
+    if (company.email !== null) {
+      form.setValue('email_comercial', company.email, FILL_OPTIONS)
+    }
+    if (company.telefone !== null) {
+      form.setValue('telefone_comercial', company.telefone, FILL_OPTIONS)
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2 text-primary font-semibold text-base border-b pb-2">
@@ -80,7 +98,14 @@ export function SecaoDadosCadastrais({ form }: SecaoDadosCadastraisProps) {
             <FormItem>
               <FormLabel>CNPJ *</FormLabel>
               <FormControl>
-                <Input placeholder="00.000.000/0000-00" {...field} />
+                <CnpjField
+                  ref={field.ref}
+                  name={field.name}
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  onCompanyFound={handle_company_found}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>

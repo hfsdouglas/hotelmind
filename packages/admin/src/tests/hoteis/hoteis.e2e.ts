@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 import { loginAsAdmin } from '../utils/login_as_admin'
 
 test.describe('Hotéis (admin)', () => {
@@ -58,5 +58,84 @@ test.describe('Hotéis (admin)', () => {
 
     await expect(page.getByText('Hotel atualizado.')).toBeVisible()
     await expect(page).toHaveURL(/\/hoteis$/)
+  })
+
+  test.describe('US3 - operador informa o CNPJ e os dados cadastrais são preenchidos', () => {
+    // /admin/cnpjs/:cnpj is an MSW mock: 19131243000197 found, 11444777000161 503.
+    const CNPJ_FOUND = '19131243000197'
+
+    function track_cnpj_lookups(page: Page) {
+      const paths: string[] = []
+      page.on('request', request => {
+        const { pathname } = new URL(request.url())
+        if (/^\/admin\/cnpjs\//.test(pathname)) paths.push(pathname)
+      })
+      return paths
+    }
+
+    test('novo hotel: preenche pelo CNPJ e cria o hotel (CA11)', async ({
+      page,
+    }) => {
+      const lookups = track_cnpj_lookups(page)
+      await page.goto('/hoteis/novo')
+
+      await page.getByLabel('Nome do Hotel').fill('Hotel Exemplo')
+      await page.getByLabel('CNPJ').pressSequentially(CNPJ_FOUND)
+
+      await expect(page.getByLabel('Razão Social')).toHaveValue(
+        'HOTEL EXEMPLO PARTICIPACOES LTDA'
+      )
+      await expect(page.getByLabel('Nome Fantasia')).toHaveValue(
+        'Hotel Exemplo'
+      )
+      await expect(page.getByLabel('E-mail Comercial')).toHaveValue(
+        'contato@hotelexemplo.com.br'
+      )
+      await expect(page.getByLabel('Telefone Comercial')).toHaveValue(
+        '1133334444'
+      )
+      await expect(page.getByLabel('CNPJ')).toHaveValue('19.131.243/0001-97')
+      expect(lookups).toEqual([`/admin/cnpjs/${CNPJ_FOUND}`])
+
+      const create_request = page.waitForRequest(
+        request =>
+          request.method() === 'POST' &&
+          new URL(request.url()).pathname === '/admin/hoteis'
+      )
+      await page.getByRole('button', { name: 'Salvar' }).click()
+
+      expect((await create_request).postDataJSON()).toMatchObject({
+        cnpj: CNPJ_FOUND,
+      })
+      await expect(page.getByText('Hotel criado com sucesso.')).toBeVisible()
+    })
+
+    test('novo hotel: mostra o erro quando o serviço está indisponível (CA12)', async ({
+      page,
+    }) => {
+      await page.goto('/hoteis/novo')
+
+      await page.getByLabel('CNPJ').pressSequentially('11444777000161')
+
+      await expect(
+        page.getByText('Serviço de consulta de CNPJ indisponível no momento')
+      ).toBeVisible()
+      await expect(page.getByLabel('Razão Social')).toHaveValue('')
+    })
+
+    test('editar hotel: abre com o CNPJ salvo sem consultar (CA11)', async ({
+      page,
+    }) => {
+      const lookups = track_cnpj_lookups(page)
+      await page.goto('/hoteis')
+      const linha = page.getByRole('row', { name: /Grand Palace Hotel/ })
+      await linha.getByTitle('Editar').click()
+
+      await expect(page.getByLabel('Nome Fantasia')).toHaveValue(
+        'Grand Palace Hotel'
+      )
+      await expect(page.getByLabel('CNPJ')).toHaveValue('12.345.678/0001-00')
+      expect(lookups).toHaveLength(0)
+    })
   })
 })

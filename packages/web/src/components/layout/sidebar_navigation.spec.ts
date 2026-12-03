@@ -1,9 +1,10 @@
-import { LayoutDashboard } from 'lucide-react'
+import { LayoutDashboard, Store } from 'lucide-react'
 import { describe, expect, it } from 'vitest'
 import type { RotaMenu } from '@/types/auth'
 import {
   buildNavigation,
   filterNavigation,
+  ICON_MAP,
   type NavEntry,
   normalizeSearchTerm,
 } from './sidebar_navigation'
@@ -64,6 +65,24 @@ describe('buildNavigation', () => {
 
     expect(nav[0].icon).toBe(LayoutDashboard)
     expect(nav[1].icon).toBe(LayoutDashboard)
+  })
+
+  it('resolves the Store icon of the Estações menu item (CA11)', () => {
+    const nav = buildNavigation([
+      rota({
+        modulo: 'Configurações',
+        recurso: 'Estações',
+        rota: '/configuracoes/estacoes',
+        icone: 'Store',
+        ordem: 44,
+      }),
+    ])
+
+    expect(ICON_MAP.Store).toBe(Store)
+    expect(nav[0].icon).toBe(Store)
+    expect(nav[0].resources).toEqual([
+      { label: 'Estações', href: '/configuracoes/estacoes' },
+    ])
   })
 
   it('turns a module with a single "/" resource into a direct link with matchLabels', () => {

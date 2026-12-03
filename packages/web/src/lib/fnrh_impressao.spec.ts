@@ -21,6 +21,7 @@ function make_hospede(
 ): Hospede {
   return {
     id: `hospede-${posicao}`,
+    hospede_id: null,
     posicao,
     ficha_status: 'pendente',
     preenchido_por: null,
@@ -40,6 +41,8 @@ function make_hospede(
     estado: null,
     cep: null,
     pais_residencia: null,
+    endereco_estrangeiro: false,
+    cmun: null,
     telefone: null,
     email: null,
     motivo_viagem: null,

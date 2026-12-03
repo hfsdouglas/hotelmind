@@ -94,6 +94,8 @@ describe('EdicaoHospedes & Transição de Status', () => {
           estado: null,
           cep: null,
           pais_residencia: null,
+          endereco_estrangeiro: false,
+          cmun: null,
           telefone: null,
           email: null,
           motivo_viagem: null,

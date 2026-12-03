@@ -8,6 +8,9 @@ import { NovaCategoriaQuartoPage } from '@/pages/app/categorias_quartos/novo'
 import { ParceirosComerciaisPage } from '@/pages/app/comercial/parceiros'
 import { EditarParceiroPage } from '@/pages/app/comercial/parceiros/[id]/editar'
 import { NovoParceiroPage } from '@/pages/app/comercial/parceiros/novo'
+import { EditStationPage } from '@/pages/app/configuracoes/estacoes/[id]/editar'
+import { StationsPage } from '@/pages/app/configuracoes/estacoes/index'
+import { NewStationPage } from '@/pages/app/configuracoes/estacoes/novo'
 import { HotelConfiguracoesPage } from '@/pages/app/configuracoes/hotel'
 import { DashboardPage } from '@/pages/app/dashboard'
 import { EditarGrupoPage } from '@/pages/app/grupos/[id]/editar'
@@ -17,6 +20,9 @@ import { PerfilPage } from '@/pages/app/perfil'
 import { QuartosPage } from '@/pages/app/quartos'
 import { EditarQuartoPage } from '@/pages/app/quartos/[id]/editar'
 import { NovoQuartoPage } from '@/pages/app/quartos/novo'
+import { EditGuestPage } from '@/pages/app/recepcao/hospedes/[id]/editar'
+import { GuestsPage } from '@/pages/app/recepcao/hospedes/index'
+import { NewGuestPage } from '@/pages/app/recepcao/hospedes/novo'
 import { RegimesAlimentacaoPage } from '@/pages/app/regimes_alimentacao'
 import { EditarRegimeAlimentacaoPage } from '@/pages/app/regimes_alimentacao/[id]/editar'
 import { NovoRegimeAlimentacaoPage } from '@/pages/app/regimes_alimentacao/novo'
@@ -70,6 +76,12 @@ export const router = createBrowserRouter([
       { path: '/grupos', element: <GruposPage /> },
       { path: '/grupos/novo', element: <NovoGrupoPage /> },
       { path: '/grupos/:id/editar', element: <EditarGrupoPage /> },
+      { path: '/recepcao/hospedes', element: <GuestsPage /> },
+      { path: '/recepcao/hospedes/novo', element: <NewGuestPage /> },
+      {
+        path: '/recepcao/hospedes/:id/editar',
+        element: <EditGuestPage />,
+      },
       { path: '/usuarios', element: <UsuariosPage /> },
       { path: '/usuarios/novo', element: <NovoUsuarioPage /> },
       { path: '/usuarios/:id/editar', element: <EditarUsuarioPage /> },
@@ -136,6 +148,12 @@ export const router = createBrowserRouter([
       {
         path: '/configuracoes/hotel',
         element: <HotelConfiguracoesPage />,
+      },
+      { path: '/configuracoes/estacoes', element: <StationsPage /> },
+      { path: '/configuracoes/estacoes/novo', element: <NewStationPage /> },
+      {
+        path: '/configuracoes/estacoes/:id/editar',
+        element: <EditStationPage />,
       },
     ],
   },

@@ -12,8 +12,9 @@ export type ReservaStatus =
   | 'no_show'
   | 'cancelada'
 
-export type FichaStatus = 'pendente' | 'rascunho' | 'preenchida'
-export type FichaPreenchidaPor = 'cliente' | 'hotel'
+export type FichaStatus = 'pendente' | 'preenchida'
+/** `sistema`: holder linked to an existing guest record at creation. */
+export type FichaPreenchidaPor = 'cliente' | 'hotel' | 'sistema'
 
 export interface FichaFnrh {
   nome_completo: string | null
@@ -30,6 +31,8 @@ export interface FichaFnrh {
   cidade: string | null
   estado: string | null
   cep: string | null
+  endereco_estrangeiro: boolean
+  cmun: string | null
   pais_residencia: string | null
   telefone: string | null
   email: string | null
@@ -38,8 +41,14 @@ export interface FichaFnrh {
   responsavel_posicao: number | null
 }
 
+/**
+ * A guest position of a reservation: pivot row (`reservas_hospedes`) composed
+ * with the guest record and address. Empty positions are virtual
+ * (`id` and `hospede_id` null, `pendente`).
+ */
 export interface Hospede extends FichaFnrh {
-  id: string
+  id: string | null
+  hospede_id: string | null
   posicao: number
   ficha_status: FichaStatus
   preenchido_por: FichaPreenchidaPor | null
@@ -94,6 +103,10 @@ export interface Reserva {
   token_fnrh: string
   token_fnrh_ativo: boolean
   fnrh_enviada_em: string | null
+  /** Instant the check-in was performed (ISO), set on the transition to `check_in`. */
+  check_in_realizado_em: string | null
+  /** Instant the check-out was performed (ISO), set on the transition to `check_out`. */
+  check_out_realizado_em: string | null
   fichas_preenchidas: number
   total_hospedes: number
   quantidade_pets?: number
@@ -128,9 +141,13 @@ export interface CreateReservaPayload {
   daily_discounts?: DailyDiscountInput[]
   discount_authorization_token?: string | null
   observacoes?: string | null
+  /** Links position 1 to an existing guest (create only). */
+  hospede_id?: string | null
 }
 
-export type UpdateReservaPayload = Partial<CreateReservaPayload> & {
+export type UpdateReservaPayload = Partial<
+  Omit<CreateReservaPayload, 'hospede_id'>
+> & {
   status?: ReservaStatus
 }
 
@@ -222,4 +239,4 @@ export interface FnrhPublicaView {
   tema: FnrhTemaPublico | null
 }
 
-export type SaveFichaPayload = Partial<FichaFnrh> & { concluir?: boolean }
+export type SaveFichaPayload = Partial<FichaFnrh>

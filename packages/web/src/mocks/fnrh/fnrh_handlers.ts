@@ -34,6 +34,7 @@ export const tema_hotel_b_fixture: FnrhTemaPublico = {
 function make_hospede(overrides: Partial<Hospede> = {}): Hospede {
   return {
     id: 'hospede-1',
+    hospede_id: 'guest-hospede-1',
     posicao: 1,
     ficha_status: 'pendente',
     preenchido_por: null,
@@ -53,13 +54,15 @@ function make_hospede(overrides: Partial<Hospede> = {}): Hospede {
     estado: null,
     cep: null,
     pais_residencia: null,
+    endereco_estrangeiro: false,
+    cmun: null,
     telefone: null,
     email: null,
     motivo_viagem: null,
     meio_transporte: null,
     responsavel_posicao: null,
     ...overrides,
-  }
+  } as Hospede
 }
 
 const fnrh_view: FnrhPublicaView = {
@@ -73,9 +76,15 @@ const fnrh_view: FnrhPublicaView = {
   hospedes: [
     make_hospede({
       ficha_status: 'preenchida',
+      preenchido_por: 'sistema',
       nome_completo: 'Renata Vasconcellos',
     }),
-    make_hospede({ id: 'hospede-2', posicao: 2 }),
+    // Rev. 1: empty position (no pivot row) comes virtual with id null.
+    make_hospede({
+      id: null,
+      hospede_id: null,
+      posicao: 2,
+    } as unknown as Partial<Hospede>),
   ],
   tema: null,
 }
@@ -102,6 +111,16 @@ const views_por_token: Record<string, FnrhPublicaView> = {
   },
 }
 
+let ultimo_corpo_ficha_publica: Record<string, unknown> | null = null
+
+/** Last body received by the public ficha PUT (RF28: no `concluir`). */
+export function ultimo_corpo_salvar_ficha_publica(): Record<
+  string,
+  unknown
+> | null {
+  return ultimo_corpo_ficha_publica
+}
+
 export const fnrh_handlers = [
   http.get(`${BASE_URL}/reservas/publico/:token`, ({ params }) => {
     const view = views_por_token[String(params.token)]
@@ -110,4 +129,28 @@ export const fnrh_handlers = [
     }
     return HttpResponse.json(view)
   }),
+
+  // Saves a public ficha (E2E): echoes the guest with the sent data, so the
+  // public page never falls through to a real API.
+  http.put(
+    `${BASE_URL}/reservas/publico/:token/hospedes/:posicao`,
+    async ({ params, request }) => {
+      const view = views_por_token[String(params.token)]
+      const posicao = Number(params.posicao)
+      const atual = view?.hospedes.find(h => h.posicao === posicao)
+      if (!view || !atual) {
+        return HttpResponse.json({ message: 'Não encontrado' }, { status: 404 })
+      }
+      const dados = (await request.json()) as Record<string, unknown>
+      ultimo_corpo_ficha_publica = dados
+      return HttpResponse.json({
+        ...atual,
+        ...dados,
+        id: atual.id ?? `hospede-${posicao}-nova`,
+        hospede_id: atual.hospede_id ?? `guest-${posicao}-novo`,
+        ficha_status: 'preenchida',
+        preenchido_por: 'cliente',
+      })
+    }
+  ),
 ]

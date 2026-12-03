@@ -1,5 +1,6 @@
 import type {
   DiariaReserva,
+  FichaFnrh,
   FichaPreenchidaPor,
   FichaStatus,
   ReservaListParams,
@@ -9,10 +10,7 @@ import type { Prisma } from '@prisma/client'
 import { Reserva } from '@/core/entities/reserva'
 import { ReservaHospede } from '@/core/entities/reserva_hospede'
 import { OrcamentoNaoConversivelError } from '@/core/errors/orcamento_errors'
-import {
-  ReservaConflitoError,
-  ReservaValidationError,
-} from '@/core/errors/reserva_errors'
+import { ReservaConflitoError } from '@/core/errors/reserva_errors'
 import type { PaginatedResult } from '@/core/repositories/pagination'
 import { computeObjectSha256 } from '@/core/utils/canonical_hash'
 import { extract_hotel_prefix } from '@/core/utils/hotel_code'
@@ -22,8 +20,8 @@ import type {
   CreateReservaHospedeData,
   IReservaHospedeRepository,
   IReservaRepository,
-  UpdateFichaHospedeData,
   UpdateReservaData,
+  UpsertFichaData,
 } from '../reserva_repository'
 
 function to_iso_date(d: Date | string | null | undefined): string | null {
@@ -32,34 +30,48 @@ function to_iso_date(d: Date | string | null | undefined): string | null {
   return d.slice(0, 10)
 }
 
+/** Personal + address fields of a guest row (with `endereco`), as a ficha. */
+function guest_ficha(
+  // biome-ignore lint/suspicious/noExplicitAny: Prisma mapping
+  hospede: any
+): Partial<FichaFnrh> {
+  if (!hospede) return {}
+  const address = hospede.endereco ?? null
+  return {
+    nome_completo: hospede.nome_completo,
+    nacionalidade: hospede.nacionalidade,
+    data_nascimento: to_iso_date(hospede.data_nascimento),
+    sexo: hospede.sexo,
+    profissao: hospede.profissao,
+    tipo_documento: hospede.tipo_documento,
+    numero_documento: hospede.numero_documento,
+    telefone: hospede.telefone,
+    email: hospede.email,
+    logradouro: address?.logradouro ?? null,
+    numero_endereco: address?.numero ?? null,
+    complemento: address?.complemento ?? null,
+    bairro: address?.bairro ?? null,
+    cidade: address?.cidade ?? null,
+    estado: address?.estado ?? null,
+    cep: address?.cep ?? null,
+    endereco_estrangeiro: address?.estrangeiro ?? false,
+    cmun: address?.cmun ?? null,
+    pais_residencia: address?.pais ?? null,
+  }
+}
+
 // biome-ignore lint/suspicious/noExplicitAny: Prisma mapping
 function map_hospede_row(row: any): ReservaHospede {
   return new ReservaHospede({
     id: row.id,
     reserva_id: row.reserva_id,
+    hospede_id: row.hospede_id ?? null,
     posicao: row.posicao,
     ficha_status: row.ficha_status as FichaStatus,
     preenchido_por: row.preenchido_por as FichaPreenchidaPor | null,
     preenchido_em: row.preenchido_em,
-    nome_completo: row.nome_completo,
-    nacionalidade: row.nacionalidade,
-    data_nascimento: row.data_nascimento,
-    sexo: row.sexo,
-    profissao: row.profissao,
-    tipo_documento: row.tipo_documento,
-    numero_documento: row.numero_documento,
-    logradouro: row.endereco?.logradouro ?? row.logradouro ?? null,
-    numero_endereco:
-      row.endereco?.numero_endereco ?? row.numero_endereco ?? null,
-    complemento: row.endereco?.complemento ?? row.complemento ?? null,
-    bairro: row.endereco?.bairro ?? row.bairro ?? null,
-    cidade: row.endereco?.cidade ?? row.cidade ?? null,
-    estado: row.endereco?.estado ?? row.estado ?? null,
-    cep: row.endereco?.cep ?? row.cep ?? null,
-    pais_residencia:
-      row.endereco?.pais_residencia ?? row.pais_residencia ?? null,
-    telefone: row.telefone,
-    email: row.email,
+    // Personal data and address come from the linked guest record (RF16).
+    ...guest_ficha(row.hospede),
     motivo_viagem: row.motivo_viagem,
     meio_transporte: row.meio_transporte,
     responsavel_posicao: row.responsavel_posicao,
@@ -82,8 +94,8 @@ function map_reserva_row(row: any): Reserva {
     regime_alimentacao_id: row.regime_alimentacao_id,
     parceiro_id: parceiroId,
     parceiro_comercial_id: parceiroId,
-    check_in: to_iso_date(row.check_in)!,
-    check_out: to_iso_date(row.check_out)!,
+    check_in: to_iso_date(row.check_in) ?? '',
+    check_out: to_iso_date(row.check_out) ?? '',
     quantidade_adultos: row.quantidade_adultos,
     quantidade_criancas: row.quantidade_criancas,
     valor_total: row.valor_total.toString(),
@@ -98,6 +110,8 @@ function map_reserva_row(row: any): Reserva {
     token_fnrh: row.token_fnrh,
     token_fnrh_ativo: row.token_fnrh_ativo,
     fnrh_enviada_em: row.fnrh_enviada_em,
+    check_in_realizado_em: row.check_in_realizado_em,
+    check_out_realizado_em: row.check_out_realizado_em,
     observacoes: row.observacoes,
     orcamento_id: row.orcamento_id ?? null,
     quarto: row.quarto
@@ -132,6 +146,11 @@ function map_reserva_row(row: any): Reserva {
   })
 }
 
+/** Joins the linked guest's address into each ficha. */
+const FICHA_ADDRESS_INCLUDE = {
+  hospede: { include: { endereco: true } },
+} as const
+
 const RESERVA_DEFAULT_INCLUDE = {
   quarto: {
     include: {
@@ -141,9 +160,7 @@ const RESERVA_DEFAULT_INCLUDE = {
   regime_alimentacao: true,
   parceiro: true,
   hospedes: {
-    include: {
-      endereco: true,
-    },
+    include: FICHA_ADDRESS_INCLUDE,
     orderBy: {
       posicao: 'asc' as const,
     },
@@ -212,6 +229,26 @@ export class PostgresReservaRepository implements IReservaRepository {
           token_fnrh_ativo: data.token_fnrh_ativo ?? true,
           observacoes: data.observacoes,
           orcamento_id: data.orcamento_id ?? null,
+          // Nested create: the reservation and the holder pivot row are
+          // inserted in the same statement/transaction (RNF06).
+          ...(data.titular
+            ? {
+                hospedes: {
+                  create: {
+                    hotel_id: data.hotel_id,
+                    posicao: 1,
+                    hospede_id: data.titular.hospede_id,
+                    ficha_status: data.titular.ficha_status,
+                    preenchido_por: data.titular.preenchido_por,
+                    preenchido_em: data.titular.preenchido_em,
+                    motivo_viagem: data.titular.motivo_viagem ?? null,
+                    meio_transporte: data.titular.meio_transporte ?? null,
+                    responsavel_posicao:
+                      data.titular.responsavel_posicao ?? null,
+                  },
+                },
+              }
+            : {}),
         },
         include: RESERVA_DEFAULT_INCLUDE,
       })
@@ -269,6 +306,8 @@ export class PostgresReservaRepository implements IReservaRepository {
           fnrh_enviada_em: data.fnrh_enviada_em
             ? new Date(data.fnrh_enviada_em)
             : undefined,
+          check_in_realizado_em: data.check_in_realizado_em,
+          check_out_realizado_em: data.check_out_realizado_em,
           observacoes: data.observacoes,
         },
         include: RESERVA_DEFAULT_INCLUDE,
@@ -385,7 +424,9 @@ export class PostgresReservaRepository implements IReservaRepository {
         {
           hospedes: {
             some: {
-              nome_completo: { contains: q, mode: 'insensitive' },
+              hospede: {
+                nome_completo: { contains: q, mode: 'insensitive' },
+              },
             },
           },
         },
@@ -484,166 +525,99 @@ export class PostgresReservaHospedeRepository
 {
   constructor(private readonly prisma: DB) {}
 
-  async create_many(hospedes: CreateReservaHospedeData[]): Promise<void> {
-    if (hospedes.length === 0) return
-
-    await this.prisma.hospede.createMany({
-      data: hospedes.map(h => ({
-        reserva_id: h.reserva_id,
-        posicao: h.posicao,
-        ficha_status: h.ficha_status ?? 'pendente',
-        nome_completo: h.nome_completo,
-        telefone: h.telefone ?? null,
-        email: h.email ?? null,
-      })),
+  async create(data: CreateReservaHospedeData): Promise<ReservaHospede> {
+    const row = await this.prisma.reservaHospede.create({
+      data: {
+        hotel_id: data.hotel_id,
+        reserva_id: data.reserva_id,
+        hospede_id: data.hospede_id,
+        posicao: data.posicao,
+        ficha_status: data.ficha_status,
+        preenchido_por: data.preenchido_por,
+        preenchido_em: data.preenchido_em,
+        motivo_viagem: data.motivo_viagem ?? null,
+        meio_transporte: data.meio_transporte ?? null,
+        responsavel_posicao: data.responsavel_posicao ?? null,
+      },
+      include: FICHA_ADDRESS_INCLUDE,
     })
+    return map_hospede_row(row)
   }
 
-  async find_by_reserva_id(reserva_id: string): Promise<ReservaHospede[]> {
-    const rows = await this.prisma.hospede.findMany({
-      where: { reserva_id },
-      include: { endereco: true },
+  async find_by_reserva_id(
+    hotel_id: string,
+    reserva_id: string
+  ): Promise<ReservaHospede[]> {
+    const rows = await this.prisma.reservaHospede.findMany({
+      where: { hotel_id, reserva_id },
+      include: FICHA_ADDRESS_INCLUDE,
       orderBy: { posicao: 'asc' },
     })
     return rows.map(map_hospede_row)
   }
 
   async find_by_reserva_and_posicao(
+    hotel_id: string,
     reserva_id: string,
     posicao: number
   ): Promise<ReservaHospede | null> {
-    const row = await this.prisma.hospede.findUnique({
-      where: {
-        reserva_id_posicao: {
-          reserva_id,
-          posicao,
-        },
-      },
-      include: { endereco: true },
+    const row = await this.prisma.reservaHospede.findFirst({
+      where: { hotel_id, reserva_id, posicao },
+      include: FICHA_ADDRESS_INCLUDE,
     })
     return row ? map_hospede_row(row) : null
   }
 
-  async update_ficha(
+  async upsert_ficha(
+    hotel_id: string,
     reserva_id: string,
     posicao: number,
-    data: UpdateFichaHospedeData
-  ): Promise<ReservaHospede | null> {
-    const existing = await this.find_by_reserva_and_posicao(reserva_id, posicao)
-    if (!existing) return null
-
-    const hasEnderecoUpdates =
-      data.logradouro !== undefined ||
-      data.numero_endereco !== undefined ||
-      data.complemento !== undefined ||
-      data.bairro !== undefined ||
-      data.cidade !== undefined ||
-      data.estado !== undefined ||
-      data.cep !== undefined ||
-      data.pais_residencia !== undefined
-
-    const updated = await this.prisma.hospede.update({
-      where: {
-        reserva_id_posicao: {
-          reserva_id,
-          posicao,
-        },
-      },
-      data: {
-        ficha_status: data.ficha_status,
-        preenchido_por: data.preenchido_por,
-        preenchido_em: data.preenchido_em
-          ? new Date(data.preenchido_em)
-          : undefined,
-        nome_completo: data.nome_completo,
-        nacionalidade: data.nacionalidade,
-        data_nascimento: data.data_nascimento
-          ? new Date(`${data.data_nascimento}T00:00:00.000Z`)
-          : undefined,
-        sexo: data.sexo,
-        profissao: data.profissao,
-        tipo_documento: data.tipo_documento,
-        numero_documento: data.numero_documento,
-        telefone: data.telefone,
-        email: data.email,
-        motivo_viagem: data.motivo_viagem,
-        meio_transporte: data.meio_transporte,
-        responsavel_posicao: data.responsavel_posicao,
-        endereco: hasEnderecoUpdates
-          ? {
-              upsert: {
-                create: {
-                  logradouro: data.logradouro,
-                  numero_endereco: data.numero_endereco,
-                  complemento: data.complemento,
-                  bairro: data.bairro,
-                  cidade: data.cidade,
-                  estado: data.estado,
-                  cep: data.cep,
-                  pais_residencia: data.pais_residencia,
-                },
-                update: {
-                  ...(data.logradouro !== undefined
-                    ? { logradouro: data.logradouro }
-                    : {}),
-                  ...(data.numero_endereco !== undefined
-                    ? { numero_endereco: data.numero_endereco }
-                    : {}),
-                  ...(data.complemento !== undefined
-                    ? { complemento: data.complemento }
-                    : {}),
-                  ...(data.bairro !== undefined ? { bairro: data.bairro } : {}),
-                  ...(data.cidade !== undefined ? { cidade: data.cidade } : {}),
-                  ...(data.estado !== undefined ? { estado: data.estado } : {}),
-                  ...(data.cep !== undefined ? { cep: data.cep } : {}),
-                  ...(data.pais_residencia !== undefined
-                    ? { pais_residencia: data.pais_residencia }
-                    : {}),
-                },
-              },
-            }
-          : undefined,
-      },
-      include: { endereco: true },
+    data: UpsertFichaData
+  ): Promise<ReservaHospede> {
+    const fields = {
+      hospede_id: data.hospede_id,
+      ficha_status: data.ficha_status,
+      preenchido_por: data.preenchido_por,
+      preenchido_em: data.preenchido_em,
+      motivo_viagem: data.motivo_viagem,
+      meio_transporte: data.meio_transporte,
+      responsavel_posicao: data.responsavel_posicao,
+    }
+    const existing = await this.prisma.reservaHospede.findFirst({
+      where: { hotel_id, reserva_id, posicao },
+      select: { id: true },
     })
-
-    return map_hospede_row(updated)
+    const row = existing
+      ? await this.prisma.reservaHospede.update({
+          where: { id: existing.id },
+          data: fields,
+          include: FICHA_ADDRESS_INCLUDE,
+        })
+      : await this.prisma.reservaHospede.create({
+          data: { hotel_id, reserva_id, posicao, ...fields },
+          include: FICHA_ADDRESS_INCLUDE,
+        })
+    return map_hospede_row(row)
   }
 
-  async adjust_positions(
+  async remove_above(
+    hotel_id: string,
     reserva_id: string,
-    nova_quantidade: number
+    total: number
   ): Promise<void> {
-    const atuais = await this.find_by_reserva_id(reserva_id)
-    const atual_count = atuais.length
+    await this.prisma.reservaHospede.deleteMany({
+      where: { hotel_id, reserva_id, posicao: { gt: total } },
+    })
+  }
 
-    if (nova_quantidade === atual_count) return
-
-    if (nova_quantidade > atual_count) {
-      const novos: CreateReservaHospedeData[] = []
-      for (let p = atual_count + 1; p <= nova_quantidade; p++) {
-        novos.push({
-          reserva_id,
-          posicao: p,
-          ficha_status: 'pendente',
-        })
-      }
-      await this.create_many(novos)
-    } else {
-      const a_remover = atuais.slice(nova_quantidade)
-      const preenchidas = a_remover.filter(h => h.ficha_status === 'preenchida')
-      if (preenchidas.length > 0) {
-        throw new ReservaValidationError(
-          `Não é possível reduzir a quantidade de pessoas pois as posições (${preenchidas.map(h => h.posicao).join(', ')}) contêm fichas já preenchidas.`
-        )
-      }
-
-      await this.prisma.hospede.deleteMany({
-        where: {
-          reserva_id,
-          posicao: { gt: nova_quantidade },
-        },
-      })
-    }
+  async find_guest_ficha(
+    hotel_id: string,
+    hospede_id: string
+  ): Promise<Partial<FichaFnrh> | null> {
+    const hospede = await this.prisma.hospede.findFirst({
+      where: { id: hospede_id, hotel_id },
+      include: { endereco: true },
+    })
+    return hospede ? guest_ficha(hospede) : null
   }
 }

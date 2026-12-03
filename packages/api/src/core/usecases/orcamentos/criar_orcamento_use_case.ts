@@ -13,6 +13,7 @@ import { OrcamentoValidationError } from '@/core/errors/orcamento_errors'
 import { CategoriaQuartoInativaError } from '@/core/errors/quarto_errors'
 import { RegimeAlimentacaoNotFoundError } from '@/core/errors/regime_alimentacao_errors'
 import type { ICategoriaQuartoRepository } from '@/core/repositories/categorias_quartos/categoria_quarto.repository'
+import type { IGuestRepository } from '@/core/repositories/guests/guest.repository'
 import type { ILeadRepository } from '@/core/repositories/leads/lead_repository'
 import type { IOrcamentoRepository } from '@/core/repositories/orcamentos/orcamento_repository'
 import type { IParceiroComercialRepository } from '@/core/repositories/parceiros_comerciais/parceiro_comercial_repository'
@@ -22,6 +23,7 @@ import {
   type DiscountDeps,
   DiscountRequestService,
 } from '@/core/services/discount_request_service'
+import { find_linked_guest } from '@/core/services/linked_guest_service'
 import { TarifarioPricingService } from '@/core/services/tarifario_pricing_service'
 import { CriarLeadUseCase } from '@/core/usecases/leads/criar_lead_use_case'
 
@@ -47,6 +49,8 @@ export interface CriarOrcamentoInput {
     telefone: string
     email: string
   }
+  /** Optional link to a registered guest of the same hotel. */
+  hospede_id?: string | null
 }
 
 export class CriarOrcamentoUseCase {
@@ -61,7 +65,8 @@ export class CriarOrcamentoUseCase {
     private readonly criar_lead_use_case: CriarLeadUseCase = new CriarLeadUseCase(
       leads
     ),
-    discounts?: DiscountDeps
+    discounts?: DiscountDeps,
+    private readonly guests?: IGuestRepository
   ) {
     this.discount_request = new DiscountRequestService(discounts)
   }
@@ -73,6 +78,12 @@ export class CriarOrcamentoUseCase {
       input.hotel_id,
       input.quantidade_pets
     )
+
+    // 0. Validar hóspede vinculado (mesmo hotel) antes de gravar qualquer dado
+    const hospede_id = input.hospede_id || null
+    if (hospede_id) {
+      await find_linked_guest(this.guests, input.hotel_id, hospede_id)
+    }
 
     // 1. Validar ou criar lead
     let lead_id = input.lead_id
@@ -174,6 +185,7 @@ export class CriarOrcamentoUseCase {
     return this.orcamentos.create({
       hotel_id: input.hotel_id,
       lead_id,
+      hospede_id,
       parceiro_id: final_parceiro_id,
       regime_alimentacao_id: input.regime_alimentacao_id,
       categoria_quarto_id: input.categoria_quarto_id,

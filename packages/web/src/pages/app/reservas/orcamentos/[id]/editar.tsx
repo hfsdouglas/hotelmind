@@ -22,6 +22,7 @@ import {
   Info,
   Loader2,
   Mail,
+  MessageSquareText,
   PawPrint,
   Phone,
   User,
@@ -39,6 +40,9 @@ import { parceirosComerciaisService } from '@/api/parceiros_comerciais.service'
 import { regimesAlimentacaoService } from '@/api/regimes_alimentacao.service'
 import { tarifariosService } from '@/api/tarifarios.service'
 import { CrudFormLayout, SaveButton } from '@/components/forms/crud_form_layout'
+import { ContactLookupSpinner } from '@/components/guests/contact_lookup_spinner'
+import { GuestSearchButton } from '@/components/guests/guest_search_button'
+import { LinkedGuestIndicator } from '@/components/guests/linked_guest_indicator'
 import { ModalConverterOrcamento } from '@/components/orcamentos/modal_converter_orcamento'
 import { OrcamentoAcoesCompartilhamento } from '@/components/orcamentos/orcamento_acoes_compartilhamento'
 import { DailyDiscountSection } from '@/components/reservas/daily_discount_section'
@@ -46,6 +50,7 @@ import type { GrossNight } from '@/hooks/use_daily_discount'
 import { useDiscountControl } from '@/hooks/use_discount_control'
 import { usePageTitle } from '@/hooks/use_document_title'
 import { useEditDiscountNights } from '@/hooks/use_edit_discount_nights'
+import { useGuestLinkForm } from '@/hooks/use_guest_link_form'
 import { mask_phone, unmask_phone, usePhoneMask } from '@/hooks/use_phone_mask'
 
 const STATUS_EDITAVEIS = [
@@ -73,6 +78,7 @@ const editOrcamentoSchema = z.object({
   lead_nome: z.string().trim().min(1, 'O nome do lead é obrigatório.'),
   lead_telefone: z.string().trim().min(8, 'Telefone/WhatsApp inválido.'),
   lead_email: z.string().trim().email('E-mail inválido.'),
+  hospede_id: z.string().nullable().optional(),
   observacoes: z.string().optional(),
 })
 
@@ -264,9 +270,21 @@ export function EditarOrcamentoPage() {
             lead_nome: orcamento.lead?.nome || '',
             lead_telefone: mask_phone(orcamento.lead?.telefone || ''),
             lead_email: orcamento.lead?.email || '',
+            hospede_id: orcamento.hospede_id ?? null,
             observacoes: orcamento.observacoes || '',
           }
         : undefined,
+  })
+
+  const guestLink = useGuestLinkForm({
+    setValue,
+    fields: {
+      nome: 'lead_nome',
+      telefone: 'lead_telefone',
+      email: 'lead_email',
+      hospede_id: 'hospede_id',
+    },
+    initial_guest: orcamento?.hospede ?? null,
   })
 
   const watch_check_in = watch('check_in')
@@ -400,6 +418,8 @@ export function EditarOrcamentoPage() {
           telefone: unmask_phone(data.lead_telefone),
           email: data.lead_email,
         },
+        // null desvincula; o valor carregado mantém o vínculo atual.
+        hospede_id: data.hospede_id ?? null,
       })
     },
     onSuccess: (_resultado, data) => {
@@ -412,7 +432,10 @@ export function EditarOrcamentoPage() {
       toast.success('Orçamento atualizado com sucesso!')
     },
     onError: (error: {
-      response?: { status?: number; data?: { code?: string; message?: string } }
+      response?: {
+        status?: number
+        data?: { code?: string; message?: string }
+      }
     }) => {
       if (
         error.response?.status === 403 &&
@@ -543,6 +566,101 @@ export function EditarOrcamentoPage() {
               )}
             </div>
           </div>
+
+          {/* PRIMEIRO CONTATO (LEAD) */}
+          <section className="space-y-4">
+            <div className="flex items-center gap-2 pb-2 border-b">
+              <User className="h-5 w-5 text-primary" />
+              <h2 className="text-lg font-semibold text-foreground">
+                Dados do Lead
+              </h2>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <Label htmlFor="lead_nome">Nome Completo *</Label>
+                <div className="mt-1 flex gap-2">
+                  <div className="relative flex-1">
+                    <User className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      id="lead_nome"
+                      className="pl-9"
+                      placeholder="Nome do contato"
+                      {...register('lead_nome')}
+                    />
+                  </div>
+                  <GuestSearchButton onSelect={guestLink.select_guest} />
+                </div>
+                {errors.lead_nome && (
+                  <span className="text-xs text-destructive">
+                    {errors.lead_nome.message}
+                  </span>
+                )}
+              </div>
+
+              <div>
+                <Label htmlFor="lead_telefone">Celular / WhatsApp *</Label>
+                <div className="relative mt-1">
+                  <Phone className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="lead_telefone"
+                    inputMode="tel"
+                    className="pl-9 pr-9"
+                    placeholder="(00) 00000-0000"
+                    {...register('lead_telefone', {
+                      onChange: e => {
+                        setValue(
+                          'lead_telefone',
+                          phone_mask.mask(e.target.value),
+                          {
+                            shouldValidate: true,
+                          }
+                        )
+                        guestLink.phone_handlers.onChange(e)
+                      },
+                      onBlur: e => guestLink.phone_handlers.onBlur(e),
+                    })}
+                  />
+                  {guestLink.is_phone_loading && <ContactLookupSpinner />}
+                </div>
+                {errors.lead_telefone && (
+                  <span className="text-xs text-destructive">
+                    {errors.lead_telefone.message}
+                  </span>
+                )}
+              </div>
+
+              <div>
+                <Label htmlFor="lead_email">E-mail *</Label>
+                <div className="relative mt-1">
+                  <Mail className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="lead_email"
+                    type="email"
+                    className="pl-9 pr-9"
+                    placeholder="contato@exemplo.com"
+                    {...register('lead_email', {
+                      onChange: e => guestLink.email_handlers.onChange(e),
+                    })}
+                  />
+                  {guestLink.is_email_loading && <ContactLookupSpinner />}
+                </div>
+                {errors.lead_email && (
+                  <span className="text-xs text-destructive">
+                    {errors.lead_email.message}
+                  </span>
+                )}
+              </div>
+
+              {guestLink.linked_guest && (
+                <div className="sm:col-span-3">
+                  <LinkedGuestIndicator
+                    guest={guestLink.linked_guest}
+                    onUnlink={guestLink.unlink}
+                  />
+                </div>
+              )}
+            </div>
+          </section>
 
           {/* PERÍODO E OCUPAÇÃO */}
           <section className="space-y-4">
@@ -811,7 +929,7 @@ export function EditarOrcamentoPage() {
             <div className="flex items-center gap-2 pb-2 border-b">
               <BedDouble className="h-5 w-5 text-primary" />
               <h2 className="text-lg font-semibold text-foreground">
-                Acomodação (Suítes Disponíveis pelo Tarifário)
+                Acomodação
               </h2>
             </div>
             {nights.length === 0 || !watch_regime_id ? (
@@ -960,93 +1078,6 @@ export function EditarOrcamentoPage() {
             </div>
           )}
 
-          {/* PRIMEIRO CONTATO (LEAD) */}
-          <section className="space-y-4">
-            <div className="flex items-center gap-2 pb-2 border-b">
-              <User className="h-5 w-5 text-primary" />
-              <h2 className="text-lg font-semibold text-foreground">
-                Dados do Primeiro Contato (Lead)
-              </h2>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div>
-                <Label htmlFor="lead_nome">Nome Completo *</Label>
-                <div className="relative mt-1">
-                  <User className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="lead_nome"
-                    className="pl-9"
-                    placeholder="Nome do contato"
-                    {...register('lead_nome')}
-                  />
-                </div>
-                {errors.lead_nome && (
-                  <span className="text-xs text-destructive">
-                    {errors.lead_nome.message}
-                  </span>
-                )}
-              </div>
-
-              <div>
-                <Label htmlFor="lead_telefone">Celular / WhatsApp *</Label>
-                <div className="relative mt-1">
-                  <Phone className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="lead_telefone"
-                    inputMode="tel"
-                    className="pl-9"
-                    placeholder="(00) 00000-0000"
-                    {...register('lead_telefone', {
-                      onChange: e => {
-                        setValue(
-                          'lead_telefone',
-                          phone_mask.mask(e.target.value),
-                          {
-                            shouldValidate: true,
-                          }
-                        )
-                      },
-                    })}
-                  />
-                </div>
-                {errors.lead_telefone && (
-                  <span className="text-xs text-destructive">
-                    {errors.lead_telefone.message}
-                  </span>
-                )}
-              </div>
-
-              <div>
-                <Label htmlFor="lead_email">E-mail *</Label>
-                <div className="relative mt-1">
-                  <Mail className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="lead_email"
-                    type="email"
-                    className="pl-9"
-                    placeholder="contato@exemplo.com"
-                    {...register('lead_email')}
-                  />
-                </div>
-                {errors.lead_email && (
-                  <span className="text-xs text-destructive">
-                    {errors.lead_email.message}
-                  </span>
-                )}
-              </div>
-
-              <div className="sm:col-span-3">
-                <Label htmlFor="observacoes">Observações da Proposta</Label>
-                <Textarea
-                  id="observacoes"
-                  className="mt-1"
-                  placeholder="Ex.: Solicita cama extra, comemoração de aniversário, etc."
-                  {...register('observacoes')}
-                />
-              </div>
-            </div>
-          </section>
-
           {/* DAILY RATES AND DISCOUNTS */}
           <DailyDiscountSection
             control={discountControl}
@@ -1055,6 +1086,25 @@ export function EditarOrcamentoPage() {
               setValue('cupom_desconto', value, { shouldValidate: true })
             }
           />
+
+          {/* OBSERVATIONS */}
+          <section className="space-y-4">
+            <div className="flex items-center gap-2 pb-2 border-b">
+              <MessageSquareText className="h-5 w-5 text-primary" />
+              <h2 className="text-lg font-semibold text-foreground">
+                Observações
+              </h2>
+            </div>
+            <div>
+              <Label htmlFor="observacoes">Observações da Proposta</Label>
+              <Textarea
+                id="observacoes"
+                className="mt-1"
+                placeholder="Ex.: Solicita cama extra, comemoração de aniversário, etc."
+                {...register('observacoes')}
+              />
+            </div>
+          </section>
         </div>
       </CrudFormLayout>
       <ModalConverterOrcamento

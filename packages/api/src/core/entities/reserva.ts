@@ -7,7 +7,7 @@ import {
   normalize_discount_value,
   resolve_discount_totals,
 } from '@/core/entities/discount_totals'
-import type { ReservaHospede } from '@/core/entities/reserva_hospede'
+import { ReservaHospede } from '@/core/entities/reserva_hospede'
 import { is_valid_iso_date } from '@/core/entities/tarifario'
 import { ReservaValidationError } from '@/core/errors/reserva_errors'
 
@@ -38,6 +38,8 @@ export interface ReservaProps {
   token_fnrh: string
   token_fnrh_ativo?: boolean
   fnrh_enviada_em?: Date | string | null
+  check_in_realizado_em?: Date | string | null
+  check_out_realizado_em?: Date | string | null
   observacoes?: string | null
   orcamento_id?: string | null
   quarto?: {
@@ -90,6 +92,8 @@ export class Reserva {
   readonly token_fnrh: string
   readonly token_fnrh_ativo: boolean
   readonly fnrh_enviada_em: Date | null
+  readonly check_in_realizado_em: Date | null
+  readonly check_out_realizado_em: Date | null
   readonly observacoes: string | null
   readonly orcamento_id: string | null
   readonly quarto?: ReservaProps['quarto']
@@ -193,6 +197,12 @@ export class Reserva {
     this.fnrh_enviada_em = props.fnrh_enviada_em
       ? new Date(props.fnrh_enviada_em)
       : null
+    this.check_in_realizado_em = props.check_in_realizado_em
+      ? new Date(props.check_in_realizado_em)
+      : null
+    this.check_out_realizado_em = props.check_out_realizado_em
+      ? new Date(props.check_out_realizado_em)
+      : null
     this.observacoes = props.observacoes?.trim() || null
     this.orcamento_id = props.orcamento_id ?? null
     this.quarto = props.quarto
@@ -209,8 +219,25 @@ export class Reserva {
     return this.quantidade_adultos + this.quantidade_criancas
   }
 
+  /**
+   * Positions `1..total_hospedes`: stored pivot rows, with the missing ones
+   * as virtual pending positions. Rows above the total are ignored.
+   */
+  get guest_positions(): ReservaHospede[] {
+    const by_position = new Map(
+      (this.hospedes ?? []).map(h => [h.posicao, h] as const)
+    )
+    const positions: ReservaHospede[] = []
+    for (let posicao = 1; posicao <= this.total_hospedes; posicao++) {
+      positions.push(
+        by_position.get(posicao) ?? ReservaHospede.empty(this.id, posicao)
+      )
+    }
+    return positions
+  }
+
   get fichas_preenchidas(): number {
-    if (!this.hospedes) return 0
-    return this.hospedes.filter(h => h.ficha_status === 'preenchida').length
+    return this.guest_positions.filter(h => h.ficha_status === 'preenchida')
+      .length
   }
 }

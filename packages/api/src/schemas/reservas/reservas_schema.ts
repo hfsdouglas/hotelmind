@@ -62,6 +62,7 @@ export const consultar_disponibilidade_query_schema = z.object({
   pessoas: z.coerce.number().int().min(1, 'Informe pelo menos 1 pessoa.'),
   parceiro_id: z.string().uuid().nullable().optional(),
   parceiro_comercial_id: z.string().uuid().nullable().optional(),
+  ignorar_reserva_id: z.string().uuid().optional(),
 })
 
 export const create_reserva_body_schema = z.object({
@@ -100,6 +101,8 @@ export const create_reserva_body_schema = z.object({
   cupom_desconto: z.string().trim().max(50).nullable().optional(),
   ...discount_body_fields,
   observacoes: z.string().trim().max(2000).nullable().optional(),
+  // Vincula a posição 1 a um hóspede cadastrado do mesmo hotel.
+  hospede_id: z.string().uuid().nullable().optional(),
 })
 
 export const update_reserva_body_schema = z.object({
@@ -154,8 +157,9 @@ export const change_reserva_status_body_schema = z.object({
   ]),
 })
 
+// Rev. 2: sem `concluir` (toda gravação valida a ficha completa); a chave
+// desconhecida é descartada pelo Zod, sem 400.
 export const save_ficha_body_schema = z.object({
-  concluir: z.boolean().optional(),
   nome_completo: z.string().trim().max(150).nullable().optional(),
   nacionalidade: z.string().trim().max(60).nullable().optional(),
   data_nascimento: z
@@ -177,6 +181,12 @@ export const save_ficha_body_schema = z.object({
   cidade: z.string().trim().max(60).nullable().optional(),
   estado: z.string().trim().max(2).nullable().optional(),
   cep: z.string().trim().max(10).nullable().optional(),
+  endereco_estrangeiro: z.boolean().optional(),
+  cmun: z
+    .string()
+    .regex(/^\d{7}$/)
+    .nullable()
+    .optional(),
   pais_residencia: z.string().trim().max(60).nullable().optional(),
   telefone: z.string().trim().max(30).nullable().optional(),
   email: z
@@ -193,10 +203,12 @@ export const save_ficha_body_schema = z.object({
 })
 
 export const hospede_response_schema = z.object({
-  id: z.string(),
+  // Posição virtual (sem linha na pivô): id e hospede_id null (RF17).
+  id: z.string().nullable(),
+  hospede_id: z.string().nullable(),
   posicao: z.number(),
-  ficha_status: z.enum(['pendente', 'rascunho', 'preenchida']),
-  preenchido_por: z.enum(['cliente', 'hotel']).nullable(),
+  ficha_status: z.enum(['pendente', 'preenchida']),
+  preenchido_por: z.enum(['cliente', 'hotel', 'sistema']).nullable(),
   preenchido_em: z.string().nullable(),
   nome_completo: z.string().nullable(),
   nacionalidade: z.string().nullable(),
@@ -212,6 +224,8 @@ export const hospede_response_schema = z.object({
   cidade: z.string().nullable(),
   estado: z.string().nullable(),
   cep: z.string().nullable(),
+  endereco_estrangeiro: z.boolean(),
+  cmun: z.string().nullable(),
   pais_residencia: z.string().nullable(),
   telefone: z.string().nullable(),
   email: z.string().nullable(),
@@ -250,6 +264,8 @@ export const reserva_response_schema = z.object({
   token_fnrh: z.string(),
   token_fnrh_ativo: z.boolean(),
   fnrh_enviada_em: z.string().nullable(),
+  check_in_realizado_em: z.string().nullable(),
+  check_out_realizado_em: z.string().nullable(),
   fichas_preenchidas: z.number(),
   total_hospedes: z.number(),
   observacoes: z.string().nullable(),

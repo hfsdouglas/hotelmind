@@ -1,11 +1,24 @@
 import type { PeriodoTarifarioCalendario } from '@hotelmind/contracts'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { useState } from 'react'
-import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  holidays_requests,
+  holidays_unavailable_handler,
+  reset_holidays_requests,
+} from '@/mocks/holidays/holidays_handlers'
+import { server } from '@/mocks/server'
 import { toggle_date_selection } from '@/schemas/tarifarios/tarifario_schema'
+import { render_with_providers } from '@/tests/utils/render_with_providers'
 import { TarifarioCalendar } from './tarifario_calendar'
 import { TarifarioForm } from './tarifario_form'
+
+const toast = vi.hoisted(() => ({
+  success: vi.fn(),
+  error: vi.fn(),
+  warning: vi.fn(),
+}))
+vi.mock('sonner', () => ({ toast }))
 
 const OCCUPIED_PERIODS: PeriodoTarifarioCalendario[] = [
   {
@@ -36,7 +49,7 @@ function ControlledCalendarWrapper() {
 
 describe('TarifarioCalendar & TarifarioForm (Hospitality Classification, Month/Year Selector & Usability)', () => {
   it('US2: replaces "Mês atual" button with month/year selectors, renders icon-only navigation buttons, and preserves selected dates across view modes and navigation', () => {
-    render(<ControlledCalendarWrapper />)
+    render_with_providers(<ControlledCalendarWrapper />)
 
     // "Mês atual" button does not exist anymore
     expect(
@@ -124,7 +137,7 @@ describe('TarifarioCalendar & TarifarioForm (Hospitality Classification, Month/Y
   }, 15000)
 
   it('US1: bulk selects all days, hospitality weekdays (Sun-Thu), and hospitality weekends (Fri-Sat) in visible months excluding occupied dates', () => {
-    render(<ControlledCalendarWrapper />)
+    render_with_providers(<ControlledCalendarWrapper />)
 
     // March 2027 has 31 days:
     // - 8 hospitality weekend days (Fri: 5, 12, 19, 26; Sat: 6, 13, 20, 27) -> 2027-03-05 is occupied => 7 available
@@ -192,7 +205,7 @@ describe('TarifarioCalendar & TarifarioForm (Hospitality Classification, Month/Y
   })
 
   it('displays occupied dates, opens rate plan details on click, and highlights conflicts', () => {
-    render(<ControlledCalendarWrapper />)
+    render_with_providers(<ControlledCalendarWrapper />)
 
     expect(screen.getByTestId('calendar-day-cell-2027-03-05')).toHaveAttribute(
       'data-occupied',
@@ -217,39 +230,37 @@ describe('TarifarioCalendar & TarifarioForm (Hospitality Classification, Month/Y
 
   it('preserves daily rate value during bulk selection, renders no breadcrumbs on TarifarioForm, and only submits when confirmed', () => {
     const on_submit = vi.fn()
-    render(
-      <MemoryRouter>
-        <TarifarioForm
-          mode="create"
-          title="Novo tarifário"
-          submitLabel="Salvar tarifário"
-          initialCalendarMonth={{ year: 2027, month: 2 }}
-          initialValues={{
-            nome: 'Fins de Semana Março',
-            categoria_quarto_id: 'cat-1',
-            regime_alimentacao_id: 'reg-1',
-            datas: [],
-            valor_diaria: '380.00',
+    render_with_providers(
+      <TarifarioForm
+        mode="create"
+        title="Novo tarifário"
+        submitLabel="Salvar tarifário"
+        initialCalendarMonth={{ year: 2027, month: 2 }}
+        initialValues={{
+          nome: 'Fins de Semana Março',
+          categoria_quarto_id: 'cat-1',
+          regime_alimentacao_id: 'reg-1',
+          datas: [],
+          valor_diaria: '380.00',
+          ativo: true,
+        }}
+        categories={[{ id: 'cat-1', nome: 'Suítes Luxo', status: 'S' }]}
+        regimes={[
+          {
+            id: 'reg-1',
+            hotel_id: 'h-1',
+            titulo: 'Meia Pensão',
+            descricao: '',
+            cor_pulseira: '#2563EB',
             ativo: true,
-          }}
-          categories={[{ id: 'cat-1', nome: 'Suítes Luxo', status: 'S' }]}
-          regimes={[
-            {
-              id: 'reg-1',
-              hotel_id: 'h-1',
-              titulo: 'Meia Pensão',
-              descricao: '',
-              cor_pulseira: '#2563EB',
-              ativo: true,
-              criado_em: '',
-              atualizado_em: '',
-            },
-          ]}
-          occupiedPeriods={OCCUPIED_PERIODS}
-          onCancel={vi.fn()}
-          onSubmitPayload={on_submit}
-        />
-      </MemoryRouter>
+            criado_em: '',
+            atualizado_em: '',
+          },
+        ]}
+        occupiedPeriods={OCCUPIED_PERIODS}
+        onCancel={vi.fn()}
+        onSubmitPayload={on_submit}
+      />
     )
 
     // Verify breadcrumb navigation is completely absent
@@ -301,7 +312,7 @@ describe('TarifarioCalendar & TarifarioForm (Hospitality Classification, Month/Y
       }
     }
 
-    const { unmount } = render(
+    const { unmount } = render_with_providers(
       <TarifarioCalendar
         selectedDates={dates_2026}
         occupiedPeriods={[]}
@@ -329,5 +340,140 @@ describe('TarifarioCalendar & TarifarioForm (Hospitality Classification, Month/Y
     ).toBeInTheDocument()
 
     unmount()
+  })
+})
+
+function render_twelve_months_crossing_the_year() {
+  // July/2026 to June/2027: crosses the 2026 → 2027 new year
+  return render_with_providers(
+    <TarifarioCalendar
+      selectedDates={[]}
+      occupiedPeriods={[]}
+      initialMonth={{ year: 2026, month: 6 }}
+      initialMonthsCount={12}
+      onToggleDate={vi.fn()}
+      onClearSelection={vi.fn()}
+    />
+  )
+}
+
+function day_in_month(month_key: string, iso_date: string) {
+  return {
+    cell: within(
+      screen.getByTestId(`calendar-month-block-${month_key}`)
+    ).getByTestId(`calendar-day-cell-${iso_date}`),
+    button: within(
+      screen.getByTestId(`calendar-month-block-${month_key}`)
+    ).getByTestId(`calendar-day-${iso_date}`),
+  }
+}
+
+describe('TarifarioCalendar holidays (HU02)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    reset_holidays_requests()
+  })
+
+  it('highlights the holidays of every visible year in the 12-month view (CA08)', async () => {
+    render_twelve_months_crossing_the_year()
+
+    await waitFor(() =>
+      expect(day_in_month('2026-12', '2026-12-25').button).toHaveAttribute(
+        'aria-label',
+        expect.stringContaining('Feriado: Natal')
+      )
+    )
+    const christmas = day_in_month('2026-12', '2026-12-25')
+    expect(christmas.cell).toHaveAttribute('data-holiday', 'true')
+    expect(within(christmas.cell).getByText('Natal')).toBeInTheDocument()
+
+    const new_year = day_in_month('2027-01', '2027-01-01')
+    expect(new_year.cell).toHaveAttribute('data-holiday', 'true')
+    expect(new_year.button).toHaveAttribute(
+      'aria-label',
+      expect.stringContaining('Feriado: Confraternização Universal')
+    )
+
+    const tiradentes = day_in_month('2027-04', '2027-04-21')
+    expect(tiradentes.cell).toHaveAttribute('data-holiday', 'true')
+  })
+
+  it('requests each visible year once (RF05, RNF02)', async () => {
+    render_twelve_months_crossing_the_year()
+
+    await waitFor(() =>
+      expect(day_in_month('2027-01', '2027-01-01').cell).toHaveAttribute(
+        'data-holiday',
+        'true'
+      )
+    )
+    expect([...holidays_requests].sort()).toEqual([2026, 2027])
+  })
+
+  it('does not highlight ordinary days', async () => {
+    render_twelve_months_crossing_the_year()
+
+    await waitFor(() =>
+      expect(day_in_month('2026-12', '2026-12-25').cell).toHaveAttribute(
+        'data-holiday',
+        'true'
+      )
+    )
+    const ordinary = day_in_month('2026-12', '2026-12-24')
+    expect(ordinary.cell).not.toHaveAttribute('data-holiday')
+    expect(ordinary.button).toHaveAttribute(
+      'aria-label',
+      expect.not.stringContaining('Feriado')
+    )
+  })
+
+  it('fetches the new year when navigating into it in the 1-month view', async () => {
+    render_with_providers(
+      <TarifarioCalendar
+        selectedDates={[]}
+        occupiedPeriods={[]}
+        initialMonth={{ year: 2026, month: 11 }}
+        onToggleDate={vi.fn()}
+        onClearSelection={vi.fn()}
+      />
+    )
+    await waitFor(() =>
+      expect(
+        screen.getAllByTestId('calendar-day-cell-2026-12-25')[0]
+      ).toHaveAttribute('data-holiday', 'true')
+    )
+
+    fireEvent.click(screen.getByTestId('calendar-next-period'))
+
+    await waitFor(() =>
+      expect(
+        within(screen.getByTestId('calendar-month-block-2027-01')).getByTestId(
+          'calendar-day-cell-2027-01-01'
+        )
+      ).toHaveAttribute('data-holiday', 'true')
+    )
+    expect(holidays_requests).toContain(2027)
+  })
+
+  it('renders without highlight, toast or error message when the API answers 503 (CA10)', async () => {
+    server.use(holidays_unavailable_handler)
+    render_twelve_months_crossing_the_year()
+
+    await waitFor(() => expect(holidays_requests).toContain(2027))
+
+    const christmas = day_in_month('2026-12', '2026-12-25')
+    expect(christmas.cell).not.toHaveAttribute('data-holiday')
+    expect(christmas.button).toHaveAttribute(
+      'aria-label',
+      expect.not.stringContaining('Feriado')
+    )
+    expect(screen.getByTestId('calendar-month-block-2027-06')).toBeVisible()
+    expect(
+      screen.queryByText(
+        'Serviço de consulta de feriados indisponível no momento.'
+      )
+    ).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(toast.error).not.toHaveBeenCalled()
   })
 })

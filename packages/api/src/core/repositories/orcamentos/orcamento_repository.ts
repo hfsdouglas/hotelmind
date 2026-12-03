@@ -9,6 +9,7 @@ import type { PaginatedResult } from '@/core/repositories/pagination'
 export interface CreateOrcamentoData {
   hotel_id: string
   lead_id: string
+  hospede_id?: string | null
   parceiro_id?: string | null
   regime_alimentacao_id: string
   categoria_quarto_id: string
@@ -33,6 +34,8 @@ export interface CreateOrcamentoData {
 export interface UpdateOrcamentoData {
   id: string
   hotel_id: string
+  /** Absent keeps the link, `null` unlinks. */
+  hospede_id?: string | null
   parceiro_id?: string | null
   regime_alimentacao_id?: string
   categoria_quarto_id?: string

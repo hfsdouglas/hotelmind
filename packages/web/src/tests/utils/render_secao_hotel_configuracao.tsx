@@ -1,4 +1,5 @@
 import { Form } from '@hotelmind/ui'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { type UseFormReturn, useForm } from 'react-hook-form'
@@ -68,21 +69,26 @@ function Harness({ values, onForm, children }: HarnessProps) {
   return <Form {...form}>{children(form)}</Form>
 }
 
-/** Renders a hotel-configuracao section inside a react-hook-form provider. */
+/**
+ * Renders a hotel-configuracao section inside a react-hook-form provider and
+ * a fresh QueryClient (sections may host query-bound fields, e.g. CnpjField).
+ */
 export function renderSecao(
   secao: (form: UseFormReturn<HotelConfiguracaoFormData>) => ReactNode,
   overrides: Partial<HotelConfiguracaoFormData> = {}
 ) {
   let current: UseFormReturn<HotelConfiguracaoFormData>
   const utils = render(
-    <Harness
-      values={makeHotelConfiguracaoValues(overrides)}
-      onForm={f => {
-        current = f
-      }}
-    >
-      {secao}
-    </Harness>
+    <QueryClientProvider client={new QueryClient()}>
+      <Harness
+        values={makeHotelConfiguracaoValues(overrides)}
+        onForm={f => {
+          current = f
+        }}
+      >
+        {secao}
+      </Harness>
+    </QueryClientProvider>
   )
   return { ...utils, getValues: () => current.getValues() }
 }

@@ -12,6 +12,7 @@ import { Orcamento } from '@/core/entities/orcamento'
 import { User } from '@/core/entities/user'
 import { InMemoryCategoriaQuartoRepository } from '@/core/repositories/categorias_quartos/in-memory/in_memory_categoria_quarto_repository'
 import { InMemoryGroupRepository } from '@/core/repositories/groups/in-memory/in_memory_group_repository'
+import { InMemoryGuestRepository } from '@/core/repositories/guests/in-memory/in_memory_guest_repository'
 import { InMemoryHotelConfiguracaoRepository } from '@/core/repositories/hotels/in-memory/in_memory_hotel_configuracao_repository'
 import { InMemoryLeadRepository } from '@/core/repositories/leads/in-memory/in_memory_lead_repository'
 import { InMemoryOrcamentoRepository } from '@/core/repositories/orcamentos/in-memory/in_memory_orcamento_repository'
@@ -34,6 +35,7 @@ let parceiros_repo: InMemoryParceiroComercialRepository
 let config_repo: InMemoryHotelConfiguracaoRepository
 let group_repo: InMemoryGroupRepository
 let user_repo: InMemoryUserRepository
+let guests_repo: InMemoryGuestRepository
 
 vi.mock('@/lib/prisma', () => ({ db: {} }))
 
@@ -123,6 +125,16 @@ vi.mock(
     // biome-ignore lint/complexity/useArrowFunction: constructor function for new operator
     PostgresUserRepository: vi.fn(function () {
       return user_repo
+    }),
+  })
+)
+
+vi.mock(
+  '@/core/repositories/guests/implementation/postgres_guest_repository',
+  () => ({
+    // biome-ignore lint/complexity/useArrowFunction: constructor function for new operator
+    PostgresGuestRepository: vi.fn(function () {
+      return guests_repo
     }),
   })
 )
@@ -468,7 +480,7 @@ describe('Orcamentos Routes', () => {
 
     await tarifarios_repo.create({
       hotel_id: HOTEL_ID,
-      categoria_quarto_id: cat.id,
+      categoria_quarto_ids: [cat.id],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifa Café',
       datas: ['2026-12-05'],
@@ -542,7 +554,7 @@ describe('Orcamentos Routes', () => {
     await tarifarios_repo.create({
       hotel_id: HOTEL_ID,
       parceiro_id: parceiro.id,
-      categoria_quarto_id: cat.id,
+      categoria_quarto_ids: [cat.id],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifa Corporativa Acordada',
       datas: ['2026-12-05'],
@@ -618,7 +630,7 @@ describe('Orcamentos Routes', () => {
     await tarifarios_repo.create({
       hotel_id: HOTEL_ID,
       parceiro_id: null,
-      categoria_quarto_id: cat.id,
+      categoria_quarto_ids: [cat.id],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifa Pública',
       datas: ['2026-12-05'],
@@ -749,7 +761,7 @@ describe('Orcamentos Routes - descontos e limite (spec 042)', () => {
     )
     await tarifarios_repo.create({
       hotel_id: HOTEL_ID,
-      categoria_quarto_id: cat.id,
+      categoria_quarto_ids: [cat.id],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifa Café',
       datas: ['2026-12-05', '2026-12-06', '2026-12-07'],
@@ -1143,6 +1155,245 @@ describe('Orcamentos Routes - descontos e limite (spec 042)', () => {
       expect(
         (await orcamentos_repo.find_by_id(id, HOTEL_ID))?.valor_total
       ).toBe('600.00')
+    })
+  })
+})
+
+/**
+ * feat_guest_search_and_link (RF09, RF13, CA08, CA09, CA13): `hospede_id` on
+ * POST/PUT /orcamentos. The in-memory quote repository receives the guest
+ * repository to resolve `hospede { id, nome_completo }` like the Prisma include.
+ */
+describe('Orcamentos Routes - vínculo com hóspede (hospede_id)', () => {
+  const OTHER_HOTEL = 'hotel-outro'
+  const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000'
+  let app: FastifyInstance
+  let categoria_id: string
+  let regime_id: string
+
+  beforeEach(async () => {
+    guests_repo = new InMemoryGuestRepository()
+    orcamentos_repo = new InMemoryOrcamentoRepository(guests_repo)
+    leads_repo = new InMemoryLeadRepository()
+    regimes_repo = new InMemoryRegimeAlimentacaoRepository()
+    categorias_repo = new InMemoryCategoriaQuartoRepository()
+    tarifarios_repo = new InMemoryTarifarioRepository()
+    parceiros_repo = new InMemoryParceiroComercialRepository()
+    config_repo = new InMemoryHotelConfiguracaoRepository()
+    group_repo = new InMemoryGroupRepository()
+    user_repo = new InMemoryUserRepository()
+    config_repo.seedHotel({ id: HOTEL_ID, aceita_pets: true })
+    config_repo.seedHotel({ id: OTHER_HOTEL, aceita_pets: true })
+
+    app = await build_app()
+
+    const cat = await categorias_repo.create({
+      hotel_id: HOTEL_ID,
+      nome: 'Suíte Standard',
+      status: 'S',
+    })
+    categoria_id = cat.id
+    tarifarios_repo.register_category(cat.id, cat.nome, 'S')
+    const regime = await regimes_repo.create({
+      hotel_id: HOTEL_ID,
+      titulo: 'Café da Manhã',
+      cor_pulseira: '#3B82F6',
+      ativo: true,
+    })
+    regime_id = regime.id
+    tarifarios_repo.register_regime_alimentacao(
+      regime.id,
+      regime.titulo,
+      regime.cor_pulseira
+    )
+    await tarifarios_repo.create({
+      hotel_id: HOTEL_ID,
+      categoria_quarto_ids: [cat.id],
+      regime_alimentacao_id: regime.id,
+      nome: 'Tarifa Café',
+      datas: ['2026-12-05', '2026-12-06'],
+      valor_diaria: '200.00',
+      ativo: true,
+    })
+  })
+
+  function post_quote(
+    extra: Record<string, unknown> = {},
+    hotel_id = HOTEL_ID
+  ) {
+    return app.inject({
+      method: 'POST',
+      url: '/orcamentos',
+      cookies: { token: make_token(app, hotel_id) },
+      payload: {
+        regime_alimentacao_id: regime_id,
+        categoria_quarto_id: categoria_id,
+        check_in: '2026-12-05',
+        check_out: '2026-12-07',
+        quantidade_adultos: 2,
+        lead: {
+          nome: 'Fernanda Lima',
+          telefone: '11977778888',
+          email: 'fernanda@exemplo.com',
+        },
+        ...extra,
+      },
+    })
+  }
+
+  function put_quote(
+    id: string,
+    payload: Record<string, unknown>,
+    hotel_id = HOTEL_ID
+  ) {
+    return app.inject({
+      method: 'PUT',
+      url: `/orcamentos/${id}`,
+      cookies: { token: make_token(app, hotel_id) },
+      payload,
+    })
+  }
+
+  function seed_guest(hotel_id = HOTEL_ID, nome_completo = 'Fernanda Lima') {
+    return guests_repo.create(hotel_id, { nome_completo })
+  }
+
+  describe('POST /orcamentos', () => {
+    it('returns 201 with hospede_id and hospede { id, nome_completo } (CA09)', async () => {
+      const guest = await seed_guest()
+
+      const res = await post_quote({ hospede_id: guest.id })
+
+      expect(res.statusCode).toBe(201)
+      expect(res.json().hospede_id).toBe(guest.id)
+      expect(res.json().hospede).toEqual({
+        id: guest.id,
+        nome_completo: 'Fernanda Lima',
+      })
+    })
+
+    it('keeps creating the lead alongside the guest link (RF10)', async () => {
+      const guest = await seed_guest()
+
+      const res = await post_quote({ hospede_id: guest.id })
+
+      expect(res.json().hospede_id).toBe(guest.id)
+      const lead = await leads_repo.find_by_id(res.json().lead_id, HOTEL_ID)
+      expect(lead?.nome).toBe('Fernanda Lima')
+    })
+
+    it('returns hospede_id null and hospede null without hospede_id (CA13)', async () => {
+      const res = await post_quote()
+
+      expect(res.statusCode).toBe(201)
+      expect(res.json().hospede_id).toBeNull()
+      expect(res.json().hospede ?? null).toBeNull()
+    })
+
+    it('returns 404 for a guest of another hotel and stores nothing (CA08)', async () => {
+      const other = await seed_guest(OTHER_HOTEL, 'Hóspede Outro Hotel')
+
+      const res = await post_quote({ hospede_id: other.id })
+
+      expect(res.statusCode).toBe(404)
+      expect(res.json()).toEqual({ message: 'Hóspede não encontrado.' })
+      expect(orcamentos_repo.items).toHaveLength(0)
+    })
+
+    it('returns 404 for an unknown guest (RF13)', async () => {
+      const res = await post_quote({ hospede_id: UNKNOWN_ID })
+
+      expect(res.statusCode).toBe(404)
+      expect(res.json()).toEqual({ message: 'Hóspede não encontrado.' })
+    })
+
+    it('returns 400 when hospede_id is not a uuid', async () => {
+      const res = await post_quote({ hospede_id: 'abc' })
+
+      expect(res.statusCode).toBe(400)
+      expect(orcamentos_repo.items).toHaveLength(0)
+    })
+  })
+
+  describe('GET /orcamentos/:id', () => {
+    it('returns the linked guest of the quote', async () => {
+      const guest = await seed_guest()
+      const id = (await post_quote({ hospede_id: guest.id })).json().id
+
+      const res = await app.inject({
+        method: 'GET',
+        url: `/orcamentos/${id}`,
+        cookies: { token: make_token(app, HOTEL_ID) },
+      })
+
+      expect(res.statusCode).toBe(200)
+      expect(res.json().hospede_id).toBe(guest.id)
+      expect(res.json().hospede).toEqual({
+        id: guest.id,
+        nome_completo: 'Fernanda Lima',
+      })
+    })
+  })
+
+  describe('PUT /orcamentos/:id', () => {
+    it('keeps the link when hospede_id is absent (CA09)', async () => {
+      const guest = await seed_guest()
+      const id = (await post_quote({ hospede_id: guest.id })).json().id
+
+      const res = await put_quote(id, { observacoes: 'Chegada tarde' })
+
+      expect(res.statusCode).toBe(200)
+      expect(res.json().hospede_id).toBe(guest.id)
+    })
+
+    it('unlinks the guest when hospede_id is null (CA09)', async () => {
+      const guest = await seed_guest()
+      const id = (await post_quote({ hospede_id: guest.id })).json().id
+
+      const res = await put_quote(id, { hospede_id: null })
+
+      expect(res.statusCode).toBe(200)
+      expect(res.json().hospede_id).toBeNull()
+      expect(res.json().hospede ?? null).toBeNull()
+    })
+
+    it('links a guest of the same hotel and returns its name', async () => {
+      const id = (await post_quote()).json().id
+      const guest = await seed_guest(HOTEL_ID, 'Joana Prado')
+
+      const res = await put_quote(id, { hospede_id: guest.id })
+
+      expect(res.statusCode).toBe(200)
+      expect(res.json().hospede).toEqual({
+        id: guest.id,
+        nome_completo: 'Joana Prado',
+      })
+    })
+
+    it('returns 404 for a guest of another hotel and keeps the current link (CA08)', async () => {
+      const guest = await seed_guest()
+      const other = await seed_guest(OTHER_HOTEL, 'Hóspede Outro Hotel')
+      const id = (await post_quote({ hospede_id: guest.id })).json().id
+
+      const res = await put_quote(id, { hospede_id: other.id })
+
+      expect(res.statusCode).toBe(404)
+      expect(res.json()).toEqual({ message: 'Hóspede não encontrado.' })
+      expect((await orcamentos_repo.find_by_id(id, HOTEL_ID))?.hospede_id).toBe(
+        guest.id
+      )
+    })
+
+    it('does not let hotel B link or unlink the guest of a quote of hotel A', async () => {
+      const guest = await seed_guest()
+      const id = (await post_quote({ hospede_id: guest.id })).json().id
+
+      const res = await put_quote(id, { hospede_id: null }, OTHER_HOTEL)
+
+      expect(res.statusCode).toBe(404)
+      expect((await orcamentos_repo.find_by_id(id, HOTEL_ID))?.hospede_id).toBe(
+        guest.id
+      )
     })
   })
 })

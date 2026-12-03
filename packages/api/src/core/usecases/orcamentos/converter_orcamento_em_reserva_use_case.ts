@@ -11,6 +11,7 @@ import {
   ReservaConflitoError,
   ReservaValidationError,
 } from '@/core/errors/reserva_errors'
+import type { IGuestRepository } from '@/core/repositories/guests/guest.repository'
 import type { IOrcamentoRepository } from '@/core/repositories/orcamentos/orcamento_repository'
 import type { IParceiroComercialRepository } from '@/core/repositories/parceiros_comerciais/parceiro_comercial_repository'
 import type { IQuartoRepository } from '@/core/repositories/quartos/quarto.repository'
@@ -19,7 +20,9 @@ import type {
   IReservaHospedeRepository,
   IReservaRepository,
 } from '@/core/repositories/reservas/reserva_repository'
+import { find_linked_guest } from '@/core/services/linked_guest_service'
 import { montar_observacoes_conversao } from '@/core/services/observacoes_conversao_service'
+import { TitularGuestService } from '@/core/services/titular_guest_service'
 import type { ConsultarDisponibilidadeUseCase } from '@/core/usecases/reservas/consultar_disponibilidade_use_case'
 
 const MAX_ALTERNATIVAS = 5
@@ -40,8 +43,13 @@ export class ConverterOrcamentoEmReservaUseCase {
     private readonly regimes: IRegimeAlimentacaoRepository,
     private readonly parceiros: IParceiroComercialRepository,
     private readonly disponibilidade: ConsultarDisponibilidadeUseCase,
-    private readonly obter_data_hoje: () => string
-  ) {}
+    private readonly obter_data_hoje: () => string,
+    private readonly guests?: IGuestRepository
+  ) {
+    this.titular_service = new TitularGuestService(guests, hospedes)
+  }
+
+  private readonly titular_service: TitularGuestService
 
   async execute(input: ConverterOrcamentoEmReservaInput): Promise<Reserva> {
     const { hotel_id, quarto_id, user_id } = input
@@ -60,6 +68,17 @@ export class ConverterOrcamentoEmReservaUseCase {
     if (!lead) {
       throw new OrcamentoValidationError('Lead do orçamento não encontrado.')
     }
+
+    if (orcamento.hospede_id) {
+      await find_linked_guest(this.guests, hotel_id, orcamento.hospede_id)
+    }
+    const titular_input = {
+      hospede_id: orcamento.hospede_id,
+      nome: lead.nome,
+      telefone: lead.telefone || null,
+      email: lead.email || null,
+    }
+    this.titular_service.validate(titular_input)
 
     const quarto = await this.quartos.find_by_id(quarto_id, hotel_id)
     if (!quarto) {
@@ -133,6 +152,12 @@ export class ConverterOrcamentoEmReservaUseCase {
       )
     }
 
+    // Titular resolvido (vinculado ou criado) e a linha da posição 1 montada
+    // antes de qualquer escrita da reserva; reserva + pivô gravadas juntas (RNF06).
+    const titular = await this.titular_service.position(
+      hotel_id,
+      await this.titular_service.resolve(hotel_id, titular_input)
+    )
     const codigo = await this.reservas.gerar_proximo_codigo(hotel_id)
     const reserva = await this.reservas.create({
       hotel_id,
@@ -165,20 +190,8 @@ export class ConverterOrcamentoEmReservaUseCase {
         cupom_desconto: orcamento.cupom_desconto,
       }),
       orcamento_id: orcamento.id,
+      titular,
     })
-
-    const slots = []
-    for (let posicao = 1; posicao <= total_pessoas; posicao++) {
-      slots.push({
-        reserva_id: reserva.id,
-        posicao,
-        ficha_status: 'pendente' as const,
-        nome_completo: posicao === 1 ? reserva.titular_nome : null,
-        telefone: posicao === 1 ? reserva.titular_telefone : null,
-        email: posicao === 1 ? reserva.titular_email : null,
-      })
-    }
-    await this.hospedes.create_many(slots)
 
     await this.reservas.create_status_historico(
       reserva.id,
@@ -192,7 +205,10 @@ export class ConverterOrcamentoEmReservaUseCase {
       codigo: reserva.codigo,
     })
 
-    const hospedes = await this.hospedes.find_by_reserva_id(reserva.id)
+    const hospedes = await this.hospedes.find_by_reserva_id(
+      hotel_id,
+      reserva.id
+    )
     return new Reserva({
       ...reserva,
       hospedes,

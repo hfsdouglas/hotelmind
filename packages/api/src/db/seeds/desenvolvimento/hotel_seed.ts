@@ -21,7 +21,7 @@ export async function seedHotel(client: DB = db): Promise<SeedHotelResult> {
       telefone_comercial: '11999999999',
       enderecos: {
         create: {
-          rua: 'Rua das Flores',
+          logradouro: 'Rua das Flores',
           numero: '100',
           bairro: 'Centro',
           cep: '01310100',

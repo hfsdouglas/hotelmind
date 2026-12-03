@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { ParceiroComercial } from '@/core/entities/parceiro_comercial'
+import { AddressValidationError } from '@/core/errors/address_errors'
 import {
   ParceiroComercialConflictError,
   ParceiroComercialNotFoundError,
@@ -47,6 +48,8 @@ function parceiro_to_response(p: ParceiroComercial) {
     cidade: p.cidade,
     estado: p.estado,
     cep: p.cep,
+    endereco_estrangeiro: p.endereco_estrangeiro,
+    cmun: p.cmun,
     pais: p.pais,
 
     modelo_tarifario: p.modelo_tarifario,
@@ -101,7 +104,10 @@ export async function parceiros_comerciais_routes(app: FastifyTypedInstance) {
         if (error instanceof ParceiroComercialConflictError) {
           return reply.status(409).send({ message: error.message })
         }
-        if (error instanceof ParceiroComercialValidationError) {
+        if (
+          error instanceof ParceiroComercialValidationError ||
+          error instanceof AddressValidationError
+        ) {
           return reply.status(400).send({ message: error.message })
         }
         throw error
@@ -198,7 +204,10 @@ export async function parceiros_comerciais_routes(app: FastifyTypedInstance) {
         if (error instanceof ParceiroComercialConflictError) {
           return reply.status(409).send({ message: error.message })
         }
-        if (error instanceof ParceiroComercialValidationError) {
+        if (
+          error instanceof ParceiroComercialValidationError ||
+          error instanceof AddressValidationError
+        ) {
           return reply.status(400).send({ message: error.message })
         }
         throw error
@@ -235,7 +244,10 @@ export async function parceiros_comerciais_routes(app: FastifyTypedInstance) {
         if (error instanceof ParceiroComercialNotFoundError) {
           return reply.status(404).send({ message: error.message })
         }
-        if (error instanceof ParceiroComercialValidationError) {
+        if (
+          error instanceof ParceiroComercialValidationError ||
+          error instanceof AddressValidationError
+        ) {
           return reply.status(400).send({ message: error.message })
         }
         throw error

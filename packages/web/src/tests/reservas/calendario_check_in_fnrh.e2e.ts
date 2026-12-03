@@ -40,13 +40,14 @@ test.describe('Calendário: check-in com fichas FNRH pendentes (US3)', () => {
     ).not.toHaveAttribute('data-status', 'check_in')
   })
 
-  test('não exibe o aviso de preenchimento opcional e lista o rascunho', async ({
+  test('não exibe o aviso de preenchimento opcional e lista as fichas só como pendentes (Rev. 2, CA28)', async ({
     page,
   }) => {
     const dialog = await abrir_check_in_da_102(page)
 
     await expect(dialog.getByText('O preenchimento é opcional.')).toHaveCount(0)
-    await expect(dialog.getByText('Carlos Lima - Rascunho')).toBeVisible()
+    await expect(dialog.getByText('Carlos Lima - Pendente')).toBeVisible()
+    await expect(dialog.getByText(/Rascunho/)).toHaveCount(0)
   })
 
   test('faz o check-in sem preencher e permanece no calendário', async ({

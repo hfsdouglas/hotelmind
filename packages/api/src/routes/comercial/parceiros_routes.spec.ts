@@ -252,4 +252,214 @@ describe('Parceiros Comerciais Routes', () => {
     expect(response.statusCode).toBe(204)
     expect(repo.items).toHaveLength(0)
   })
+
+  describe('endereço: endereco_estrangeiro e cmun (consulta de CEP)', () => {
+    const OUTRO_HOTEL_ID = 'hotel-456'
+
+    const base_payload = {
+      tipo_parceiro: 'agencia_viagens',
+      tipo_pessoa: 'PJ',
+      razao_social: 'Turismo Paulista Ltda',
+      documento: CNPJ_VALIDO,
+      logradouro: 'Avenida Paulista',
+      numero: '1000',
+      bairro: 'Bela Vista',
+      cidade: 'São Paulo',
+      estado: 'SP',
+      cep: '01310-930',
+      pais: 'Brasil',
+      modelo_tarifario: 'comissionada',
+      politica_faturamento: 'faturado',
+    }
+
+    async function criar_parceiro(
+      hotel_id: string,
+      extra: Record<string, unknown> = {}
+    ) {
+      return repo.create({
+        hotel_id,
+        tipo_parceiro: 'agencia_viagens',
+        tipo_pessoa: 'PJ',
+        razao_social: `Parceiro ${hotel_id}`,
+        documento: CNPJ_VALIDO,
+        modelo_tarifario: 'comissionada',
+        politica_faturamento: 'prepago',
+        cep: '01310930',
+        ...extra,
+      })
+    }
+
+    it('POST salva o CEP só com dígitos, endereco_estrangeiro e cmun e devolve no GET (CA01, CA12)', async () => {
+      const criado = await app.inject({
+        method: 'POST',
+        url: '/comercial/parceiros',
+        cookies: { token },
+        payload: {
+          ...base_payload,
+          endereco_estrangeiro: false,
+          cmun: '3550308',
+        },
+      })
+
+      expect(criado.statusCode).toBe(201)
+      expect(criado.json()).toMatchObject({
+        cep: '01310930',
+        endereco_estrangeiro: false,
+        cmun: '3550308',
+      })
+
+      const buscado = await app.inject({
+        method: 'GET',
+        url: `/comercial/parceiros/${criado.json().id}`,
+        cookies: { token },
+      })
+
+      expect(buscado.statusCode).toBe(200)
+      expect(buscado.json()).toMatchObject({
+        endereco_estrangeiro: false,
+        cmun: '3550308',
+      })
+    })
+
+    it('POST sem os campos novos assume endereco_estrangeiro false e cmun null', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/comercial/parceiros',
+        cookies: { token },
+        payload: base_payload,
+      })
+
+      expect(response.statusCode).toBe(201)
+      expect(response.json()).toMatchObject({
+        endereco_estrangeiro: false,
+        cmun: null,
+      })
+    })
+
+    it('POST com endereco_estrangeiro mantém o código postal e salva cmun como null (CA03, CA11)', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/comercial/parceiros',
+        cookies: { token },
+        payload: {
+          ...base_payload,
+          estrangeiro: true,
+          documento: null,
+          cep: 'SW1A 1AA',
+          pais: 'Reino Unido',
+          endereco_estrangeiro: true,
+          cmun: '3550308',
+        },
+      })
+
+      expect(response.statusCode).toBe(201)
+      expect(response.json()).toMatchObject({
+        cep: 'SW1A 1AA',
+        estrangeiro: true,
+        endereco_estrangeiro: true,
+        cmun: null,
+      })
+    })
+
+    it.each([
+      ['CEP brasileiro com 7 dígitos', { cep: '1310-930' }],
+      ['CEP brasileiro com letras', { cep: 'SW1A 1AA' }],
+      [
+        'código postal estrangeiro com 11 caracteres',
+        { cep: 'SW1A 1AA 12', endereco_estrangeiro: true },
+      ],
+      ['cmun com 6 dígitos', { cmun: '355030' }],
+      ['cmun com letras', { cmun: 'ABCDEFG' }],
+    ])('POST responde 400 para %s e não cria nada (CA11)', async (_caso, extra) => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/comercial/parceiros',
+        cookies: { token },
+        payload: { ...base_payload, ...extra },
+      })
+
+      expect(response.statusCode).toBe(400)
+      expect(repo.items).toHaveLength(0)
+    })
+
+    it('PUT atualiza endereco_estrangeiro e cmun', async () => {
+      const criado = await criar_parceiro(HOTEL_ID)
+
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/comercial/parceiros/${criado.id}`,
+        cookies: { token },
+        payload: {
+          cep: '01310-930',
+          endereco_estrangeiro: false,
+          cmun: '3550308',
+        },
+      })
+
+      expect(response.statusCode).toBe(200)
+      expect(response.json()).toMatchObject({
+        cep: '01310930',
+        endereco_estrangeiro: false,
+        cmun: '3550308',
+      })
+    })
+
+    it('PUT responde 400 para CEP inválido e mantém o parceiro', async () => {
+      const criado = await criar_parceiro(HOTEL_ID)
+
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/comercial/parceiros/${criado.id}`,
+        cookies: { token },
+        payload: { cep: '123', endereco_estrangeiro: false },
+      })
+
+      expect(response.statusCode).toBe(400)
+      expect(repo.items[0].cep).toBe('01310930')
+    })
+
+    it('GET de parceiro de outro hotel responde 404 (CA15)', async () => {
+      const outro = await criar_parceiro(OUTRO_HOTEL_ID)
+
+      const response = await app.inject({
+        method: 'GET',
+        url: `/comercial/parceiros/${outro.id}`,
+        cookies: { token },
+      })
+
+      expect(response.statusCode).toBe(404)
+      expect(response.json()).not.toHaveProperty('cep')
+    })
+
+    it('PUT em parceiro de outro hotel responde 404 e não altera o endereço (CA15)', async () => {
+      const outro = await criar_parceiro(OUTRO_HOTEL_ID)
+
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/comercial/parceiros/${outro.id}`,
+        cookies: { token },
+        payload: { cep: 'XYZ 999', endereco_estrangeiro: true },
+      })
+
+      expect(response.statusCode).toBe(404)
+      expect(repo.items.find(item => item.id === outro.id)?.cep).toBe(
+        '01310930'
+      )
+    })
+
+    it('GET /comercial/parceiros lista só parceiros do hotel do JWT (CA15)', async () => {
+      await criar_parceiro(HOTEL_ID)
+      await criar_parceiro(OUTRO_HOTEL_ID)
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/comercial/parceiros',
+        cookies: { token },
+      })
+
+      expect(response.statusCode).toBe(200)
+      expect(response.json().data).toHaveLength(1)
+      expect(response.json().data[0].hotel_id).toBe(HOTEL_ID)
+    })
+  })
 })
