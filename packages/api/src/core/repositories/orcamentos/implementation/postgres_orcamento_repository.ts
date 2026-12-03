@@ -16,6 +16,7 @@ import type {
 
 const DEFAULT_INCLUDE = {
   lead: true,
+  hospede: { select: { id: true, nome_completo: true } },
   regime_alimentacao: true,
   categoria_quarto: true,
   parceiro: true,
@@ -28,6 +29,10 @@ function map_row(row: any): Orcamento {
     id: row.id,
     hotel_id: row.hotel_id,
     lead_id: row.lead_id,
+    hospede_id: row.hospede_id ?? null,
+    hospede: row.hospede
+      ? { id: row.hospede.id, nome_completo: row.hospede.nome_completo }
+      : null,
     parceiro_id: row.parceiro_id ?? null,
     regime_alimentacao_id: row.regime_alimentacao_id,
     categoria_quarto_id: row.categoria_quarto_id,
@@ -75,7 +80,7 @@ function map_row(row: any): Orcamento {
           email_comercial: row.hotel.email_comercial,
           endereco: row.hotel.enderecos?.[0]
             ? {
-                rua: row.hotel.enderecos[0].rua,
+                rua: row.hotel.enderecos[0].logradouro,
                 numero: row.hotel.enderecos[0].numero,
                 bairro: row.hotel.enderecos[0].bairro,
                 complemento: row.hotel.enderecos[0].complemento,
@@ -126,6 +131,7 @@ export class PostgresOrcamentoRepository implements IOrcamentoRepository {
       data: {
         hotel_id: data.hotel_id,
         lead_id: data.lead_id,
+        hospede_id: data.hospede_id ?? null,
         parceiro_id: data.parceiro_id ?? null,
         regime_alimentacao_id: data.regime_alimentacao_id,
         categoria_quarto_id: data.categoria_quarto_id,
@@ -155,6 +161,7 @@ export class PostgresOrcamentoRepository implements IOrcamentoRepository {
 
   async update(data: UpdateOrcamentoData): Promise<Orcamento> {
     const updateData: Prisma.OrcamentoUncheckedUpdateInput = {
+      ...(data.hospede_id !== undefined ? { hospede_id: data.hospede_id } : {}),
       ...(data.parceiro_id !== undefined
         ? { parceiro_id: data.parceiro_id }
         : {}),

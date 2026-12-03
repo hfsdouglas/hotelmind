@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { ReservaValidationError } from '@/core/errors/reserva_errors'
 import { TarifarioSemCoberturaError } from '@/core/errors/tarifario_errors'
+import { InMemoryGuestRepository } from '@/core/repositories/guests/in-memory/in_memory_guest_repository'
 import { InMemoryParceiroComercialRepository } from '@/core/repositories/parceiros_comerciais/in-memory/in_memory_parceiro_comercial_repository'
 import { InMemoryQuartoRepository } from '@/core/repositories/quartos/in-memory/in_memory_quarto_repository'
 import { InMemoryRegimeAlimentacaoRepository } from '@/core/repositories/regimes_alimentacao/in-memory/in_memory_regime_alimentacao_repository'
@@ -30,7 +31,8 @@ describe('Parceiro Comercial na Reserva (US3)', () => {
   let regime_id: string
 
   beforeEach(async () => {
-    hospedes_repo = new InMemoryReservaHospedeRepository()
+    const guests_repo = new InMemoryGuestRepository()
+    hospedes_repo = new InMemoryReservaHospedeRepository(undefined, guests_repo)
     reservas_repo = new InMemoryReservaRepository(hospedes_repo)
     quartos_repo = new InMemoryQuartoRepository()
     regimes_repo = new InMemoryRegimeAlimentacaoRepository()
@@ -51,7 +53,9 @@ describe('Parceiro Comercial na Reserva (US3)', () => {
       tarifarios_repo,
       parceiros_repo,
       undefined,
-      disponibilidade_use_case
+      disponibilidade_use_case,
+      undefined,
+      guests_repo
     )
 
     editar_use_case = new EditarReservaUseCase(
@@ -95,7 +99,7 @@ describe('Parceiro Comercial na Reserva (US3)', () => {
     // Tarifa pública geral para cat-1
     await tarifarios_repo.create({
       hotel_id,
-      categoria_quarto_id: 'cat-1',
+      categoria_quarto_ids: ['cat-1'],
       regime_alimentacao_id: regime_id,
       nome: 'Tarifa Balcão Padrão',
       valor_diaria: '250.00',
@@ -120,7 +124,7 @@ describe('Parceiro Comercial na Reserva (US3)', () => {
     await tarifarios_repo.create({
       hotel_id,
       parceiro_id: parceiro.id,
-      categoria_quarto_id: 'cat-1',
+      categoria_quarto_ids: ['cat-1'],
       regime_alimentacao_id: regime_id,
       nome: 'Tarifa Acordada CVC',
       valor_diaria: '180.00',
@@ -162,7 +166,7 @@ describe('Parceiro Comercial na Reserva (US3)', () => {
     await tarifarios_repo.create({
       hotel_id,
       parceiro_id: parceiro.id,
-      categoria_quarto_id: 'cat-2',
+      categoria_quarto_ids: ['cat-2'],
       regime_alimentacao_id: regime_id,
       nome: 'Tarifa Petrobras Executivo',
       valor_diaria: '320.00',
@@ -295,7 +299,7 @@ describe('Parceiro Comercial na Reserva (US3)', () => {
     await tarifarios_repo.create({
       hotel_id,
       parceiro_id: parceiroA.id,
-      categoria_quarto_id: 'cat-1',
+      categoria_quarto_ids: ['cat-1'],
       regime_alimentacao_id: regime_id,
       nome: 'Tarifa A',
       valor_diaria: '200.00',
@@ -306,7 +310,7 @@ describe('Parceiro Comercial na Reserva (US3)', () => {
     await tarifarios_repo.create({
       hotel_id,
       parceiro_id: parceiroB.id,
-      categoria_quarto_id: 'cat-1',
+      categoria_quarto_ids: ['cat-1'],
       regime_alimentacao_id: regime_id,
       nome: 'Tarifa B Especial',
       valor_diaria: '160.00',

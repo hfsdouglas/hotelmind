@@ -6,9 +6,11 @@ import {
   validatorCompiler,
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { User } from '@/core/entities/user'
 import { InMemoryGroupRepository } from '@/core/repositories/groups/in-memory/in_memory_group_repository'
+import { InMemoryGuestAddressRepository } from '@/core/repositories/guest_addresses/in-memory/in_memory_guest_address_repository'
+import { InMemoryGuestRepository } from '@/core/repositories/guests/in-memory/in_memory_guest_repository'
 import { InMemoryHotelConfiguracaoRepository } from '@/core/repositories/hotels/in-memory/in_memory_hotel_configuracao_repository'
 import { InMemoryParceiroComercialRepository } from '@/core/repositories/parceiros_comerciais/in-memory/in_memory_parceiro_comercial_repository'
 import { InMemoryQuartoRepository } from '@/core/repositories/quartos/in-memory/in_memory_quarto_repository'
@@ -27,6 +29,8 @@ const TEST_SECRET = 'test-jwt-secret-reservas'
 
 let reservas_repo: InMemoryReservaRepository
 let hospedes_repo: InMemoryReservaHospedeRepository
+let guests_repo: InMemoryGuestRepository
+let guest_addresses: InMemoryGuestAddressRepository
 let quartos_repo: InMemoryQuartoRepository
 let regimes_repo: InMemoryRegimeAlimentacaoRepository
 let tarifarios_repo: InMemoryTarifarioRepository
@@ -36,6 +40,26 @@ let group_repo: InMemoryGroupRepository
 let user_repo: InMemoryUserRepository
 
 vi.mock('@/lib/prisma', () => ({ db: {} }))
+
+vi.mock(
+  '@/core/repositories/guests/implementation/postgres_guest_repository',
+  () => ({
+    // biome-ignore lint/complexity/useArrowFunction: constructor function for new operator
+    PostgresGuestRepository: vi.fn(function () {
+      return guests_repo
+    }),
+  })
+)
+
+vi.mock(
+  '@/core/repositories/guest_addresses/implementation/postgres_guest_address_repository',
+  () => ({
+    // biome-ignore lint/complexity/useArrowFunction: constructor function for new operator
+    PostgresGuestAddressRepository: vi.fn(function () {
+      return guest_addresses
+    }),
+  })
+)
 
 vi.mock(
   '@/core/repositories/reservas/implementation/postgres_reserva_repository',
@@ -156,7 +180,12 @@ describe('Reservas Routes', () => {
   let app: FastifyInstance
 
   beforeEach(async () => {
-    hospedes_repo = new InMemoryReservaHospedeRepository()
+    guests_repo = new InMemoryGuestRepository()
+    guest_addresses = new InMemoryGuestAddressRepository()
+    hospedes_repo = new InMemoryReservaHospedeRepository(
+      guest_addresses,
+      guests_repo
+    )
     reservas_repo = new InMemoryReservaRepository(hospedes_repo)
     quartos_repo = new InMemoryQuartoRepository()
     regimes_repo = new InMemoryRegimeAlimentacaoRepository()
@@ -186,7 +215,7 @@ describe('Reservas Routes', () => {
 
     await tarifarios_repo.create({
       hotel_id: HOTEL_ID,
-      categoria_quarto_id: 'cat-master',
+      categoria_quarto_ids: ['cat-master'],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifário Master',
       valor_diaria: '300.00',
@@ -236,7 +265,7 @@ describe('Reservas Routes', () => {
     })
     await tarifarios_repo.create({
       hotel_id: HOTEL_ID,
-      categoria_quarto_id: 'cat-master',
+      categoria_quarto_ids: ['cat-master'],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifário Master',
       valor_diaria: '300.00',
@@ -294,7 +323,7 @@ describe('Reservas Routes', () => {
 
     await tarifarios_repo.create({
       hotel_id: HOTEL_ID,
-      categoria_quarto_id: 'cat-master',
+      categoria_quarto_ids: ['cat-master'],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifa',
       valor_diaria: '200.00',
@@ -348,7 +377,7 @@ describe('Reservas Routes', () => {
     await tarifarios_repo.create({
       hotel_id: HOTEL_ID,
       parceiro_id: parceiro.id,
-      categoria_quarto_id: 'cat-corp',
+      categoria_quarto_ids: ['cat-corp'],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifa Corporativa Especial',
       valor_diaria: '175.00',
@@ -367,6 +396,132 @@ describe('Reservas Routes', () => {
     expect(list).toHaveLength(1)
     expect(list[0].identificacao).toBe('301')
     expect(list[0].valor_total).toBe('175.00')
+  })
+
+  describe('GET /reservas/disponibilidade com ignorar_reserva_id', () => {
+    const OTHER_HOTEL_ID = 'hotel-res-outro-disp'
+
+    async function seed_cenario(hotel_id: string) {
+      const regime = await regimes_repo.create({
+        hotel_id,
+        titulo: 'Café da Manhã',
+        cor_pulseira: '#22c55e',
+        ativo: true,
+      })
+      const quartos = []
+      for (const identificacao of ['103', '102', '101']) {
+        quartos.push(
+          await quartos_repo.create({
+            hotel_id,
+            categoria_id: 'cat-suite',
+            identificacao,
+            limite_hospedes: 2,
+            camas: [{ tipo: 'casal', quantidade: 1 }],
+          })
+        )
+      }
+      await tarifarios_repo.create({
+        hotel_id,
+        categoria_quarto_ids: ['cat-suite'],
+        regime_alimentacao_id: regime.id,
+        nome: 'Tarifa Suíte',
+        valor_diaria: '200.00',
+        datas: ['2026-12-10', '2026-12-11'],
+        ativo: true,
+      })
+      const [, quarto_102] = quartos // seeded as 103, 102, 101
+      const reserva = await reservas_repo.create({
+        hotel_id,
+        codigo: `RES-${hotel_id}`,
+        titular_nome: 'Titular Atual',
+        quarto_id: quarto_102.id,
+        regime_alimentacao_id: regime.id,
+        check_in: '2026-12-10',
+        check_out: '2026-12-12',
+        quantidade_adultos: 2,
+        valor_total: '400.00',
+        detalhamento_diarias: [],
+        token_fnrh: `token-${hotel_id}-1234567890abcdef`,
+      })
+      return { regime, reserva }
+    }
+
+    function disponibilidade_url(regime_id: string, ignorar?: string) {
+      const base = `/reservas/disponibilidade?check_in=2026-12-10&check_out=2026-12-12&regime_alimentacao_id=${regime_id}&pessoas=2`
+      return ignorar ? `${base}&ignorar_reserva_id=${ignorar}` : base
+    }
+
+    it('retorna o quarto da reserva editada na ordem natural 101, 102, 103', async () => {
+      const token = make_token(app, HOTEL_ID)
+      const { regime, reserva } = await seed_cenario(HOTEL_ID)
+
+      const response = await app.inject({
+        method: 'GET',
+        url: disponibilidade_url(regime.id, reserva.id),
+        cookies: { token },
+      })
+
+      expect(response.statusCode).toBe(200)
+      expect(
+        response.json().map((q: { identificacao: string }) => q.identificacao)
+      ).toEqual(['101', '102', '103'])
+    })
+
+    it('sem ignorar_reserva_id mantém o quarto ocupado fora da lista', async () => {
+      const token = make_token(app, HOTEL_ID)
+      const { regime } = await seed_cenario(HOTEL_ID)
+
+      const response = await app.inject({
+        method: 'GET',
+        url: disponibilidade_url(regime.id),
+        cookies: { token },
+      })
+
+      expect(response.statusCode).toBe(200)
+      expect(
+        response.json().map((q: { identificacao: string }) => q.identificacao)
+      ).toEqual(['101', '103'])
+    })
+
+    it('rejeita ignorar_reserva_id que não é UUID com 400', async () => {
+      const token = make_token(app, HOTEL_ID)
+      const { regime } = await seed_cenario(HOTEL_ID)
+
+      const response = await app.inject({
+        method: 'GET',
+        url: disponibilidade_url(regime.id, 'nao-e-uuid'),
+        cookies: { token },
+      })
+
+      expect(response.statusCode).toBe(400)
+    })
+
+    it('ignorar reserva de outro hotel não libera nem expõe quartos alheios', async () => {
+      const token = make_token(app, HOTEL_ID)
+      const { regime } = await seed_cenario(HOTEL_ID)
+      const { reserva: reserva_outro_hotel } =
+        await seed_cenario(OTHER_HOTEL_ID)
+
+      const response = await app.inject({
+        method: 'GET',
+        url: disponibilidade_url(regime.id, reserva_outro_hotel.id),
+        cookies: { token },
+      })
+
+      expect(response.statusCode).toBe(200)
+      const list = response.json()
+      expect(
+        list.map((q: { identificacao: string }) => q.identificacao)
+      ).toEqual(['101', '103'])
+      const ids_outro_hotel = (
+        await quartos_repo.list(OTHER_HOTEL_ID, { pagina: 1, limite: 100 })
+      ).data.map(q => q.id)
+      expect(
+        list.some((q: { quarto_id: string }) =>
+          ids_outro_hotel.includes(q.quarto_id)
+        )
+      ).toBe(false)
+    })
   })
 
   it('GET /reservas lista reservas do hotel com paginação e filtros', async () => {
@@ -617,6 +772,76 @@ describe('Reservas Routes', () => {
 
       expect(response.statusCode).toBe(400)
     })
+
+    describe('instantes de check-in e check-out realizados', () => {
+      const CHECK_IN_AT = '2026-11-28T14:05:00.000Z'
+      const CHECK_OUT_AT = '2026-11-30T11:40:00.000Z'
+
+      function patch_status(reserva_id: string, status: string, token: string) {
+        return app.inject({
+          method: 'PATCH',
+          url: `/reservas/${reserva_id}/status`,
+          cookies: { token },
+          payload: { status },
+        })
+      }
+
+      beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['Date'] })
+        vi.setSystemTime(new Date(CHECK_IN_AT))
+      })
+
+      afterEach(() => {
+        vi.useRealTimers()
+      })
+
+      it('devolve check_in_realizado_em com o instante atual e check_out_realizado_em null no check-in (CA01)', async () => {
+        const token = make_token(app, HOTEL_ID)
+        const reserva = await criar_reserva(HOTEL_ID, 'confirmada')
+
+        const response = await patch_status(reserva.id, 'check_in', token)
+
+        expect(response.statusCode).toBe(200)
+        expect(response.json()).toMatchObject({
+          status: 'check_in',
+          check_in_realizado_em: CHECK_IN_AT,
+          check_out_realizado_em: null,
+        })
+      })
+
+      it('devolve check_out_realizado_em no check-out e mantém check_in_realizado_em (CA02)', async () => {
+        const token = make_token(app, HOTEL_ID)
+        const reserva = await criar_reserva(HOTEL_ID, 'confirmada')
+        await patch_status(reserva.id, 'check_in', token)
+        vi.setSystemTime(new Date(CHECK_OUT_AT))
+        const later_token = make_token(app, HOTEL_ID)
+
+        const response = await patch_status(
+          reserva.id,
+          'check_out',
+          later_token
+        )
+
+        expect(response.statusCode).toBe(200)
+        expect(response.json()).toMatchObject({
+          status: 'check_out',
+          check_in_realizado_em: CHECK_IN_AT,
+          check_out_realizado_em: CHECK_OUT_AT,
+        })
+      })
+
+      it('retorna 404 quando o hotel B faz check-in na reserva do hotel A e não grava o instante (CA12)', async () => {
+        const token_b = make_token(app, OTHER_HOTEL_ID)
+        const reserva = await criar_reserva(HOTEL_ID, 'confirmada')
+
+        const response = await patch_status(reserva.id, 'check_in', token_b)
+
+        expect(response.statusCode).toBe(404)
+        const atual = await reservas_repo.find_by_id(reserva.id, HOTEL_ID)
+        expect(atual?.status).toBe('confirmada')
+        expect(atual?.check_in_realizado_em).toBeNull()
+      })
+    })
   })
   describe('GET /reservas/:id', () => {
     const OTHER_HOTEL_ID = 'hotel-res-outro'
@@ -643,7 +868,10 @@ describe('Reservas Routes', () => {
       responsavel_posicao: 1,
     }
 
-    async function criar_reserva_com_ficha(hotel_id: string) {
+    async function criar_reserva_com_ficha(
+      hotel_id: string,
+      quantidade_adultos = 1
+    ) {
       const reserva = await reservas_repo.create({
         hotel_id,
         codigo: 'RES-0102',
@@ -652,25 +880,61 @@ describe('Reservas Routes', () => {
         regime_alimentacao_id: 'r1',
         check_in: '2026-12-01',
         check_out: '2026-12-03',
-        quantidade_adultos: 1,
+        quantidade_adultos,
         valor_total: '1500.00',
         detalhamento_diarias: [],
         token_fnrh: 'token-1234567890abcdef12345678',
         status: 'confirmada',
       })
-      await hospedes_repo.create_many([
-        { reserva_id: reserva.id, posicao: 1, nome_completo: null },
-      ])
-      await hospedes_repo.update_ficha(reserva.id, 1, {
-        ...FICHA,
-        ficha_status: 'preenchida',
+      // Rev. 1: personal data + address live in the guest record; the pivot
+      // row only carries the stay data and the ficha status.
+      const guest = await guests_repo.create(hotel_id, {
+        nome_completo: FICHA.nome_completo,
+        data_nascimento: FICHA.data_nascimento,
+        sexo: FICHA.sexo,
+        nacionalidade: FICHA.nacionalidade,
+        profissao: FICHA.profissao,
+        tipo_documento: FICHA.tipo_documento,
+        numero_documento: FICHA.numero_documento,
+        telefone: FICHA.telefone,
+        email: FICHA.email,
       })
-      return reserva
+      await guest_addresses.create(hotel_id, guest.id, {
+        logradouro: FICHA.logradouro,
+        numero_endereco: FICHA.numero_endereco,
+        complemento: FICHA.complemento,
+        bairro: FICHA.bairro,
+        cidade: FICHA.cidade,
+        estado: FICHA.estado,
+        cep: FICHA.cep,
+        pais_residencia: FICHA.pais_residencia,
+        estrangeiro: false,
+        cmun: null,
+      })
+      await hospedes_repo.create({
+        hotel_id,
+        reserva_id: reserva.id,
+        hospede_id: guest.id,
+        posicao: 1,
+        ficha_status: 'pendente',
+        preenchido_por: null,
+        preenchido_em: null,
+      })
+      await hospedes_repo.upsert_ficha(hotel_id, reserva.id, 1, {
+        hospede_id: guest.id,
+        ficha_status: 'preenchida',
+        preenchido_por: 'hotel',
+        preenchido_em: new Date('2026-11-20T12:00:00.000Z'),
+        motivo_viagem: FICHA.motivo_viagem,
+        meio_transporte: FICHA.meio_transporte,
+        responsavel_posicao: FICHA.responsavel_posicao,
+      })
+      return { reserva, guest }
     }
 
     it('retorna 200 com todos os campos da ficha FNRH dos hóspedes', async () => {
       const token = make_token(app, HOTEL_ID)
-      const reserva = await criar_reserva_com_ficha(HOTEL_ID)
+      const { reserva, guest } = await criar_reserva_com_ficha(HOTEL_ID)
 
       const response = await app.inject({
         method: 'GET',
@@ -681,12 +945,44 @@ describe('Reservas Routes', () => {
       expect(response.statusCode).toBe(200)
       const body = response.json()
       expect(body.hospedes).toHaveLength(1)
-      expect(body.hospedes[0]).toMatchObject(FICHA)
+      expect(body.hospedes[0]).toMatchObject({
+        ...FICHA,
+        hospede_id: guest.id,
+        ficha_status: 'preenchida',
+        preenchido_por: 'hotel',
+      })
+    })
+
+    it('devolve total_hospedes posições, as vazias com id e hospede_id null (Rev. 1, CA22)', async () => {
+      const token = make_token(app, HOTEL_ID)
+      const { reserva } = await criar_reserva_com_ficha(HOTEL_ID, 3)
+
+      const response = await app.inject({
+        method: 'GET',
+        url: `/reservas/${reserva.id}`,
+        cookies: { token },
+      })
+
+      expect(response.statusCode).toBe(200)
+      const body = response.json()
+      expect(body.total_hospedes).toBe(3)
+      expect(body.fichas_preenchidas).toBe(1)
+      expect(body.hospedes).toHaveLength(3)
+      expect(body.hospedes[1]).toMatchObject({
+        posicao: 2,
+        id: null,
+        hospede_id: null,
+        ficha_status: 'pendente',
+        preenchido_por: null,
+        nome_completo: null,
+        endereco_estrangeiro: false,
+      })
+      expect(body.hospedes[2]).toMatchObject({ posicao: 3, id: null })
     })
 
     it('retorna 404 para reserva de outro hotel sem vazar dados', async () => {
       const token_b = make_token(app, OTHER_HOTEL_ID)
-      const reserva = await criar_reserva_com_ficha(HOTEL_ID)
+      const { reserva } = await criar_reserva_com_ficha(HOTEL_ID)
 
       const response = await app.inject({
         method: 'GET',
@@ -701,7 +997,7 @@ describe('Reservas Routes', () => {
     })
 
     it('retorna 401 sem token', async () => {
-      const reserva = await criar_reserva_com_ficha(HOTEL_ID)
+      const { reserva } = await criar_reserva_com_ficha(HOTEL_ID)
 
       const response = await app.inject({
         method: 'GET',
@@ -710,6 +1006,391 @@ describe('Reservas Routes', () => {
 
       expect(response.statusCode).toBe(401)
     })
+  })
+})
+
+describe('Reservas Routes - endereço da ficha: endereco_estrangeiro e cmun', () => {
+  const OTHER_HOTEL_ID = 'hotel-res-outro'
+  let app: FastifyInstance
+
+  /** Rev. 2: every ficha save validates the whole FNRH ficha. */
+  const FICHA_SEM_ENDERECO = {
+    nome_completo: 'Ana Souza',
+    nacionalidade: 'Brasileira',
+    data_nascimento: '1990-05-07',
+    sexo: 'F',
+    profissao: 'Médica',
+    tipo_documento: 'rg',
+    numero_documento: '12345678',
+    telefone: '11999998888',
+    motivo_viagem: 'Lazer',
+    meio_transporte: 'Carro',
+  }
+
+  const ENDERECO_CONSULTADO = {
+    ...FICHA_SEM_ENDERECO,
+    logradouro: 'Avenida Paulista',
+    numero_endereco: '1000',
+    complemento: 'Sala 1',
+    bairro: 'Bela Vista',
+    cidade: 'São Paulo',
+    estado: 'SP',
+    cep: '01310-930',
+    pais_residencia: 'Brasil',
+    endereco_estrangeiro: false,
+    cmun: '3550308',
+  }
+
+  beforeEach(async () => {
+    guests_repo = new InMemoryGuestRepository()
+    guest_addresses = new InMemoryGuestAddressRepository()
+    hospedes_repo = new InMemoryReservaHospedeRepository(
+      guest_addresses,
+      guests_repo
+    )
+    reservas_repo = new InMemoryReservaRepository(hospedes_repo)
+    quartos_repo = new InMemoryQuartoRepository()
+    regimes_repo = new InMemoryRegimeAlimentacaoRepository()
+    tarifarios_repo = new InMemoryTarifarioRepository()
+    parceiros_repo = new InMemoryParceiroComercialRepository()
+
+    app = await build_app()
+  })
+
+  async function criar_reserva(hotel_id: string) {
+    const reserva = await reservas_repo.create({
+      hotel_id,
+      codigo: 'RES-0201',
+      titular_nome: 'Ana Souza',
+      quarto_id: 'q1',
+      regime_alimentacao_id: 'r1',
+      check_in: '2026-12-01',
+      check_out: '2026-12-03',
+      quantidade_adultos: 1,
+      valor_total: '1500.00',
+      detalhamento_diarias: [],
+      token_fnrh: 'token-cep-1234567890abcdef1234',
+      status: 'confirmada',
+    })
+    return reserva
+  }
+
+  it('salva CEP só com dígitos, endereco_estrangeiro e cmun e devolve no GET (CA01, CA12)', async () => {
+    const token = make_token(app, HOTEL_ID)
+    const reserva = await criar_reserva(HOTEL_ID)
+
+    const salvo = await app.inject({
+      method: 'PUT',
+      url: `/reservas/${reserva.id}/hospedes/1`,
+      cookies: { token },
+      payload: ENDERECO_CONSULTADO,
+    })
+
+    expect(salvo.statusCode).toBe(200)
+    expect(salvo.json()).toMatchObject({
+      cep: '01310930',
+      endereco_estrangeiro: false,
+      cmun: '3550308',
+    })
+
+    const buscado = await app.inject({
+      method: 'GET',
+      url: `/reservas/${reserva.id}`,
+      cookies: { token },
+    })
+
+    expect(buscado.statusCode).toBe(200)
+    expect(buscado.json().hospedes[0]).toMatchObject({
+      cep: '01310930',
+      endereco_estrangeiro: false,
+      cmun: '3550308',
+    })
+  })
+
+  it('mantém o código postal estrangeiro alfanumérico e salva cmun como null (CA03, CA11)', async () => {
+    const token = make_token(app, HOTEL_ID)
+    const reserva = await criar_reserva(HOTEL_ID)
+
+    const response = await app.inject({
+      method: 'PUT',
+      url: `/reservas/${reserva.id}/hospedes/1`,
+      cookies: { token },
+      payload: {
+        ...ENDERECO_CONSULTADO,
+        logradouro: undefined,
+        cidade: undefined,
+        estado: undefined,
+        cep: ' SW1A 1AA ',
+        pais_residencia: 'Reino Unido',
+        endereco_estrangeiro: true,
+        cmun: '3550308',
+      },
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toMatchObject({
+      cep: 'SW1A 1AA',
+      endereco_estrangeiro: true,
+      cmun: null,
+    })
+  })
+
+  it.each([
+    ['CEP brasileiro com 7 dígitos', { cep: '0131093' }],
+    ['cmun com 6 dígitos', { cmun: '355030' }],
+    ['cmun com letras', { cmun: 'ABC1234' }],
+    [
+      'código postal estrangeiro com 11 caracteres',
+      { cep: 'SW1A 1AA 12', endereco_estrangeiro: true, cmun: null },
+    ],
+  ])('responde 400 para %s e não altera a ficha (CA11)', async (_caso, extra) => {
+    const token = make_token(app, HOTEL_ID)
+    const reserva = await criar_reserva(HOTEL_ID)
+
+    const response = await app.inject({
+      method: 'PUT',
+      url: `/reservas/${reserva.id}/hospedes/1`,
+      cookies: { token },
+      payload: { ...ENDERECO_CONSULTADO, ...extra },
+    })
+
+    expect(response.statusCode).toBe(400)
+    expect(hospedes_repo.items).toHaveLength(0)
+    expect(guest_addresses.items).toHaveLength(0)
+    expect(reserva.id).toBeDefined()
+  })
+
+  it('responde 404 quando o hotel B tenta salvar a ficha de uma reserva do hotel A (CA15)', async () => {
+    const token_b = make_token(app, OTHER_HOTEL_ID)
+    const reserva = await criar_reserva(HOTEL_ID)
+
+    const response = await app.inject({
+      method: 'PUT',
+      url: `/reservas/${reserva.id}/hospedes/1`,
+      cookies: { token: token_b },
+      payload: ENDERECO_CONSULTADO,
+    })
+
+    expect(response.statusCode).toBe(404)
+    expect(reserva.id).toBeDefined()
+    expect(hospedes_repo.items).toHaveLength(0)
+    expect(guest_addresses.items).toHaveLength(0)
+    const { data } = await guests_repo.list(OTHER_HOTEL_ID, {
+      pagina: 1,
+      limite: 50,
+    })
+    expect(data).toEqual([])
+  })
+})
+
+/**
+ * Rev. 1/Rev. 2: internal ficha save writes the guest record + address and
+ * upserts the pivot row; incomplete fichas → 400; conflicts → 409.
+ */
+describe('Reservas Routes - PUT /reservas/:id/hospedes/:posicao (Rev. 1/Rev. 2)', () => {
+  let app: FastifyInstance
+
+  const FICHA_COMPLETA = {
+    nome_completo: 'Marcos Braz',
+    nacionalidade: 'Brasileira',
+    data_nascimento: '1985-05-20',
+    sexo: 'Masculino',
+    profissao: 'Engenheiro',
+    tipo_documento: 'rg',
+    numero_documento: '12345678',
+    logradouro: 'Av Paulista',
+    cidade: 'São Paulo',
+    estado: 'SP',
+    telefone: '11999998888',
+    motivo_viagem: 'Lazer',
+    meio_transporte: 'Avião',
+  }
+
+  beforeEach(async () => {
+    guests_repo = new InMemoryGuestRepository()
+    guest_addresses = new InMemoryGuestAddressRepository()
+    hospedes_repo = new InMemoryReservaHospedeRepository(
+      guest_addresses,
+      guests_repo
+    )
+    reservas_repo = new InMemoryReservaRepository(hospedes_repo)
+    quartos_repo = new InMemoryQuartoRepository()
+    regimes_repo = new InMemoryRegimeAlimentacaoRepository()
+    tarifarios_repo = new InMemoryTarifarioRepository()
+    parceiros_repo = new InMemoryParceiroComercialRepository()
+
+    app = await build_app()
+  })
+
+  function criar_reserva(hotel_id = HOTEL_ID) {
+    return reservas_repo.create({
+      hotel_id,
+      codigo: `RES-${reservas_repo.items.length + 1}`,
+      titular_nome: 'Marcos',
+      quarto_id: 'q1',
+      regime_alimentacao_id: 'r1',
+      check_in: '2026-12-01',
+      check_out: '2026-12-03',
+      quantidade_adultos: 2,
+      valor_total: '500.00',
+      detalhamento_diarias: [],
+      token_fnrh: `token-ficha-${reservas_repo.items.length + 1}-abcdef123456`,
+      status: 'confirmada',
+    })
+  }
+
+  async function link_guest(
+    reserva_id: string,
+    posicao: number,
+    data: { nome_completo: string; numero_documento?: string }
+  ) {
+    const guest = await guests_repo.create(HOTEL_ID, {
+      nome_completo: data.nome_completo,
+      tipo_documento: data.numero_documento ? 'rg' : null,
+      numero_documento: data.numero_documento ?? null,
+    })
+    await hospedes_repo.create({
+      hotel_id: HOTEL_ID,
+      reserva_id,
+      hospede_id: guest.id,
+      posicao,
+      ficha_status: 'pendente',
+      preenchido_por: null,
+      preenchido_em: null,
+    })
+    return guest
+  }
+
+  function put_ficha(
+    reserva_id: string,
+    posicao: number,
+    payload: object,
+    hotel_id = HOTEL_ID
+  ) {
+    return app.inject({
+      method: 'PUT',
+      url: `/reservas/${reserva_id}/hospedes/${posicao}`,
+      cookies: { token: make_token(app, hotel_id) },
+      payload,
+    })
+  }
+
+  it('posição vazia: responde 200, cria o hóspede e devolve a ficha preenchida pelo hotel (CA19)', async () => {
+    const reserva = await criar_reserva()
+
+    const res = await put_ficha(reserva.id, 2, FICHA_COMPLETA)
+
+    expect(res.statusCode).toBe(200)
+    const { data } = await guests_repo.list(HOTEL_ID, { pagina: 1, limite: 50 })
+    expect(res.json()).toMatchObject({
+      posicao: 2,
+      hospede_id: data[0].id,
+      nome_completo: 'Marcos Braz',
+      ficha_status: 'preenchida',
+      preenchido_por: 'hotel',
+    })
+    expect(res.json().id).toEqual(expect.any(String))
+  })
+
+  it('posição vinculada: atualiza o cadastro do hóspede (CA20)', async () => {
+    const reserva = await criar_reserva()
+    const guest = await link_guest(reserva.id, 1, {
+      nome_completo: 'Marcos Antigo',
+    })
+
+    const res = await put_ficha(reserva.id, 1, FICHA_COMPLETA)
+
+    expect(res.statusCode).toBe(200)
+    expect(res.json().hospede_id).toBe(guest.id)
+    expect(await guests_repo.find_by_id(HOTEL_ID, guest.id)).toMatchObject({
+      nome_completo: 'Marcos Braz',
+    })
+  })
+
+  it('ficha incompleta → 400 e nada é gravado (CA27)', async () => {
+    const reserva = await criar_reserva()
+
+    const res = await put_ficha(reserva.id, 1, { nome_completo: 'Marcos Braz' })
+
+    expect(res.statusCode).toBe(400)
+    expect(hospedes_repo.items).toHaveLength(0)
+    const { meta } = await guests_repo.list(HOTEL_ID, { pagina: 1, limite: 50 })
+    expect(meta.total).toBe(0)
+  })
+
+  it('sem nome_completo em posição vazia → 400 (CA19)', async () => {
+    const reserva = await criar_reserva()
+    const { nome_completo: _omit, ...sem_nome } = FICHA_COMPLETA
+
+    const res = await put_ficha(reserva.id, 1, sem_nome)
+
+    expect(res.statusCode).toBe(400)
+    expect(hospedes_repo.items).toHaveLength(0)
+  })
+
+  it('aceita concluir e o ignora (CA27)', async () => {
+    const reserva = await criar_reserva()
+
+    const res = await put_ficha(reserva.id, 1, {
+      ...FICHA_COMPLETA,
+      concluir: false,
+    })
+
+    expect(res.statusCode).toBe(200)
+    expect(res.json().ficha_status).toBe('preenchida')
+  })
+
+  it('409 quando o hóspede já está em outra posição da reserva (CA21)', async () => {
+    const reserva = await criar_reserva()
+    await link_guest(reserva.id, 1, {
+      nome_completo: 'Marcos Braz',
+      numero_documento: '12345678',
+    })
+
+    const res = await put_ficha(reserva.id, 2, FICHA_COMPLETA)
+
+    expect(res.statusCode).toBe(409)
+    expect(res.json()).toEqual({
+      message: 'Este hóspede já está em outra posição da reserva.',
+    })
+    expect(hospedes_repo.items).toHaveLength(1)
+  })
+
+  it('409 ao trocar o documento para o de outro hóspede do hotel (CA21)', async () => {
+    const reserva = await criar_reserva()
+    const vinculado = await link_guest(reserva.id, 1, {
+      nome_completo: 'Marcos Antigo',
+      numero_documento: '99999999',
+    })
+    await guests_repo.create(HOTEL_ID, {
+      nome_completo: 'Dono do Documento',
+      tipo_documento: 'rg',
+      numero_documento: '12345678',
+    })
+
+    const res = await put_ficha(reserva.id, 1, FICHA_COMPLETA)
+
+    expect(res.statusCode).toBe(409)
+    expect(res.json()).toEqual({
+      message: 'Já existe hóspede com este documento.',
+    })
+    expect(await guests_repo.find_by_id(HOTEL_ID, vinculado.id)).toMatchObject({
+      numero_documento: '99999999',
+    })
+  })
+
+  it('404 para reserva de outro hotel e nada é gravado (RNF01)', async () => {
+    const reserva = await criar_reserva()
+
+    const res = await put_ficha(
+      reserva.id,
+      1,
+      FICHA_COMPLETA,
+      'hotel-res-outro'
+    )
+
+    expect(res.statusCode).toBe(404)
+    expect(hospedes_repo.items).toHaveLength(0)
   })
 })
 
@@ -777,7 +1458,12 @@ describe('Reservas Routes - descontos e limite (spec 042)', () => {
   }
 
   beforeEach(async () => {
-    hospedes_repo = new InMemoryReservaHospedeRepository()
+    guests_repo = new InMemoryGuestRepository()
+    guest_addresses = new InMemoryGuestAddressRepository()
+    hospedes_repo = new InMemoryReservaHospedeRepository(
+      guest_addresses,
+      guests_repo
+    )
     reservas_repo = new InMemoryReservaRepository(hospedes_repo)
     quartos_repo = new InMemoryQuartoRepository()
     regimes_repo = new InMemoryRegimeAlimentacaoRepository()
@@ -808,7 +1494,7 @@ describe('Reservas Routes - descontos e limite (spec 042)', () => {
     quarto_id = quarto.id
     await tarifarios_repo.create({
       hotel_id: HOTEL_ID,
-      categoria_quarto_id: 'cat-master',
+      categoria_quarto_ids: ['cat-master'],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifário Master',
       valor_diaria: '300.00',
@@ -1228,5 +1914,234 @@ describe('Reservas Routes - descontos e limite (spec 042)', () => {
         '900.00'
       )
     })
+  })
+})
+
+/**
+ * feat_guest_search_and_link (RF11, RF13, CA08, CA11): POST /reservas with
+ * hospede_id links position 1 to the guest and copies its FNRH fields.
+ */
+describe('Reservas Routes - POST /reservas: titular vinculado ao cadastro (Rev. 1, CA15-CA18)', () => {
+  const OTHER_HOTEL = 'hotel-res-999'
+  const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000'
+  let app: FastifyInstance
+  let quarto_id: string
+  let regime_id: string
+
+  beforeEach(async () => {
+    guests_repo = new InMemoryGuestRepository()
+    guest_addresses = new InMemoryGuestAddressRepository()
+    hospedes_repo = new InMemoryReservaHospedeRepository(
+      guest_addresses,
+      guests_repo
+    )
+    reservas_repo = new InMemoryReservaRepository(hospedes_repo)
+    quartos_repo = new InMemoryQuartoRepository()
+    regimes_repo = new InMemoryRegimeAlimentacaoRepository()
+    tarifarios_repo = new InMemoryTarifarioRepository()
+    parceiros_repo = new InMemoryParceiroComercialRepository()
+
+    app = await build_app()
+
+    const regime = await regimes_repo.create({
+      hotel_id: HOTEL_ID,
+      titulo: 'Café da Manhã',
+      cor_pulseira: '#22c55e',
+      ativo: true,
+    })
+    regime_id = regime.id
+    const quarto = await quartos_repo.create({
+      hotel_id: HOTEL_ID,
+      categoria_id: 'cat-master',
+      identificacao: '201',
+      limite_hospedes: 4,
+      camas: [{ tipo: 'casal', quantidade: 2 }],
+    })
+    quarto_id = quarto.id
+    await tarifarios_repo.create({
+      hotel_id: HOTEL_ID,
+      categoria_quarto_ids: ['cat-master'],
+      regime_alimentacao_id: regime.id,
+      nome: 'Tarifário Master',
+      valor_diaria: '300.00',
+      datas: ['2026-12-10', '2026-12-11'],
+      ativo: true,
+    })
+  })
+
+  /** A guest that passes FNRH `validar_cadastro`. */
+  async function seed_complete_guest(hotel_id = HOTEL_ID) {
+    const guest = await guests_repo.create(hotel_id, {
+      nome_completo: 'Mariana Costa Cadastro',
+      tipo_documento: 'cpf',
+      numero_documento: '52998224725',
+      data_nascimento: '1992-07-01',
+      nacionalidade: 'Brasileira',
+      sexo: 'F',
+      profissao: 'Médica',
+      telefone: '11777776666',
+      email: 'cadastro@exemplo.com',
+    })
+    await guest_addresses.create(hotel_id, guest.id, {
+      logradouro: 'Rua das Flores',
+      numero_endereco: '10',
+      complemento: null,
+      bairro: 'Centro',
+      cidade: 'São Paulo',
+      estado: 'SP',
+      cep: '01001000',
+      pais_residencia: 'Brasil',
+      estrangeiro: false,
+      cmun: '3550308',
+    })
+    return guest
+  }
+
+  function post_reserva(extra: Record<string, unknown> = {}) {
+    return app.inject({
+      method: 'POST',
+      url: '/reservas',
+      cookies: { token: make_token(app, HOTEL_ID) },
+      payload: {
+        titular_nome: 'Mariana Costa',
+        titular_telefone: '11988887777',
+        titular_email: 'mariana@exemplo.com',
+        quarto_id,
+        regime_alimentacao_id: regime_id,
+        check_in: '2026-12-10',
+        check_out: '2026-12-12',
+        quantidade_adultos: 2,
+        quantidade_criancas: 1,
+        ...extra,
+      },
+    })
+  }
+
+  async function guests_of(hotel_id: string) {
+    const { data } = await guests_repo.list(hotel_id, {
+      pagina: 1,
+      limite: 50,
+    })
+    return data
+  }
+
+  it('com hospede_id de cadastro completo: posição 1 preenchida via sistema e as demais virtuais (CA15, CA18)', async () => {
+    const guest = await seed_complete_guest()
+
+    const res = await post_reserva({ hospede_id: guest.id })
+
+    expect(res.statusCode).toBe(201)
+    const { hospedes } = res.json()
+    expect(hospedes).toHaveLength(3)
+    expect(hospedes[0]).toMatchObject({
+      posicao: 1,
+      hospede_id: guest.id,
+      ficha_status: 'preenchida',
+      preenchido_por: 'sistema',
+      preenchido_em: new Date(guest.updated_at).toISOString(),
+      nome_completo: 'Mariana Costa Cadastro',
+      numero_documento: '52998224725',
+      cidade: 'São Paulo',
+    })
+    expect(hospedes[1]).toMatchObject({
+      posicao: 2,
+      id: null,
+      hospede_id: null,
+    })
+    expect(hospedes[2]).toMatchObject({
+      posicao: 3,
+      id: null,
+      hospede_id: null,
+    })
+    expect(hospedes_repo.items).toHaveLength(1)
+  })
+
+  it('sem hospede_id e sem cadastro: cria o hóspede e a posição 1 fica pendente sem preenchido_por (CA16)', async () => {
+    const res = await post_reserva()
+
+    expect(res.statusCode).toBe(201)
+    const [created] = await guests_of(HOTEL_ID)
+    expect(created).toMatchObject({
+      nome_completo: 'Mariana Costa',
+      telefone: '11988887777',
+      email: 'mariana@exemplo.com',
+    })
+    expect(res.json().hospedes[0]).toMatchObject({
+      hospede_id: created.id,
+      ficha_status: 'pendente',
+      preenchido_por: null,
+      preenchido_em: null,
+    })
+  })
+
+  it('sem hospede_id: vincula o único cadastro com o mesmo telefone sem alterá-lo (CA16)', async () => {
+    const guest = await guests_repo.create(HOTEL_ID, {
+      nome_completo: 'Cadastro Pelo Telefone',
+      telefone: '11988887777',
+    })
+
+    const res = await post_reserva()
+
+    expect(res.statusCode).toBe(201)
+    expect(res.json().hospedes[0]).toMatchObject({
+      hospede_id: guest.id,
+      preenchido_por: 'sistema',
+      ficha_status: 'pendente',
+    })
+    expect(await guests_of(HOTEL_ID)).toHaveLength(1)
+    expect(await guests_repo.find_by_id(HOTEL_ID, guest.id)).toMatchObject({
+      nome_completo: 'Cadastro Pelo Telefone',
+      email: null,
+    })
+  })
+
+  it('cadastro de outro hotel com o mesmo contato nunca é vinculado: cria um no hotel do JWT (CA17)', async () => {
+    const other = await guests_repo.create(OTHER_HOTEL, {
+      nome_completo: 'Outro Hotel',
+      telefone: '11988887777',
+      email: 'mariana@exemplo.com',
+    })
+
+    const res = await post_reserva()
+
+    expect(res.statusCode).toBe(201)
+    const [created] = await guests_of(HOTEL_ID)
+    expect(res.json().hospedes[0].hospede_id).toBe(created.id)
+    expect(res.json().hospedes[0].hospede_id).not.toBe(other.id)
+  })
+
+  it('404 para hospede_id de outro hotel e nada é gravado (CA18)', async () => {
+    const other = await seed_complete_guest(OTHER_HOTEL)
+
+    const res = await post_reserva({ hospede_id: other.id })
+
+    expect(res.statusCode).toBe(404)
+    expect(res.json()).toEqual({ message: 'Hóspede não encontrado.' })
+    expect(reservas_repo.items).toHaveLength(0)
+    expect(hospedes_repo.items).toHaveLength(0)
+    expect(await guests_of(HOTEL_ID)).toHaveLength(0)
+  })
+
+  it('404 para hospede_id inexistente (RF13)', async () => {
+    const res = await post_reserva({ hospede_id: UNKNOWN_ID })
+
+    expect(res.statusCode).toBe(404)
+    expect(res.json()).toEqual({ message: 'Hóspede não encontrado.' })
+  })
+
+  it('400 quando hospede_id não é uuid', async () => {
+    const res = await post_reserva({ hospede_id: 'abc' })
+
+    expect(res.statusCode).toBe(400)
+    expect(reservas_repo.items).toHaveLength(0)
+  })
+
+  it('400 quando o telefone do titular é inválido para o cadastro e nada é gravado (RF18)', async () => {
+    const res = await post_reserva({ titular_telefone: '12345' })
+
+    expect(res.statusCode).toBe(400)
+    expect(reservas_repo.items).toHaveLength(0)
+    expect(hospedes_repo.items).toHaveLength(0)
+    expect(await guests_of(HOTEL_ID)).toHaveLength(0)
   })
 })

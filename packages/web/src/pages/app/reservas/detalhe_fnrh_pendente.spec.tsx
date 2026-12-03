@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { DetalheReservaPage } from './[id]/index'
 
 function LocationProbe() {
@@ -91,5 +91,30 @@ describe('DetalheReservaPage - selo de status (US6)', () => {
     expect(
       badges.some(el => el.classList.contains('text-status-checkin-foreground'))
     ).toBe(true)
+  })
+})
+
+describe('DetalheReservaPage - posições virtuais e titular sincronizado (Rev. 1, CA24)', () => {
+  it('lists the virtual titular (id null) without duplicate-key warnings', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    render_detalhe('/reservas/reserva-102')
+    await wait_for_reserva('RES-0102')
+
+    expect(await screen.findByText('Titular')).toBeInTheDocument()
+    expect(screen.getByText('Carlos Lima')).toBeInTheDocument()
+    expect(screen.getAllByText('Aguardando preenchimento').length).toBe(2)
+    expect(error.mock.calls.some(call => String(call[0]).includes('key'))).toBe(
+      false
+    )
+    error.mockRestore()
+  })
+
+  it('shows "Preenchido via sistema" for the titular synced from the registry', async () => {
+    render_detalhe('/reservas/reserva-103')
+    await wait_for_reserva('RES-0103')
+
+    expect(
+      await screen.findByText('Preenchido via sistema')
+    ).toBeInTheDocument()
   })
 })

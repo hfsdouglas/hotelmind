@@ -5,6 +5,16 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { hoteisService } from '@/api/hoteis.service'
 import { rotasService } from '@/api/rotas.service'
+import {
+  CNPJ_FOUND,
+  CNPJ_NOT_FOUND,
+  CNPJ_PARTIAL,
+  CNPJ_UNAVAILABLE,
+  cnpj_found_fixture,
+  cnpj_lookup_requests,
+  cnpj_partial_fixture,
+  reset_cnpj_lookup_requests,
+} from '@/mocks/cnpjs/cnpjs_handlers'
 import { HotelEditarPage } from './editar'
 import { HotelNovoPage } from './novo'
 import { HotelRotasPage } from './rotas'
@@ -18,6 +28,13 @@ vi.mock('@/api/hoteis.service', () => ({
     setRotas: vi.fn(),
   },
 }))
+
+const toast = vi.hoisted(() => ({
+  success: vi.fn(),
+  error: vi.fn(),
+  warning: vi.fn(),
+}))
+vi.mock('sonner', () => ({ toast }))
 
 vi.mock('@/api/rotas.service', () => ({
   rotasService: {
@@ -218,6 +235,215 @@ describe('Hotéis Forms Pages', () => {
 
     await waitFor(() => {
       expect(hoteisService.setRotas).toHaveBeenCalledWith('h-1', ['r-1'])
+    })
+  })
+
+  describe('consulta de CNPJ', () => {
+    const SAVED_HOTEL = {
+      id: 'h-1',
+      nome_hotel: 'Hotel Sol Nascente',
+      razao_social: 'Sol Nascente LTDA',
+      nome_fantasia: 'Sol Nascente',
+      cnpj: '99888777000166',
+      email_comercial: 'hotel@sol.com',
+      telefone_comercial: '11977776666',
+      website: 'https://sol.com',
+      status: 'S' as const,
+      criado_em: '2026-01-01',
+      atualizado_em: '2026-01-01',
+    }
+
+    beforeEach(() => {
+      reset_cnpj_lookup_requests()
+      vi.mocked(hoteisService.create).mockResolvedValue({
+        ...SAVED_HOTEL,
+        id: 'h-new',
+      })
+      vi.mocked(hoteisService.findById).mockResolvedValue(SAVED_HOTEL)
+      vi.mocked(hoteisService.update).mockResolvedValue(SAVED_HOTEL)
+    })
+
+    function render_novo() {
+      render(
+        <QueryClientProvider client={createQueryClient()}>
+          <MemoryRouter initialEntries={['/hoteis/novo']}>
+            <HotelNovoPage />
+          </MemoryRouter>
+        </QueryClientProvider>
+      )
+      return userEvent.setup()
+    }
+
+    async function render_editar() {
+      render(
+        <QueryClientProvider client={createQueryClient()}>
+          <MemoryRouter initialEntries={['/hoteis/h-1/editar']}>
+            <Routes>
+              <Route path="/hoteis/:id/editar" element={<HotelEditarPage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      )
+      await screen.findByDisplayValue('Hotel Sol Nascente')
+      return userEvent.setup()
+    }
+
+    const cnpj_input = () => screen.getByLabelText('CNPJ')
+
+    async function expect_company_filled() {
+      await waitFor(() =>
+        expect(screen.getByLabelText('Razão Social')).toHaveValue(
+          cnpj_found_fixture.razao_social
+        )
+      )
+      expect(screen.getByLabelText('Nome Fantasia')).toHaveValue(
+        cnpj_found_fixture.nome_fantasia
+      )
+      expect(screen.getByLabelText('E-mail Comercial')).toHaveValue(
+        cnpj_found_fixture.email
+      )
+      expect(screen.getByLabelText('Telefone Comercial')).toHaveValue(
+        cnpj_found_fixture.telefone
+      )
+    }
+
+    it('novo: preenche pelo CNPJ, mostra a máscara e envia o CNPJ em dígitos (CA11)', async () => {
+      const user = render_novo()
+
+      await user.type(screen.getByLabelText('Nome do Hotel'), 'Hotel Exemplo')
+      await user.type(cnpj_input(), CNPJ_FOUND)
+
+      await expect_company_filled()
+      expect(cnpj_input()).toHaveValue('19.131.243/0001-97')
+      expect(cnpj_lookup_requests).toEqual([CNPJ_FOUND])
+      expect(screen.getByLabelText('Nome do Hotel')).toHaveValue(
+        'Hotel Exemplo'
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Salvar' }))
+
+      await waitFor(() =>
+        expect(hoteisService.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            nome_hotel: 'Hotel Exemplo',
+            cnpj: CNPJ_FOUND,
+            razao_social: cnpj_found_fixture.razao_social,
+            nome_fantasia: cnpj_found_fixture.nome_fantasia,
+            email_comercial: cnpj_found_fixture.email,
+            telefone_comercial: cnpj_found_fixture.telefone,
+          })
+        )
+      )
+    })
+
+    it('novo: mantém os campos cujo retorno é null (RF07)', async () => {
+      const user = render_novo()
+
+      await user.type(screen.getByLabelText('Nome Fantasia'), 'Minha Fantasia')
+      await user.type(screen.getByLabelText('E-mail Comercial'), 'eu@hotel.com')
+      await user.type(
+        screen.getByLabelText('Telefone Comercial'),
+        '11988887777'
+      )
+      await user.type(cnpj_input(), CNPJ_PARTIAL)
+
+      await waitFor(() =>
+        expect(screen.getByLabelText('Razão Social')).toHaveValue(
+          cnpj_partial_fixture.razao_social
+        )
+      )
+      expect(screen.getByLabelText('Nome Fantasia')).toHaveValue(
+        'Minha Fantasia'
+      )
+      expect(screen.getByLabelText('E-mail Comercial')).toHaveValue(
+        'eu@hotel.com'
+      )
+      expect(screen.getByLabelText('Telefone Comercial')).toHaveValue(
+        '11988887777'
+      )
+    })
+
+    it.each([
+      [
+        '404',
+        CNPJ_NOT_FOUND,
+        'warning',
+        'CNPJ não encontrado. Preencha os dados manualmente.',
+      ],
+      [
+        '503',
+        CNPJ_UNAVAILABLE,
+        'error',
+        'Serviço de consulta de CNPJ indisponível no momento',
+      ],
+    ] as const)('novo: em %s mostra o toast, não preenche e continua salvável (CA12)', async (_status, cnpj, kind, message) => {
+      const user = render_novo()
+
+      await user.type(screen.getByLabelText('Nome do Hotel'), 'Hotel Manual')
+      await user.type(screen.getByLabelText('Razão Social'), 'Manual LTDA')
+      await user.type(screen.getByLabelText('Nome Fantasia'), 'Manual')
+      await user.type(cnpj_input(), cnpj)
+      await waitFor(() => expect(toast[kind]).toHaveBeenCalledWith(message))
+      await user.type(
+        screen.getByLabelText('E-mail Comercial'),
+        'contato@manual.com'
+      )
+      await user.type(
+        screen.getByLabelText('Telefone Comercial'),
+        '11987654321'
+      )
+
+      expect(screen.getByLabelText('Razão Social')).toHaveValue('Manual LTDA')
+      await user.click(screen.getByRole('button', { name: 'Salvar' }))
+
+      await waitFor(() =>
+        expect(hoteisService.create).toHaveBeenCalledWith(
+          expect.objectContaining({ cnpj, razao_social: 'Manual LTDA' })
+        )
+      )
+    })
+
+    it('novo: reprova CNPJ com 13 dígitos (CA14)', async () => {
+      const user = render_novo()
+
+      await user.type(cnpj_input(), '1913124300019')
+      await user.click(screen.getByRole('button', { name: 'Salvar' }))
+
+      expect(
+        await screen.findByText('CNPJ deve ter 14 dígitos')
+      ).toBeInTheDocument()
+      expect(hoteisService.create).not.toHaveBeenCalled()
+    })
+
+    it('editar: abre com o CNPJ salvo mascarado e não consulta /admin/cnpjs (CA11)', async () => {
+      await render_editar()
+
+      expect(cnpj_input()).toHaveValue('99.888.777/0001-66')
+      expect(cnpj_lookup_requests).toHaveLength(0)
+    })
+
+    it('editar: preenche ao digitar um novo CNPJ e envia em dígitos (CA11)', async () => {
+      const user = await render_editar()
+
+      await user.clear(cnpj_input())
+      await user.type(cnpj_input(), CNPJ_FOUND)
+
+      await expect_company_filled()
+      expect(screen.getByLabelText('Nome do Hotel')).toHaveValue(
+        'Hotel Sol Nascente'
+      )
+      await user.click(screen.getByRole('button', { name: 'Salvar' }))
+
+      await waitFor(() =>
+        expect(hoteisService.update).toHaveBeenCalledWith(
+          'h-1',
+          expect.objectContaining({
+            cnpj: CNPJ_FOUND,
+            razao_social: cnpj_found_fixture.razao_social,
+            email_comercial: cnpj_found_fixture.email,
+          })
+        )
+      )
     })
   })
 })

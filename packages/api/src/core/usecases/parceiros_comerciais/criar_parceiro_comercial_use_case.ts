@@ -27,7 +27,7 @@ export class CriarParceiroComercialUseCase {
     }
 
     // Instancia entidade para acionar validações de domínio antes da persistência
-    new ParceiroComercial({
+    const parceiro = new ParceiroComercial({
       id: 'temp-id',
       hotel_id: input.hotel_id,
       tipo_parceiro: input.tipo_parceiro,
@@ -48,6 +48,8 @@ export class CriarParceiroComercialUseCase {
       cidade: input.cidade,
       estado: input.estado,
       cep: input.cep,
+      endereco_estrangeiro: input.endereco_estrangeiro,
+      cmun: input.cmun,
       pais: input.pais,
 
       modelo_tarifario: input.modelo_tarifario,
@@ -70,6 +72,11 @@ export class CriarParceiroComercialUseCase {
       })),
     })
 
-    return this.repo.create(input)
+    return this.repo.create({
+      ...input,
+      cep: parceiro.cep,
+      endereco_estrangeiro: parceiro.endereco_estrangeiro,
+      cmun: parceiro.cmun,
+    })
   }
 }

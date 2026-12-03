@@ -16,6 +16,7 @@ import {
 import { CategoriaQuartoInativaError } from '@/core/errors/quarto_errors'
 import { RegimeAlimentacaoNotFoundError } from '@/core/errors/regime_alimentacao_errors'
 import type { ICategoriaQuartoRepository } from '@/core/repositories/categorias_quartos/categoria_quarto.repository'
+import type { IGuestRepository } from '@/core/repositories/guests/guest.repository'
 import type { ILeadRepository } from '@/core/repositories/leads/lead_repository'
 import type { IOrcamentoRepository } from '@/core/repositories/orcamentos/orcamento_repository'
 import type { IParceiroComercialRepository } from '@/core/repositories/parceiros_comerciais/parceiro_comercial_repository'
@@ -25,6 +26,7 @@ import {
   type DiscountDeps,
   DiscountRequestService,
 } from '@/core/services/discount_request_service'
+import { find_linked_guest } from '@/core/services/linked_guest_service'
 import { TarifarioPricingService } from '@/core/services/tarifario_pricing_service'
 
 export interface EditarOrcamentoInput {
@@ -50,6 +52,8 @@ export interface EditarOrcamentoInput {
     telefone?: string
     email?: string
   }
+  /** Absent keeps the link, `null` unlinks, an id links (same hotel only). */
+  hospede_id?: string | null
 }
 
 export class EditarOrcamentoUseCase {
@@ -61,7 +65,8 @@ export class EditarOrcamentoUseCase {
     private readonly leads?: ILeadRepository,
     private readonly parceiros?: IParceiroComercialRepository,
     private readonly pricing_service: TarifarioPricingService = new TarifarioPricingService(),
-    discounts?: DiscountDeps
+    discounts?: DiscountDeps,
+    private readonly guests?: IGuestRepository
   ) {
     this.discount_request = new DiscountRequestService(discounts)
   }
@@ -77,6 +82,12 @@ export class EditarOrcamentoUseCase {
       throw new OrcamentoConvertidoError(
         'Orçamentos convertidos em reserva não podem ser alterados.'
       )
+    }
+
+    const hospede_id =
+      input.hospede_id !== undefined ? input.hospede_id || null : undefined
+    if (hospede_id) {
+      await find_linked_guest(this.guests, input.hotel_id, hospede_id)
     }
 
     await this.discount_request.validate_pets(
@@ -227,6 +238,7 @@ export class EditarOrcamentoUseCase {
     return this.orcamentos.update({
       id: input.id,
       hotel_id: input.hotel_id,
+      hospede_id,
       parceiro_id:
         input.parceiro_id !== undefined ? final_parceiro_id : undefined,
       regime_alimentacao_id: input.regime_alimentacao_id,

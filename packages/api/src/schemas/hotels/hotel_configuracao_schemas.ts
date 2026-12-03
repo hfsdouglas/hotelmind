@@ -26,9 +26,9 @@ export const hotel_tema_schema = z.object({
 })
 
 export const update_hotel_tema_input_schema = z.object({
-  logo_principal: z.string().nullable().optional(),
-  logo_escuro: z.string().nullable().optional(),
-  favicon: z.string().nullable().optional(),
+  logo_principal: z.string().nullable().default(null),
+  logo_escuro: z.string().nullable().default(null),
+  favicon: z.string().nullable().default(null),
   cor_primaria: HEX_COLOR.default('#1e40af'),
   cor_secundaria: HEX_COLOR.default('#64748b'),
   cor_fundo: HEX_COLOR.default('#ffffff'),

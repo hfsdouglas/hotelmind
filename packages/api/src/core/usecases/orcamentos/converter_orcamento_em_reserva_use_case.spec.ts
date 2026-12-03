@@ -3,6 +3,10 @@ import { Orcamento, type OrcamentoProps } from '@/core/entities/orcamento'
 import type { Quarto } from '@/core/entities/quarto'
 import type { RegimeAlimentacao } from '@/core/entities/regime_alimentacao'
 import {
+  GuestNotFoundError,
+  GuestValidationError,
+} from '@/core/errors/guest_errors'
+import {
   OrcamentoNaoConversivelError,
   OrcamentoNotFoundError,
   OrcamentoValidationError,
@@ -11,6 +15,8 @@ import {
   ReservaConflitoError,
   ReservaValidationError,
 } from '@/core/errors/reserva_errors'
+import { InMemoryGuestAddressRepository } from '@/core/repositories/guest_addresses/in-memory/in_memory_guest_address_repository'
+import { InMemoryGuestRepository } from '@/core/repositories/guests/in-memory/in_memory_guest_repository'
 import { InMemoryOrcamentoRepository } from '@/core/repositories/orcamentos/in-memory/in_memory_orcamento_repository'
 import { InMemoryParceiroComercialRepository } from '@/core/repositories/parceiros_comerciais/in-memory/in_memory_parceiro_comercial_repository'
 import { InMemoryQuartoRepository } from '@/core/repositories/quartos/in-memory/in_memory_quarto_repository'
@@ -33,6 +39,8 @@ describe('ConverterOrcamentoEmReservaUseCase', () => {
   let orcamentos_repo: InMemoryOrcamentoRepository
   let reservas_repo: InMemoryReservaRepository
   let hospedes_repo: InMemoryReservaHospedeRepository
+  let guests_repo: InMemoryGuestRepository
+  let guest_addresses: InMemoryGuestAddressRepository
   let quartos_repo: InMemoryQuartoRepository
   let regimes_repo: InMemoryRegimeAlimentacaoRepository
   let parceiros_repo: InMemoryParceiroComercialRepository
@@ -44,7 +52,12 @@ describe('ConverterOrcamentoEmReservaUseCase', () => {
 
   beforeEach(async () => {
     orcamentos_repo = new InMemoryOrcamentoRepository()
-    hospedes_repo = new InMemoryReservaHospedeRepository()
+    guests_repo = new InMemoryGuestRepository()
+    guest_addresses = new InMemoryGuestAddressRepository()
+    hospedes_repo = new InMemoryReservaHospedeRepository(
+      guest_addresses,
+      guests_repo
+    )
     reservas_repo = new InMemoryReservaRepository(hospedes_repo)
     quartos_repo = new InMemoryQuartoRepository()
     regimes_repo = new InMemoryRegimeAlimentacaoRepository()
@@ -63,7 +76,8 @@ describe('ConverterOrcamentoEmReservaUseCase', () => {
         quartos_repo,
         tarifarios_repo
       ),
-      () => HOJE
+      () => HOJE,
+      guests_repo
     )
 
     regime = await regimes_repo.create({
@@ -75,7 +89,7 @@ describe('ConverterOrcamentoEmReservaUseCase', () => {
     quarto = await criar_quarto(HOTEL_A, '101')
     await tarifarios_repo.create({
       hotel_id: HOTEL_A,
-      categoria_quarto_id: CATEGORIA,
+      categoria_quarto_ids: [CATEGORIA],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifa Luxo',
       valor_diaria: '500.00',
@@ -232,18 +246,19 @@ describe('ConverterOrcamentoEmReservaUseCase', () => {
       expect(reserva.orcamento_id).toBe(orcamento.id)
     })
 
-    it('cria posições de hóspedes (adultos + crianças) com titular na posição 1', async () => {
+    it('devolve adultos + crianças posições com o titular (lead) na posição 1', async () => {
       const orcamento = seed_orcamento()
 
       const reserva = await converter(orcamento)
 
-      const hospedes = await hospedes_repo.find_by_reserva_id(reserva.id)
-      expect(hospedes).toHaveLength(3)
-      expect(hospedes[0].posicao).toBe(1)
-      expect(hospedes[0].nome_completo).toBe('Maria Souza')
-      expect(hospedes[0].telefone).toBe('11999990000')
-      expect(hospedes[0].email).toBe('maria@exemplo.com')
-      expect(hospedes[1].nome_completo).toBeNull()
+      const positions = reserva.guest_positions
+      expect(positions).toHaveLength(3)
+      expect(positions[0].posicao).toBe(1)
+      expect(positions[0].nome_completo).toBe('Maria Souza')
+      expect(positions[0].telefone).toBe('11999990000')
+      expect(positions[0].email).toBe('maria@exemplo.com')
+      expect(positions[1].id).toBeNull()
+      expect(positions[1].nome_completo).toBeNull()
     })
 
     it('registra histórico de status null -> a_confirmar com o usuário informado', async () => {
@@ -511,6 +526,251 @@ describe('ConverterOrcamentoEmReservaUseCase', () => {
     })
   })
 
+  describe('titular (posição 1) vinculado ao cadastro (Rev. 1, RF18-RF20, CA15-CA17)', () => {
+    async function seed_complete_guest(
+      hotel_id = HOTEL_A,
+      contact: { telefone?: string; email?: string } = {}
+    ) {
+      const guest = await guests_repo.create(hotel_id, {
+        nome_completo: 'Maria Souza Cadastro',
+        tipo_documento: 'cpf',
+        numero_documento: '52998224725',
+        data_nascimento: '1990-05-20',
+        nacionalidade: 'Brasileira',
+        sexo: 'F',
+        profissao: 'Engenheira',
+        telefone: contact.telefone ?? '11888887777',
+        email: contact.email ?? 'cadastro@exemplo.com',
+      })
+      await guest_addresses.create(hotel_id, guest.id, {
+        logradouro: 'Rua das Flores',
+        numero_endereco: '10',
+        complemento: null,
+        bairro: 'Centro',
+        cidade: 'São Paulo',
+        estado: 'SP',
+        cep: '01001000',
+        pais_residencia: 'Brasil',
+        estrangeiro: false,
+        cmun: '3550308',
+      })
+      return guest
+    }
+
+    function seed_incomplete_guest(
+      contact: { telefone?: string | null; email?: string | null },
+      hotel_id = HOTEL_A,
+      nome_completo = 'Cadastro Incompleto'
+    ) {
+      return guests_repo.create(hotel_id, {
+        nome_completo,
+        telefone: contact.telefone ?? null,
+        email: contact.email ?? null,
+      })
+    }
+
+    async function guests_of(hotel_id: string) {
+      const { data } = await guests_repo.list(hotel_id, {
+        pagina: 1,
+        limite: 50,
+      })
+      return data
+    }
+
+    async function titular_of(reserva_id: string) {
+      const rows = await hospedes_repo.find_by_reserva_id(HOTEL_A, reserva_id)
+      return rows.find(r => r.posicao === 1)
+    }
+
+    it('links the quote guest (complete) as preenchida by sistema at updated_at (CA15)', async () => {
+      const guest = await seed_complete_guest()
+      const orcamento = seed_orcamento({ hospede_id: guest.id })
+
+      const reserva = await converter(orcamento)
+
+      const titular = await titular_of(reserva.id)
+      expect(titular?.hospede_id).toBe(guest.id)
+      expect(titular?.ficha_status).toBe('preenchida')
+      expect(titular?.preenchido_por).toBe('sistema')
+      expect(titular?.preenchido_em?.toISOString()).toBe(
+        new Date(guest.updated_at).toISOString()
+      )
+    })
+
+    it('links the quote guest (incomplete) as pendente, still sistema at updated_at (CA15, Rev. 2)', async () => {
+      const guest = await seed_incomplete_guest({ telefone: '11888887777' })
+      const orcamento = seed_orcamento({ hospede_id: guest.id })
+
+      const reserva = await converter(orcamento)
+
+      const titular = await titular_of(reserva.id)
+      expect(titular?.hospede_id).toBe(guest.id)
+      expect(titular?.ficha_status).toBe('pendente')
+      expect(titular?.preenchido_por).toBe('sistema')
+      expect(titular?.preenchido_em?.toISOString()).toBe(
+        new Date(guest.updated_at).toISOString()
+      )
+    })
+
+    it('stores only position 1 and returns positions 2..N virtual (CA15, RF20)', async () => {
+      const guest = await seed_complete_guest()
+      const orcamento = seed_orcamento({ hospede_id: guest.id })
+
+      const reserva = await converter(orcamento)
+
+      expect(
+        hospedes_repo.items
+          .filter(r => r.reserva_id === reserva.id)
+          .map(r => r.posicao)
+      ).toEqual([1])
+      expect(reserva.guest_positions.map(p => p.id === null)).toEqual([
+        false,
+        true,
+        true,
+      ])
+    })
+
+    it('reads position 1 personal data from the guest record and never changes it', async () => {
+      const guest = await seed_complete_guest()
+      const orcamento = seed_orcamento({ hospede_id: guest.id })
+
+      const reserva = await converter(orcamento)
+
+      expect(await titular_of(reserva.id)).toMatchObject({
+        nome_completo: 'Maria Souza Cadastro',
+        numero_documento: '52998224725',
+      })
+      expect(await guests_repo.find_by_id(HOTEL_A, guest.id)).toMatchObject({
+        nome_completo: 'Maria Souza Cadastro',
+        telefone: '11888887777',
+        updated_at: guest.updated_at,
+      })
+      expect(reserva.titular_nome).toBe('Maria Souza')
+    })
+
+    it('without hospede_id links the single guest with the lead phone, unchanged (CA16)', async () => {
+      const guest = await seed_incomplete_guest({ telefone: '11999990000' })
+
+      const reserva = await converter(seed_orcamento())
+
+      const titular = await titular_of(reserva.id)
+      expect(titular?.hospede_id).toBe(guest.id)
+      expect(titular?.preenchido_por).toBe('sistema')
+      expect(await guests_of(HOTEL_A)).toHaveLength(1)
+      expect(await guests_repo.find_by_id(HOTEL_A, guest.id)).toMatchObject({
+        nome_completo: 'Cadastro Incompleto',
+        email: null,
+      })
+    })
+
+    it('without a phone match links the single guest with the lead e-mail (CA16)', async () => {
+      const guest = await seed_incomplete_guest({ email: 'MARIA@exemplo.com' })
+
+      const reserva = await converter(seed_orcamento())
+
+      expect((await titular_of(reserva.id))?.hospede_id).toBe(guest.id)
+    })
+
+    it('skips an ambiguous phone and links by e-mail (CA16)', async () => {
+      await seed_incomplete_guest({ telefone: '11999990000' }, HOTEL_A, 'Um')
+      await seed_incomplete_guest({ telefone: '11999990000' }, HOTEL_A, 'Dois')
+      const by_email = await seed_incomplete_guest(
+        { email: 'maria@exemplo.com' },
+        HOTEL_A,
+        'Pelo Email'
+      )
+
+      const reserva = await converter(seed_orcamento())
+
+      expect((await titular_of(reserva.id))?.hospede_id).toBe(by_email.id)
+    })
+
+    it('creates a guest from the lead when nothing matches: pendente, preenchido_por null (CA16)', async () => {
+      const reserva = await converter(seed_orcamento())
+
+      const [created] = await guests_of(HOTEL_A)
+      expect(created).toMatchObject({
+        nome_completo: 'Maria Souza',
+        telefone: '11999990000',
+        email: 'maria@exemplo.com',
+      })
+      const titular = await titular_of(reserva.id)
+      expect(titular?.hospede_id).toBe(created.id)
+      expect(titular?.ficha_status).toBe('pendente')
+      expect(titular?.preenchido_por).toBeNull()
+      expect(titular?.preenchido_em).toBeNull()
+    })
+
+    it('creates a new guest when phone and e-mail are both ambiguous (CA16)', async () => {
+      for (const nome of ['Um', 'Dois']) {
+        await seed_incomplete_guest(
+          { telefone: '11999990000', email: 'maria@exemplo.com' },
+          HOTEL_A,
+          nome
+        )
+      }
+
+      const reserva = await converter(seed_orcamento())
+
+      const created = (await guests_of(HOTEL_A)).find(
+        g => g.nome_completo === 'Maria Souza'
+      )
+      expect(created).toBeDefined()
+      expect((await titular_of(reserva.id))?.hospede_id).toBe(created?.id)
+    })
+
+    it('never links a guest of another hotel with the lead contact: creates one in hotel A (CA17)', async () => {
+      const other = await seed_incomplete_guest(
+        { telefone: '11999990000', email: 'maria@exemplo.com' },
+        HOTEL_B,
+        'Outro Hotel'
+      )
+
+      const reserva = await converter(seed_orcamento())
+
+      const titular = await titular_of(reserva.id)
+      expect(titular?.hospede_id).not.toBe(other.id)
+      const [created] = await guests_of(HOTEL_A)
+      expect(titular?.hospede_id).toBe(created.id)
+    })
+
+    it('throws GuestNotFoundError for a quote guest of another hotel and creates nothing (RNF01)', async () => {
+      const other = await seed_complete_guest(HOTEL_B)
+      const orcamento = seed_orcamento({ hospede_id: other.id })
+
+      await expect(converter(orcamento)).rejects.toThrow(GuestNotFoundError)
+      await expect_sem_efeitos(orcamento)
+      expect(hospedes_repo.items).toHaveLength(0)
+      expect(await guests_of(HOTEL_A)).toHaveLength(0)
+    })
+
+    it('rejects a lead phone invalid for the guest record with GuestValidationError and creates nothing (RF18)', async () => {
+      const orcamento = seed_orcamento({
+        lead: {
+          id: 'lead-1',
+          nome: 'Maria Souza',
+          telefone: '12345',
+          email: 'maria@exemplo.com',
+        },
+      })
+
+      await expect(converter(orcamento)).rejects.toThrow(GuestValidationError)
+      await expect_sem_efeitos(orcamento)
+      expect(hospedes_repo.items).toHaveLength(0)
+      expect(await guests_of(HOTEL_A)).toHaveLength(0)
+    })
+
+    it('scopes the pivot row to the quote hotel (RF26)', async () => {
+      const reserva = await converter(seed_orcamento())
+
+      expect(hospedes_repo.items[0]).toMatchObject({
+        hotel_id: HOTEL_A,
+        reserva_id: reserva.id,
+        posicao: 1,
+      })
+    })
+  })
+
   describe('isolamento entre hotéis', () => {
     it('hotel B não converte orçamento do hotel A', async () => {
       const orcamento = seed_orcamento({}, HOTEL_A)
@@ -572,7 +832,11 @@ describe('ConverterOrcamentoEmReservaUseCase - descontos (spec 042)', () => {
 
   beforeEach(async () => {
     orcamentos_repo = new InMemoryOrcamentoRepository()
-    const hospedes_repo = new InMemoryReservaHospedeRepository()
+    const guests_repo = new InMemoryGuestRepository()
+    const hospedes_repo = new InMemoryReservaHospedeRepository(
+      undefined,
+      guests_repo
+    )
     reservas_repo = new InMemoryReservaRepository(hospedes_repo)
     const quartos_repo = new InMemoryQuartoRepository()
     const regimes_repo = new InMemoryRegimeAlimentacaoRepository()
@@ -589,7 +853,8 @@ describe('ConverterOrcamentoEmReservaUseCase - descontos (spec 042)', () => {
         quartos_repo,
         tarifarios_repo
       ),
-      () => HOJE
+      () => HOJE,
+      guests_repo
     )
     const regime = await regimes_repo.create({
       hotel_id: HOTEL_A,

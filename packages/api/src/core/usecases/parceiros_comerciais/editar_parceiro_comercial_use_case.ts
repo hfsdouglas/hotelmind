@@ -1,4 +1,5 @@
 import type { UpdateParceiroComercialPayload } from '@hotelmind/contracts'
+import { merge_address_cep } from '@/core/entities/address_cep'
 import type { ParceiroComercial } from '@/core/entities/parceiro_comercial'
 import {
   ParceiroComercialConflictError,
@@ -35,6 +36,28 @@ export class EditarParceiroComercialUseCase {
       }
     }
 
-    return this.repo.update(input)
+    const address = merge_address_cep(
+      {
+        cep: input.cep,
+        estrangeiro: input.endereco_estrangeiro,
+        cmun: input.cmun,
+      },
+      {
+        cep: existing.cep,
+        estrangeiro: existing.endereco_estrangeiro,
+        cmun: existing.cmun,
+      }
+    )
+
+    return this.repo.update(
+      address
+        ? {
+            ...input,
+            cep: address.cep,
+            endereco_estrangeiro: address.estrangeiro,
+            cmun: address.cmun,
+          }
+        : input
+    )
   }
 }

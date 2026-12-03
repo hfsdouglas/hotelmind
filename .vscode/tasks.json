@@ -1,0 +1,54 @@
+{
+  // Run with: Ctrl+Shift+P → "Tasks: Run Task" → "dev"
+  // Each server opens in its own VS Code terminal tab.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "dev",
+      "dependsOrder": "sequence",
+      "dependsOn": ["dev: db", "dev: servers"],
+      "problemMatcher": []
+    },
+    {
+      "label": "dev: db",
+      "type": "shell",
+      "command": "./dev-start.sh db",
+      "options": { "cwd": "${workspaceFolder}" },
+      "presentation": { "reveal": "silent", "panel": "shared" },
+      "problemMatcher": []
+    },
+    {
+      "label": "dev: servers",
+      "dependsOrder": "parallel",
+      "dependsOn": ["dev: api", "dev: studio", "dev: web"],
+      "problemMatcher": []
+    },
+    {
+      "label": "dev: api",
+      "type": "shell",
+      "command": "pnpm dev",
+      "options": { "cwd": "${workspaceFolder}/packages/api" },
+      "isBackground": true,
+      "presentation": { "reveal": "always", "panel": "dedicated" },
+      "problemMatcher": []
+    },
+    {
+      "label": "dev: studio",
+      "type": "shell",
+      "command": "pnpm db:studio",
+      "options": { "cwd": "${workspaceFolder}/packages/api" },
+      "isBackground": true,
+      "presentation": { "reveal": "always", "panel": "dedicated" },
+      "problemMatcher": []
+    },
+    {
+      "label": "dev: web",
+      "type": "shell",
+      "command": "pnpm --filter web dev",
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "presentation": { "reveal": "always", "panel": "dedicated" },
+      "problemMatcher": []
+    }
+  ]
+}

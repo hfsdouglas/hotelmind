@@ -14,7 +14,8 @@ export interface AlterarStatusReservaInput {
 export class AlterarStatusReservaUseCase {
   constructor(
     private readonly reservas_repo: IReservaRepository,
-    private readonly status_service: ReservaStatusService = new ReservaStatusService()
+    private readonly status_service: ReservaStatusService = new ReservaStatusService(),
+    private readonly now: () => Date = () => new Date()
   ) {}
 
   async execute(input: AlterarStatusReservaInput): Promise<Reserva> {
@@ -29,6 +30,11 @@ export class AlterarStatusReservaUseCase {
 
     const updated = await this.reservas_repo.update(reserva_id, hotel_id, {
       status: status_novo,
+      ...this.status_service.realization_timestamps(
+        reserva.status,
+        status_novo,
+        this.now()
+      ),
     })
 
     if (!updated) {

@@ -10,6 +10,7 @@ import { seedRoutes } from './producao/rotas_seed'
 async function clean() {
   console.log('Limpando dados do banco de dados...')
   await db.reservaLog.deleteMany()
+  await db.reservaHospede.deleteMany()
   await db.hospedeEndereco.deleteMany()
   await db.hospede.deleteMany()
   await db.reserva.deleteMany()

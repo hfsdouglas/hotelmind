@@ -12,6 +12,8 @@ export interface TarifarioCalendarDayProps {
   occupiedPeriods: PeriodoTarifarioCalendario[]
   onToggleDay: (isoDate: string) => void
   onInspectPeriod?: (period: PeriodoTarifarioCalendario) => void
+  /** National holiday on this day; decoration only, never changes the state. */
+  holidayName?: string
 }
 
 export function TarifarioCalendarDay({
@@ -24,6 +26,7 @@ export function TarifarioCalendarDay({
   occupiedPeriods,
   onToggleDay,
   onInspectPeriod,
+  holidayName,
 }: TarifarioCalendarDayProps) {
   const active_occupied = occupiedPeriods.find(p => p.ativo)
   const primary_occupied = active_occupied ?? occupiedPeriods[0]
@@ -39,6 +42,7 @@ export function TarifarioCalendarDay({
   } else {
     state_labels.push('Disponível')
   }
+  if (holidayName) state_labels.push(`Feriado: ${holidayName}`)
 
   return (
     <div
@@ -46,12 +50,15 @@ export function TarifarioCalendarDay({
       data-selected={isSelected ? 'true' : 'false'}
       data-occupied={primary_occupied ? 'true' : 'false'}
       data-conflict={isConflicting ? 'true' : 'false'}
+      data-holiday={holidayName ? 'true' : undefined}
       className={cn(
         'relative flex min-h-[72px] min-w-0 flex-col justify-between overflow-hidden rounded-md border p-1.5 text-left transition-colors',
         !isCurrentMonth && 'opacity-45',
         !isSelected &&
           !primary_occupied &&
-          'border-border bg-background hover:bg-accent/50',
+          (holidayName
+            ? 'border-rose-500/50 bg-rose-500/10 hover:bg-rose-500/15'
+            : 'border-border bg-background hover:bg-accent/50'),
         primary_occupied &&
           !isSelected &&
           (primary_occupied.ativo
@@ -93,7 +100,8 @@ export function TarifarioCalendarDay({
             <span
               className={cn(
                 ' shrink-0 text-xs font-semibold leading-none',
-                isToday && 'underline font-bold'
+                isToday && 'underline font-bold',
+                holidayName && 'text-rose-600 dark:text-rose-400'
               )}
             >
               {dayNumber}
@@ -122,6 +130,14 @@ export function TarifarioCalendarDay({
         </div>
 
         <div className="mt-0.5 flex min-w-0 flex-col">
+          {holidayName && (
+            <span
+              title={holidayName}
+              className="block w-full truncate text-[10px] leading-tight font-medium text-rose-600 dark:text-rose-400"
+            >
+              {holidayName}
+            </span>
+          )}
           {isSelected && !isConflicting && (
             <span
               title="Selecionado"

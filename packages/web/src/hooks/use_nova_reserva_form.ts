@@ -67,6 +67,7 @@ export function useNovaReservaForm({
       titular_telefone: '',
       titular_email: '',
       observacoes: '',
+      hospede_id: null,
       ...valoresIniciais,
     },
   })
@@ -96,6 +97,7 @@ export function useNovaReservaForm({
         cupom_desconto: data.cupom_desconto?.trim() || null,
         ...discountControl.buildPayload(),
         observacoes: data.observacoes || null,
+        ...(data.hospede_id ? { hospede_id: data.hospede_id } : {}),
       }),
     onSuccess: reserva => {
       queryClient.invalidateQueries({ queryKey: ['reservas'] })

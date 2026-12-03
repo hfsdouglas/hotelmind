@@ -371,8 +371,8 @@ describe('Orcamentos Admin Pages', () => {
         'Período e Hóspedes',
         'Parceiro Comercial',
         'Regime de Alimentação',
-        'Acomodação (Suítes Disponíveis pelo Tarifário)',
-        'Dados do Primeiro Contato (Lead)',
+        'Acomodação',
+        'Dados do Lead',
       ]) {
         expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
       }
@@ -466,8 +466,8 @@ describe('Orcamentos Admin Pages', () => {
         'Período e Hóspedes',
         'Parceiro Comercial',
         'Regime de Alimentação',
-        'Acomodação (Suítes Disponíveis pelo Tarifário)',
-        'Dados do Primeiro Contato (Lead)',
+        'Acomodação',
+        'Dados do Lead',
       ]) {
         expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
       }
@@ -688,7 +688,7 @@ describe('NovoOrcamentoPage - pets, grid de diárias e descontos (spec 042)', ()
       await until_suite(user)
 
       const acomodacao = screen.getByRole('heading', {
-        name: 'Acomodação (Suítes Disponíveis pelo Tarifário)',
+        name: 'Acomodação',
       })
       const dailyRates = screen.getByRole('heading', { name: 'Diárias' })
       expect(
@@ -894,6 +894,141 @@ describe('NovoOrcamentoPage - pets, grid de diárias e descontos (spec 042)', ()
       await user.click(screen.getByLabelText('Nome Completo *'))
 
       expect(screen.queryByRole('dialog')).toBeNull()
+    })
+  })
+  describe('busca e vínculo de hóspede (RF01, RF04, RF09, CA01, CA03, CA04)', () => {
+    async function select_in_dialog(
+      user: ReturnType<typeof userEvent.setup>,
+      term: string
+    ) {
+      await user.click(
+        screen.getByRole('button', { name: 'Buscar hóspede cadastrado' })
+      )
+      const dialog = await screen.findByRole('dialog', {
+        name: /buscar hóspede/i,
+      })
+      await user.type(
+        within(dialog).getByLabelText(/nome, telefone, cpf ou e-mail/i),
+        term
+      )
+      await user.click(
+        await within(dialog).findByRole('button', { name: /selecionar/i })
+      )
+    }
+
+    it('renders the magnifier next to the lead name and opens the search dialog (CA01)', async () => {
+      const user = userEvent.setup()
+      render_new()
+
+      await user.click(
+        screen.getByRole('button', { name: 'Buscar hóspede cadastrado' })
+      )
+
+      expect(
+        await screen.findByRole('dialog', { name: /buscar hóspede/i })
+      ).toBeInTheDocument()
+    })
+
+    it('fills the lead with the selected guest and shows the indicator (CA03)', async () => {
+      const user = userEvent.setup()
+      render_new()
+
+      await select_in_dialog(user, 'maria')
+
+      expect(screen.getByLabelText('Nome Completo *')).toHaveValue(
+        'Maria Silva'
+      )
+      expect(screen.getByLabelText('Celular / WhatsApp *')).toHaveValue(
+        '(11) 99999-0001'
+      )
+      expect(screen.getByLabelText('E-mail *')).toHaveValue('maria@example.com')
+      expect(
+        screen.getByText(/cadastro vinculado: maria silva/i)
+      ).toBeInTheDocument()
+    })
+
+    it('submits hospede_id together with the lead (RF09, RF10)', async () => {
+      const user = userEvent.setup()
+      render_new()
+      await until_suite(user)
+
+      await select_in_dialog(user, 'maria')
+      await user.click(screen.getByRole('button', { name: 'Salvar' }))
+
+      await screen.findByText('Orçamento salvo')
+      expect(orcamentosService.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          hospede_id: 'guest-1',
+          lead: {
+            nome: 'Maria Silva',
+            telefone: '11999990001',
+            email: 'maria@example.com',
+          },
+        })
+      )
+    })
+
+    it('submits without hospede_id when no guest is linked (CA13)', async () => {
+      const user = userEvent.setup()
+      render_new()
+      await until_suite(user)
+
+      await fill_lead_and_save(user)
+
+      await screen.findByText('Orçamento salvo')
+      const payload = vi.mocked(orcamentosService.create).mock.calls[0][0]
+      expect(payload.hospede_id ?? null).toBeNull()
+    })
+
+    it('submits without hospede_id after "Desvincular" (CA03)', async () => {
+      const user = userEvent.setup()
+      render_new()
+      await until_suite(user)
+      await select_in_dialog(user, 'maria')
+
+      await user.click(screen.getByRole('button', { name: /desvincular/i }))
+      await user.click(screen.getByRole('button', { name: 'Salvar' }))
+
+      await screen.findByText('Orçamento salvo')
+      const payload = vi.mocked(orcamentosService.create).mock.calls[0][0]
+      expect(payload.hospede_id ?? null).toBeNull()
+    })
+
+    it('autofills and links when the 11-digit phone of a single guest is typed (CA04)', async () => {
+      const user = userEvent.setup()
+      render_new()
+
+      await user.type(
+        screen.getByLabelText('Celular / WhatsApp *'),
+        '11999990001'
+      )
+
+      expect(
+        await screen.findByText(/cadastro vinculado: maria silva/i)
+      ).toBeInTheDocument()
+      expect(screen.getByLabelText('Nome Completo *')).toHaveValue(
+        'Maria Silva'
+      )
+      expect(screen.getByLabelText('E-mail *')).toHaveValue('maria@example.com')
+    })
+
+    it('shows the info toast and fills nothing for a phone shared by 2+ guests (CA05)', async () => {
+      const info = vi.spyOn(toast, 'info').mockImplementation(() => 'id')
+      const user = userEvent.setup()
+      render_new()
+
+      await user.type(
+        screen.getByLabelText('Celular / WhatsApp *'),
+        '11955554444'
+      )
+
+      await waitFor(() =>
+        expect(info).toHaveBeenCalledWith(
+          'Mais de um hóspede com este contato. Use a busca para escolher.'
+        )
+      )
+      expect(screen.getByLabelText('Nome Completo *')).toHaveValue('')
+      expect(screen.queryByText(/cadastro vinculado/i)).not.toBeInTheDocument()
     })
   })
 })
@@ -1274,6 +1409,98 @@ describe('EditarOrcamentoPage - grid de diárias e descontos (edição)', () => 
       expect(
         await screen.findByRole('combobox', { name: /usuário master/i })
       ).toBeInTheDocument()
+    })
+  })
+
+  describe('vínculo de hóspede (RF09, CA03, CA06, CA13)', () => {
+    const saved_linked = {
+      ...saved_daily,
+      lead: {
+        id: 'lead-maria',
+        nome: 'Maria Silva',
+        telefone: '11999990001',
+        email: 'maria@example.com',
+      },
+      hospede_id: 'guest-1',
+      hospede: { id: 'guest-1', nome_completo: 'Maria Silva' },
+    }
+
+    it('shows the linked guest indicator on load without calling the lookup (CA06)', async () => {
+      const lookups: string[] = []
+      server.events.on('request:start', ({ request }) => {
+        if (request.url.includes('/guests/lookup')) lookups.push(request.url)
+      })
+      try {
+        await render_edit(saved_linked as typeof saved_daily)
+
+        expect(
+          screen.getByText(/cadastro vinculado: maria silva/i)
+        ).toBeInTheDocument()
+        expect(
+          screen.getByRole('button', { name: 'Buscar hóspede cadastrado' })
+        ).toBeInTheDocument()
+        expect(lookups).toEqual([])
+      } finally {
+        server.events.removeAllListeners('request:start')
+      }
+    })
+
+    it('shows no indicator for a quote without hospede_id (CA13)', async () => {
+      await render_edit({
+        ...saved_daily,
+        hospede_id: null,
+        hospede: null,
+      } as typeof saved_daily)
+
+      expect(screen.queryByText(/cadastro vinculado/i)).not.toBeInTheDocument()
+    })
+
+    it('sends hospede_id null after "Desvincular" (CA03)', async () => {
+      const user = userEvent.setup()
+      await render_edit(saved_linked as typeof saved_daily)
+
+      await user.click(screen.getByRole('button', { name: /desvincular/i }))
+      await save(user)
+
+      await waitFor(() => expect(orcamentosService.update).toHaveBeenCalled())
+      expect(sent_payload()).toHaveProperty('hospede_id', null)
+    })
+
+    it('keeps the link when saving other changes', async () => {
+      const user = userEvent.setup()
+      await render_edit(saved_linked as typeof saved_daily)
+
+      await user.type(screen.getByLabelText('Cupom de desconto'), 'X')
+      await save(user)
+
+      await waitFor(() => expect(orcamentosService.update).toHaveBeenCalled())
+      expect([undefined, 'guest-1']).toContain(sent_payload().hospede_id)
+    })
+
+    it('sends the new hospede_id after selecting another guest', async () => {
+      const user = userEvent.setup()
+      await render_edit(saved_linked as typeof saved_daily)
+
+      await user.click(
+        screen.getByRole('button', { name: 'Buscar hóspede cadastrado' })
+      )
+      const dialog = await screen.findByRole('dialog', {
+        name: /buscar hóspede/i,
+      })
+      await user.type(
+        within(dialog).getByLabelText(/nome, telefone, cpf ou e-mail/i),
+        'joão'
+      )
+      await user.click(
+        await within(dialog).findByRole('button', { name: /selecionar/i })
+      )
+      await save(user)
+
+      await waitFor(() => expect(orcamentosService.update).toHaveBeenCalled())
+      expect(sent_payload()).toMatchObject({
+        hospede_id: 'guest-2',
+        lead: expect.objectContaining({ nome: 'João Souza' }),
+      })
     })
   })
 

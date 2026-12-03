@@ -9,6 +9,10 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
 } from '@hotelmind/ui'
 import { useQuery } from '@tanstack/react-query'
 import { format, isSameDay } from 'date-fns'
@@ -36,6 +40,7 @@ import {
 import { useCalendarRangeSelection } from '@/hooks/use_calendar_range_selection'
 import { useCheckInReserva } from '@/hooks/use_check_in_reserva'
 import { usePageTitle } from '@/hooks/use_document_title'
+import { useHolidays } from '@/hooks/use_holidays'
 import { useReservaSelecionada } from '@/hooks/use_reserva_selecionada'
 import {
   format_range_announcement,
@@ -48,6 +53,7 @@ import {
   map_reserva_to_calendario,
 } from '@/lib/calendario_reserva'
 import { rota_impressao_fnrh } from '@/lib/fnrh_impressao'
+import { to_iso_date, years_in_range } from '@/lib/holidays'
 import type { Room } from '@/types/calendario_reserva'
 
 const months = [
@@ -213,6 +219,10 @@ function CalendarioContent({ rooms }: CalendarioContentProps) {
       return date
     })
   }, [startDate, daysToShow])
+
+  const holidays_by_date = useHolidays(
+    days.length > 0 ? years_in_range(days[0], days[days.length - 1]) : []
+  )
 
   // Sincroniza mês e ano quando startDate muda
   useEffect(() => {
@@ -446,22 +456,56 @@ function CalendarioContent({ rooms }: CalendarioContentProps) {
           <thead className="sticky top-0 z-20">
             <tr className="bg-muted">
               <th className="p-2 text-left font-semibold sticky left-0 bg-muted z-30 w-[120px] border-r border-border"></th>
-              {days.map((day, index) => (
-                <th
-                  key={index}
-                  className={cn(
-                    'p-2 text-center font-semibold border-r border-border last:border-r-0 bg-muted',
-                    isSameDay(day, today) && 'bg-primary/10'
-                  )}
-                >
-                  <div className="flex flex-col">
-                    <span className="text-xs text-muted-foreground">
-                      {format(day, 'EEE', { locale: ptBR })}
-                    </span>
-                    <span className="text-sm">{format(day, 'dd/MM')}</span>
-                  </div>
-                </th>
-              ))}
+              {days.map((day, index) => {
+                const holiday = holidays_by_date.get(to_iso_date(day))
+                const is_today = isSameDay(day, today)
+                return (
+                  <th
+                    key={index}
+                    data-holiday={holiday ? 'true' : undefined}
+                    className={cn(
+                      'p-2 text-center font-semibold border-r border-border last:border-r-0 bg-muted',
+                      holiday && !is_today && 'bg-sky-500/10',
+                      is_today && 'bg-primary/10'
+                    )}
+                  >
+                    <div className="flex min-w-0 flex-col items-center">
+                      <span
+                        className={cn(
+                          'text-xs text-muted-foreground',
+                          holiday && 'text-sky-600 dark:text-sky-400'
+                        )}
+                      >
+                        {format(day, 'EEE', { locale: ptBR })}
+                      </span>
+                      {holiday ? (
+                        <>
+                          <TooltipProvider>
+                            {/* Plain label: close as soon as the pointer leaves the date. */}
+                            <Tooltip disableHoverableContent>
+                              <TooltipTrigger asChild>
+                                <span
+                                  // biome-ignore lint/a11y/noNoninteractiveTabindex: focusable so keyboard users can open the holiday tooltip
+                                  tabIndex={0}
+                                  className="cursor-default rounded-sm text-sm text-sky-600 underline decoration-dotted underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-sky-400"
+                                >
+                                  {format(day, 'dd/MM')}
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent>{holiday.name}</TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                          <span className="sr-only">
+                            Feriado: {holiday.name}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-sm">{format(day, 'dd/MM')}</span>
+                      )}
+                    </div>
+                  </th>
+                )
+              })}
             </tr>
           </thead>
           <tbody>

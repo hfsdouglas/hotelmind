@@ -12,6 +12,7 @@ import { Orcamento, type OrcamentoProps } from '@/core/entities/orcamento'
 import type { Quarto } from '@/core/entities/quarto'
 import type { RegimeAlimentacao } from '@/core/entities/regime_alimentacao'
 import { InMemoryCategoriaQuartoRepository } from '@/core/repositories/categorias_quartos/in-memory/in_memory_categoria_quarto_repository'
+import { InMemoryGuestRepository } from '@/core/repositories/guests/in-memory/in_memory_guest_repository'
 import { InMemoryLeadRepository } from '@/core/repositories/leads/in-memory/in_memory_lead_repository'
 import { InMemoryOrcamentoRepository } from '@/core/repositories/orcamentos/in-memory/in_memory_orcamento_repository'
 import { InMemoryParceiroComercialRepository } from '@/core/repositories/parceiros_comerciais/in-memory/in_memory_parceiro_comercial_repository'
@@ -39,6 +40,7 @@ let parceiros_repo: InMemoryParceiroComercialRepository
 let reservas_repo: InMemoryReservaRepository
 let hospedes_repo: InMemoryReservaHospedeRepository
 let quartos_repo: InMemoryQuartoRepository
+let guests_repo: InMemoryGuestRepository
 
 vi.mock('@/lib/prisma', () => ({ db: {} }))
 
@@ -126,6 +128,16 @@ vi.mock(
   })
 )
 
+vi.mock(
+  '@/core/repositories/guests/implementation/postgres_guest_repository',
+  () => ({
+    // biome-ignore lint/complexity/useArrowFunction: constructor function for new operator
+    PostgresGuestRepository: vi.fn(function () {
+      return guests_repo
+    }),
+  })
+)
+
 async function build_app(): Promise<FastifyInstance> {
   const app = fastify().withTypeProvider<ZodTypeProvider>()
   app.setValidatorCompiler(validatorCompiler)
@@ -172,7 +184,8 @@ describe('Orcamentos Routes: conversão em reserva', () => {
     categorias_repo = new InMemoryCategoriaQuartoRepository()
     tarifarios_repo = new InMemoryTarifarioRepository()
     parceiros_repo = new InMemoryParceiroComercialRepository()
-    hospedes_repo = new InMemoryReservaHospedeRepository()
+    guests_repo = new InMemoryGuestRepository()
+    hospedes_repo = new InMemoryReservaHospedeRepository(undefined, guests_repo)
     reservas_repo = new InMemoryReservaRepository(hospedes_repo)
     quartos_repo = new InMemoryQuartoRepository()
 
@@ -185,7 +198,7 @@ describe('Orcamentos Routes: conversão em reserva', () => {
     quarto = await criar_quarto(HOTEL_ID, '101')
     await tarifarios_repo.create({
       hotel_id: HOTEL_ID,
-      categoria_quarto_id: CATEGORIA,
+      categoria_quarto_ids: [CATEGORIA],
       regime_alimentacao_id: regime.id,
       nome: 'Tarifa Luxo',
       valor_diaria: '500.00',
@@ -610,6 +623,115 @@ describe('Orcamentos Routes: conversão em reserva', () => {
       expect(response.statusCode).toBe(404)
       const stored = await orcamentos_repo.find_by_id(orcamento.id, HOTEL_ID)
       expect(stored?.status).toBe('pendente')
+    })
+  })
+
+  describe('titular vinculado ao cadastro (Rev. 1, CA15-CA17)', () => {
+    /** Guest with every FNRH personal field but no address (incomplete). */
+    async function seed_guest_without_address(hotel_id = HOTEL_ID) {
+      const guest = await guests_repo.create(hotel_id, {
+        nome_completo: 'Maria Souza Cadastro',
+        tipo_documento: 'cpf',
+        numero_documento: '52998224725',
+        data_nascimento: '1990-05-20',
+        nacionalidade: 'Brasileira',
+        sexo: 'F',
+        profissao: 'Engenheira',
+        telefone: '11888887777',
+        email: 'cadastro@exemplo.com',
+      })
+      return guest
+    }
+
+    async function guests_of(hotel_id: string) {
+      const { data } = await guests_repo.list(hotel_id, {
+        pagina: 1,
+        limite: 50,
+      })
+      return data
+    }
+
+    it('com hospede_id: grava só a posição 1 via sistema e devolve as demais virtuais (CA15)', async () => {
+      const guest = await seed_guest_without_address()
+      const orcamento = seed_orcamento({ hospede_id: guest.id })
+
+      const response = await converter(orcamento.id, { quarto_id: quarto.id })
+
+      expect(response.statusCode).toBe(201)
+      const { hospedes } = response.json()
+      expect(hospedes).toHaveLength(2)
+      expect(hospedes[0]).toMatchObject({
+        posicao: 1,
+        hospede_id: guest.id,
+        preenchido_por: 'sistema',
+        preenchido_em: new Date(guest.updated_at).toISOString(),
+        nome_completo: 'Maria Souza Cadastro',
+      })
+      expect(hospedes[1]).toMatchObject({
+        posicao: 2,
+        id: null,
+        hospede_id: null,
+      })
+      expect(hospedes_repo.items).toHaveLength(1)
+    })
+
+    it('cadastro sem endereço (incompleto): posição 1 pendente via sistema (CA15, Rev. 2)', async () => {
+      const guest = await seed_guest_without_address()
+      const orcamento = seed_orcamento({ hospede_id: guest.id })
+
+      const response = await converter(orcamento.id, { quarto_id: quarto.id })
+
+      expect(response.json().hospedes[0]).toMatchObject({
+        ficha_status: 'pendente',
+        preenchido_por: 'sistema',
+      })
+    })
+
+    it('sem hospede_id e sem cadastro: cria o hóspede do lead, posição 1 pendente sem preenchido_por (CA16)', async () => {
+      const orcamento = seed_orcamento()
+
+      const response = await converter(orcamento.id, { quarto_id: quarto.id })
+
+      expect(response.statusCode).toBe(201)
+      const [created] = await guests_of(HOTEL_ID)
+      expect(created).toMatchObject({
+        nome_completo: 'Maria Souza',
+        telefone: '11999990000',
+        email: 'maria@exemplo.com',
+      })
+      expect(response.json().hospedes[0]).toMatchObject({
+        hospede_id: created.id,
+        ficha_status: 'pendente',
+        preenchido_por: null,
+      })
+    })
+
+    it('hóspede de outro hotel com o mesmo contato do lead nunca é vinculado (CA17)', async () => {
+      const other = await guests_repo.create(OUTRO_HOTEL, {
+        nome_completo: 'Outro Hotel',
+        telefone: '11999990000',
+        email: 'maria@exemplo.com',
+      })
+      const orcamento = seed_orcamento()
+
+      const response = await converter(orcamento.id, { quarto_id: quarto.id })
+
+      expect(response.statusCode).toBe(201)
+      const [created] = await guests_of(HOTEL_ID)
+      expect(response.json().hospedes[0].hospede_id).toBe(created.id)
+      expect(response.json().hospedes[0].hospede_id).not.toBe(other.id)
+    })
+
+    it('404 quando o orçamento aponta para hóspede de outro hotel e nada é criado (RNF01)', async () => {
+      const other = await seed_guest_without_address(OUTRO_HOTEL)
+      const orcamento = seed_orcamento({ hospede_id: other.id })
+
+      const response = await converter(orcamento.id, { quarto_id: quarto.id })
+
+      expect(response.statusCode).toBe(404)
+      expect(response.json()).toEqual({ message: 'Hóspede não encontrado.' })
+      expect(reservas_repo.items).toHaveLength(0)
+      expect(hospedes_repo.items).toHaveLength(0)
     })
   })
 

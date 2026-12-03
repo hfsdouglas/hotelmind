@@ -33,6 +33,8 @@ export interface ParceiroEndereco {
   estado?: string | null
   cep?: string | null
   pais?: string
+  estrangeiro?: boolean
+  cmun?: string | null
 }
 
 export interface ParceiroResumo {
@@ -65,6 +67,8 @@ export interface Parceiro {
   cidade: string | null
   estado: string | null
   cep: string | null
+  endereco_estrangeiro: boolean
+  cmun: string | null
   pais: string
 
   // Regras Comerciais
@@ -105,6 +109,8 @@ export interface CreateParceiroPayload {
   cidade?: string | null
   estado?: string | null
   cep?: string | null
+  endereco_estrangeiro?: boolean
+  cmun?: string | null
   pais?: string
 
   modelo_tarifario: ModeloTarifario

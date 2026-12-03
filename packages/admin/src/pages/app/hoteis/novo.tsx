@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import type { CnpjLookupResult } from '@hotelmind/contracts'
 import {
   Button,
   Form,
@@ -14,6 +15,7 @@ import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { hoteisService } from '@/api/hoteis.service'
+import { CnpjField } from '@/components/company/cnpj_field'
 import { CrudFormLayout, SaveButton } from '@/components/forms/crud_form_layout'
 import { usePageTitle } from '@/hooks/use_document_title'
 import {
@@ -30,6 +32,8 @@ const fieldLabels: Record<string, string> = {
   telefone_comercial: 'Telefone Comercial',
   website: 'Website',
 }
+
+const FILL_OPTIONS = { shouldDirty: true, shouldValidate: true } as const
 
 type FormData = HotelCreateFormData
 
@@ -50,6 +54,20 @@ export function HotelNovoPage() {
       website: '',
     },
   })
+
+  /** Overwrites the mapped fields with every non-null value returned (RF07). */
+  function handle_company_found(company: CnpjLookupResult) {
+    form.setValue('razao_social', company.razao_social, FILL_OPTIONS)
+    if (company.nome_fantasia !== null) {
+      form.setValue('nome_fantasia', company.nome_fantasia, FILL_OPTIONS)
+    }
+    if (company.email !== null) {
+      form.setValue('email_comercial', company.email, FILL_OPTIONS)
+    }
+    if (company.telefone !== null) {
+      form.setValue('telefone_comercial', company.telefone, FILL_OPTIONS)
+    }
+  }
 
   const { mutate, isPending } = useMutation({
     mutationFn: (data: FormData) => hoteisService.create(data),
@@ -100,7 +118,18 @@ export function HotelNovoPage() {
                 <FormItem>
                   <FormLabel>{fieldLabels[field] ?? field}</FormLabel>
                   <FormControl>
-                    <Input {...f} value={f.value ?? ''} />
+                    {field === 'cnpj' ? (
+                      <CnpjField
+                        ref={f.ref}
+                        name={f.name}
+                        value={f.value ?? ''}
+                        onChange={f.onChange}
+                        onBlur={f.onBlur}
+                        onCompanyFound={handle_company_found}
+                      />
+                    ) : (
+                      <Input {...f} value={f.value ?? ''} />
+                    )}
                   </FormControl>
                   <FormMessage />
                 </FormItem>

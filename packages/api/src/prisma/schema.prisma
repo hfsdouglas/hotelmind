@@ -11,58 +11,62 @@ datasource db {
 }
 
 model Hotel {
-  id                 String          @id @default(uuid())
-  created_at         DateTime        @default(now())
-  updated_at         DateTime        @updatedAt
-  nome_hotel         String          @db.VarChar(100)
-  razao_social       String          @db.VarChar(100)
-  nome_fantasia      String          @db.VarChar(100)
-  cnpj               String          @unique @db.VarChar(14)
-  email_comercial    String          @unique @db.VarChar(255)
-  telefone_comercial String          @db.VarChar(11)
-  celular            String?         @db.VarChar(20)
+  id                 String   @id @default(uuid())
+  created_at         DateTime @default(now())
+  updated_at         DateTime @updatedAt
+  nome_hotel         String   @db.VarChar(100)
+  razao_social       String   @db.VarChar(100)
+  nome_fantasia      String   @db.VarChar(100)
+  cnpj               String   @unique @db.VarChar(14)
+  email_comercial    String   @unique @db.VarChar(255)
+  telefone_comercial String   @db.VarChar(11)
+  celular            String?  @db.VarChar(20)
   website            String?
-  status             String          @default("S") @db.Char(1)
+  status             String   @default("S") @db.Char(1)
 
   // Dados operacionais e políticas migrados
-  categoria                    String          @default("HOTEL") @db.VarChar(50)
-  classificacao_estrelas       Int             @default(0)
-  descricao_curta              String?         @db.VarChar(160)
-  descricao_completa           String?         @db.Text
-  limite_idade_crianca_gratis   Int             @default(5)
-  quantidade_max_criancas_gratis Int             @default(1)
-  horario_checkin              String          @default("14:00") @db.VarChar(5)
-  horario_checkout             String          @default("12:00") @db.VarChar(5)
-  recepcao_24h                 Boolean         @default(true)
-  horario_abertura_recepcao    String?         @db.VarChar(5)
-  horario_fechamento_recepcao  String?         @db.VarChar(5)
-  aceita_pets                  Boolean         @default(false)
-  peso_maximo_pet_kg           Decimal?        @db.Decimal(5, 2)
-  permite_fumar                Boolean         @default(false)
-  taxa_higienizacao_fumo       Decimal?        @db.Decimal(10, 2)
-  tipo_estacionamento          String          @default("NAO_POSSUI") @db.VarChar(30)
-  valor_diaria_estacionamento  Decimal?        @db.Decimal(10, 2)
-  estacionamento_reserva_previa Boolean         @default(false)
-  cobertura_estacionamento     String          @default("DESCOBERTO") @db.VarChar(20)
-  possui_wifi                  Boolean         @default(true)
-  tipo_wifi                    String          @default("GRATUITO_TOTAL") @db.VarChar(30)
-  nome_rede_wifi               String?         @db.VarChar(100)
-  senha_rede_wifi              String?         @db.VarChar(100)
-  exibir_wifi_voucher          Boolean         @default(true)
+  categoria                      String   @default("HOTEL") @db.VarChar(50)
+  classificacao_estrelas         Int      @default(0)
+  descricao_curta                String?  @db.VarChar(160)
+  descricao_completa             String?  @db.Text
+  limite_idade_crianca_gratis    Int      @default(5)
+  quantidade_max_criancas_gratis Int      @default(1)
+  horario_checkin                String   @default("14:00") @db.VarChar(5)
+  horario_checkout               String   @default("12:00") @db.VarChar(5)
+  recepcao_24h                   Boolean  @default(true)
+  horario_abertura_recepcao      String?  @db.VarChar(5)
+  horario_fechamento_recepcao    String?  @db.VarChar(5)
+  aceita_pets                    Boolean  @default(false)
+  peso_maximo_pet_kg             Decimal? @db.Decimal(5, 2)
+  permite_fumar                  Boolean  @default(false)
+  taxa_higienizacao_fumo         Decimal? @db.Decimal(10, 2)
+  tipo_estacionamento            String   @default("NAO_POSSUI") @db.VarChar(30)
+  valor_diaria_estacionamento    Decimal? @db.Decimal(10, 2)
+  estacionamento_reserva_previa  Boolean  @default(false)
+  cobertura_estacionamento       String   @default("DESCOBERTO") @db.VarChar(20)
+  possui_wifi                    Boolean  @default(true)
+  tipo_wifi                      String   @default("GRATUITO_TOTAL") @db.VarChar(30)
+  nome_rede_wifi                 String?  @db.VarChar(100)
+  senha_rede_wifi                String?  @db.VarChar(100)
+  exibir_wifi_voucher            Boolean  @default(true)
 
-  enderecos          HotelEndereco[]
-  users              User[]
-  grupos             Grupo[]
-  rotas_hoteis       RotaHotel[]
-  categorias_quarto  CategoriaQuarto[]
-  quartos            Quarto[]
-  tarifarios         Tarifario[]
+  enderecos           HotelEndereco[]
+  users               User[]
+  grupos              Grupo[]
+  rotas_hoteis        RotaHotel[]
+  categorias_quarto   CategoriaQuarto[]
+  quartos             Quarto[]
+  tarifarios          Tarifario[]
   regimes_alimentacao RegimeAlimentacao[]
-  leads              Lead[]
-  orcamentos         Orcamento[]
-  parceiros          Parceiro[]
-  reservas           Reserva[]
-  tema               HotelTema?
+  hospedes            Hospede[]
+  reservas_hospedes   ReservaHospede[]
+  leads               Lead[]
+  orcamentos          Orcamento[]
+  parceiros           Parceiro[]
+  reservas            Reserva[]
+  tema                HotelTema?
+  estacoes            Estacao[]
+  mesas               Mesa[]
 
   @@map("hoteis")
 }
@@ -73,15 +77,19 @@ model HotelEndereco {
   updated_at  DateTime @updatedAt
   hotel_id    String
   hotel       Hotel    @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
-  rua         String   @db.VarChar(100)
+  logradouro  String   @db.VarChar(100)
   numero      String   @db.VarChar(10)
-  bairro      String   @db.VarChar(50)
   complemento String?
-  cep         String   @db.VarChar(8)
+  bairro      String   @db.VarChar(50)
   cidade      String   @db.VarChar(50)
   estado      String   @db.VarChar(2)
+  cep         String   @db.VarChar(8)
+  pais        String   @default("Brasil") @db.VarChar(50)
+  estrangeiro Boolean  @default(false)
+  cmun        String?  @db.VarChar(7)
 
   @@index([hotel_id])
+  @@index([cep])
   @@map("hoteis_enderecos")
 }
 
@@ -108,18 +116,18 @@ model User {
 }
 
 model Grupo {
-  id         String      @id @default(uuid())
-  created_at DateTime    @default(now())
-  updated_at DateTime    @updatedAt
-  hotel_id   String
-  hotel      Hotel       @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
-  grupo      String      @db.VarChar(100)
-  descricao  String?     @db.Text
-  status     String      @default("S") @db.Char(1)
-  master     String      @default("N") @db.Char(1)
+  id                         String      @id @default(uuid())
+  created_at                 DateTime    @default(now())
+  updated_at                 DateTime    @updatedAt
+  hotel_id                   String
+  hotel                      Hotel       @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
+  grupo                      String      @db.VarChar(100)
+  descricao                  String?     @db.Text
+  status                     String      @default("S") @db.Char(1)
+  master                     String      @default("N") @db.Char(1)
   limite_desconto            Decimal     @default(0) @db.Decimal(5, 2)
   permite_desconto_ilimitado Boolean     @default(false)
-  rotas      GrupoRota[]
+  rotas                      GrupoRota[]
 
   @@unique([hotel_id, grupo])
   @@index([hotel_id])
@@ -184,17 +192,17 @@ model Administrator {
 }
 
 model CategoriaQuarto {
-  id         String   @id @default(uuid())
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
-  hotel_id   String
-  hotel      Hotel    @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
-  nome       String   @db.VarChar(100)
-  status     String      @default("S") @db.Char(1)
-  quartos              Quarto[]
-  tarifarios           Tarifario[]
+  id                    String                     @id @default(uuid())
+  created_at            DateTime                   @default(now())
+  updated_at            DateTime                   @updatedAt
+  hotel_id              String
+  hotel                 Hotel                      @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
+  nome                  String                     @db.VarChar(100)
+  status                String                     @default("S") @db.Char(1)
+  quartos               Quarto[]
+  tarifarios            Tarifario[]
   tarifarios_categorias TarifarioCategoriaQuarto[]
-  orcamentos           Orcamento[]
+  orcamentos            Orcamento[]
 
   @@unique([hotel_id, nome])
   @@index([hotel_id])
@@ -202,19 +210,19 @@ model CategoriaQuarto {
 }
 
 model Quarto {
-  id               String             @id @default(uuid())
-  created_at       DateTime           @default(now())
-  updated_at       DateTime           @updatedAt
-  hotel_id         String
-  hotel            Hotel              @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
-  categoria_id     String
-  categoria        CategoriaQuarto    @relation(fields: [categoria_id], references: [id], onDelete: Restrict)
-  identificacao    String             @db.VarChar(30)
-  descricao        String?            @db.Text
-  limite_hospedes  Int
-  status           String             @default("S") @db.Char(1)
-  camas            ConfiguracaoCama[]
-  reservas         Reserva[]
+  id              String             @id @default(uuid())
+  created_at      DateTime           @default(now())
+  updated_at      DateTime           @updatedAt
+  hotel_id        String
+  hotel           Hotel              @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
+  categoria_id    String
+  categoria       CategoriaQuarto    @relation(fields: [categoria_id], references: [id], onDelete: Restrict)
+  identificacao   String             @db.VarChar(30)
+  descricao       String?            @db.Text
+  limite_hospedes Int
+  status          String             @default("S") @db.Char(1)
+  camas           ConfiguracaoCama[]
+  reservas        Reserva[]
 
   @@unique([hotel_id, identificacao])
   @@index([hotel_id])
@@ -223,11 +231,11 @@ model Quarto {
 }
 
 model ConfiguracaoCama {
-  id          String   @id @default(uuid())
-  quarto_id   String
-  quarto      Quarto   @relation(fields: [quarto_id], references: [id], onDelete: Cascade)
-  tipo        String   @db.VarChar(30)
-  quantidade  Int
+  id         String @id @default(uuid())
+  quarto_id  String
+  quarto     Quarto @relation(fields: [quarto_id], references: [id], onDelete: Cascade)
+  tipo       String @db.VarChar(30)
+  quantidade Int
 
   @@unique([quarto_id, tipo])
   @@index([quarto_id])
@@ -235,23 +243,23 @@ model ConfiguracaoCama {
 }
 
 model Tarifario {
-  id                    String                      @id @default(uuid())
+  id                    String                     @id @default(uuid())
   hotel_id              String
-  hotel                 Hotel                       @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
+  hotel                 Hotel                      @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
   categoria_quarto_id   String?
-  categoria_quarto      CategoriaQuarto?            @relation(fields: [categoria_quarto_id], references: [id], onDelete: Restrict)
+  categoria_quarto      CategoriaQuarto?           @relation(fields: [categoria_quarto_id], references: [id], onDelete: Restrict)
   regime_alimentacao_id String
-  regime_alimentacao    RegimeAlimentacao           @relation(fields: [regime_alimentacao_id], references: [id], onDelete: Restrict)
+  regime_alimentacao    RegimeAlimentacao          @relation(fields: [regime_alimentacao_id], references: [id], onDelete: Restrict)
   parceiro_id           String?
-  parceiro              Parceiro?                   @relation(fields: [parceiro_id], references: [id], onDelete: Cascade)
-  nome                  String                      @db.VarChar(100)
-  valor_diaria          Decimal                     @db.Decimal(12, 2)
-  minimo_diarias        Int                         @default(1)
-  ativo                 Boolean                     @default(true)
+  parceiro              Parceiro?                  @relation(fields: [parceiro_id], references: [id], onDelete: Cascade)
+  nome                  String                     @db.VarChar(100)
+  valor_diaria          Decimal                    @db.Decimal(12, 2)
+  minimo_diarias        Int                        @default(1)
+  ativo                 Boolean                    @default(true)
   datas                 TarifarioData[]
   categorias            TarifarioCategoriaQuarto[]
-  criado_em             DateTime                    @default(now())
-  atualizado_em         DateTime                    @updatedAt
+  criado_em             DateTime                   @default(now())
+  atualizado_em         DateTime                   @updatedAt
 
   @@index([hotel_id])
   @@index([categoria_quarto_id])
@@ -288,18 +296,18 @@ model TarifarioData {
 }
 
 model RegimeAlimentacao {
-  id           String   @id @default(uuid())
-  hotel_id     String
-  hotel        Hotel    @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
-  titulo       String   @db.VarChar(100)
-  descricao    String?  @db.Text
-  cor_pulseira String   @db.VarChar(20)
-  ativo        Boolean  @default(true)
-  tarifarios   Tarifario[]
-  orcamentos   Orcamento[]
-  reservas     Reserva[]
-  criado_em    DateTime @default(now())
-  atualizado_em DateTime @updatedAt
+  id            String      @id @default(uuid())
+  hotel_id      String
+  hotel         Hotel       @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
+  titulo        String      @db.VarChar(100)
+  descricao     String?     @db.Text
+  cor_pulseira  String      @db.VarChar(20)
+  ativo         Boolean     @default(true)
+  tarifarios    Tarifario[]
+  orcamentos    Orcamento[]
+  reservas      Reserva[]
+  criado_em     DateTime    @default(now())
+  atualizado_em DateTime    @updatedAt
 
   @@unique([hotel_id, titulo])
   @@index([hotel_id])
@@ -308,13 +316,13 @@ model RegimeAlimentacao {
 }
 
 model Lead {
-  id         String      @id @default(uuid())
+  id         String   @id @default(uuid())
   hotel_id   String
-  nome       String      @db.VarChar(150)
-  telefone   String      @db.VarChar(30)
-  email      String      @db.VarChar(150)
-  created_at DateTime    @default(now())
-  updated_at DateTime    @updatedAt
+  nome       String   @db.VarChar(150)
+  telefone   String   @db.VarChar(30)
+  email      String   @db.VarChar(150)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
   hotel      Hotel       @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
   orcamentos Orcamento[]
@@ -326,42 +334,45 @@ model Lead {
 }
 
 model Orcamento {
-  id                    String            @id @default(uuid())
-  hotel_id              String
-  lead_id               String
-  regime_alimentacao_id String
-  categoria_quarto_id   String
-  parceiro_id           String?
-  check_in              String            @db.VarChar(10)
-  check_out             String            @db.VarChar(10)
-  quantidade_adultos    Int               @default(1)
-  quantidade_criancas   Int               @default(0)
-  quantidade_pets       Int               @default(0)
-  valor_total           String            @db.VarChar(20)
-  detalhamento_noites   Json
-  token_publico         String            @unique @db.VarChar(64)
-  status                String            @default("pendente") @db.VarChar(20)
-  observacoes           String?           @db.Text
-  cupom_desconto        String?           @db.VarChar(50)
-  valor_bruto_total     String            @default("0.00") @db.VarChar(20)
-  desconto_tipo         String?           @db.VarChar(10)
-  desconto_valor        Decimal?          @db.Decimal(12, 2)
-  valor_desconto_total  String            @default("0.00") @db.VarChar(20)
+  id                         String   @id @default(uuid())
+  hotel_id                   String
+  lead_id                    String
+  hospede_id                 String?
+  regime_alimentacao_id      String
+  categoria_quarto_id        String
+  parceiro_id                String?
+  check_in                   String   @db.VarChar(10)
+  check_out                  String   @db.VarChar(10)
+  quantidade_adultos         Int      @default(1)
+  quantidade_criancas        Int      @default(0)
+  quantidade_pets            Int      @default(0)
+  valor_total                String   @db.VarChar(20)
+  detalhamento_noites        Json
+  token_publico              String   @unique @db.VarChar(64)
+  status                     String   @default("pendente") @db.VarChar(20)
+  observacoes                String?  @db.Text
+  cupom_desconto             String?  @db.VarChar(50)
+  valor_bruto_total          String   @default("0.00") @db.VarChar(20)
+  desconto_tipo              String?  @db.VarChar(10)
+  desconto_valor             Decimal? @db.Decimal(12, 2)
+  valor_desconto_total       String   @default("0.00") @db.VarChar(20)
   desconto_autorizado_por_id String?
-  created_at            DateTime          @default(now())
-  updated_at            DateTime          @updatedAt
+  created_at                 DateTime @default(now())
+  updated_at                 DateTime @updatedAt
 
-  hotel                 Hotel             @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
-  lead                  Lead              @relation(fields: [lead_id], references: [id], onDelete: Restrict)
-  regime_alimentacao    RegimeAlimentacao @relation(fields: [regime_alimentacao_id], references: [id], onDelete: Restrict)
-  categoria_quarto      CategoriaQuarto   @relation(fields: [categoria_quarto_id], references: [id], onDelete: Restrict)
-  parceiro              Parceiro?         @relation(fields: [parceiro_id], references: [id], onDelete: SetNull)
-  reserva               Reserva?
+  hotel              Hotel             @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
+  lead               Lead              @relation(fields: [lead_id], references: [id], onDelete: Restrict)
+  hospede            Hospede?          @relation(fields: [hospede_id], references: [id], onDelete: Restrict)
+  regime_alimentacao RegimeAlimentacao @relation(fields: [regime_alimentacao_id], references: [id], onDelete: Restrict)
+  categoria_quarto   CategoriaQuarto   @relation(fields: [categoria_quarto_id], references: [id], onDelete: Restrict)
+  parceiro           Parceiro?         @relation(fields: [parceiro_id], references: [id], onDelete: SetNull)
+  reserva            Reserva?
 
   @@index([hotel_id])
   @@index([hotel_id, status])
   @@index([parceiro_id])
   @@index([lead_id])
+  @@index([hospede_id])
   @@index([token_publico])
   @@map("orcamentos")
 }
@@ -370,40 +381,40 @@ model Orcamento {
 // 1. PARCEIROS & PARCEIROS_ENDERECOS
 // -------------------------------------------------------------
 model Parceiro {
-  id                    String             @id @default(uuid())
-  hotel_id              String
-  tipo_parceiro         String             @db.VarChar(30)
-  tipo_pessoa           String             @db.Char(2)
-  razao_social          String             @db.VarChar(150)
-  nome_fantasia         String?            @db.VarChar(150)
-  documento             String?            @db.VarChar(20)
-  inscricao_estadual    String?            @db.VarChar(30)
-  estrangeiro           Boolean            @default(false)
-  cadastur              String?            @db.VarChar(30)
-  codigo_iata           String?            @db.VarChar(20)
-  registro_embratur     String?            @db.VarChar(30)
+  id                 String  @id @default(uuid())
+  hotel_id           String
+  tipo_parceiro      String  @db.VarChar(30)
+  tipo_pessoa        String  @db.Char(2)
+  razao_social       String  @db.VarChar(150)
+  nome_fantasia      String? @db.VarChar(150)
+  documento          String? @db.VarChar(20)
+  inscricao_estadual String? @db.VarChar(30)
+  estrangeiro        Boolean @default(false)
+  cadastur           String? @db.VarChar(30)
+  codigo_iata        String? @db.VarChar(20)
+  registro_embratur  String? @db.VarChar(30)
 
   // Regras Comerciais
-  modelo_tarifario      String             @default("comissionada") @db.VarChar(20)
-  comissao_padrao       Decimal            @default(0.00) @db.Decimal(5, 2)
-  politica_faturamento  String             @default("prepago") @db.VarChar(20)
-  prazo_pagamento_dias  Int                @default(0)
-  limite_credito        Decimal            @default(0.00) @db.Decimal(12, 2)
-  allotment_quartos     Int                @default(0)
+  modelo_tarifario     String  @default("comissionada") @db.VarChar(20)
+  comissao_padrao      Decimal @default(0.00) @db.Decimal(5, 2)
+  politica_faturamento String  @default("prepago") @db.VarChar(20)
+  prazo_pagamento_dias Int     @default(0)
+  limite_credito       Decimal @default(0.00) @db.Decimal(12, 2)
+  allotment_quartos    Int     @default(0)
 
   // Ciclo de vida e observações
-  status                String             @default("ativo") @db.VarChar(20)
-  motivo_bloqueio       String?            @db.Text
-  observacoes           String?            @db.Text
-  criado_em             DateTime           @default(now())
-  atualizado_em         DateTime           @updatedAt
+  status          String   @default("ativo") @db.VarChar(20)
+  motivo_bloqueio String?  @db.Text
+  observacoes     String?  @db.Text
+  criado_em       DateTime @default(now())
+  atualizado_em   DateTime @updatedAt
 
-  hotel                 Hotel              @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
-  endereco              ParceiroEndereco?
-  contatos              ParceiroContato[]
-  tarifarios            Tarifario[]
-  orcamentos            Orcamento[]
-  reservas              Reserva[]
+  hotel      Hotel             @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
+  endereco   ParceiroEndereco?
+  contatos   ParceiroContato[]
+  tarifarios Tarifario[]
+  orcamentos Orcamento[]
+  reservas   Reserva[]
 
   @@unique([hotel_id, documento])
   @@index([hotel_id])
@@ -424,12 +435,15 @@ model ParceiroEndereco {
   estado      String?  @db.VarChar(2)
   cep         String?  @db.VarChar(10)
   pais        String   @default("Brasil") @db.VarChar(50)
+  estrangeiro Boolean  @default(false)
+  cmun        String?  @db.VarChar(7)
   created_at  DateTime @default(now())
   updated_at  DateTime @updatedAt
 
-  parceiro    Parceiro @relation(fields: [parceiro_id], references: [id], onDelete: Cascade)
+  parceiro Parceiro @relation(fields: [parceiro_id], references: [id], onDelete: Cascade)
 
   @@index([parceiro_id])
+  @@index([cep])
   @@map("parceiros_enderecos")
 }
 
@@ -443,7 +457,7 @@ model ParceiroContato {
   cargo        String?  @db.VarChar(50)
   criado_em    DateTime @default(now())
 
-  parceiro     Parceiro @relation(fields: [parceiro_id], references: [id], onDelete: Cascade)
+  parceiro Parceiro @relation(fields: [parceiro_id], references: [id], onDelete: Cascade)
 
   @@index([parceiro_id])
   @@index([parceiro_id, tipo_contato])
@@ -454,43 +468,45 @@ model ParceiroContato {
 // RESERVA (ATUALIZADA)
 // -------------------------------------------------------------
 model Reserva {
-  id                    String             @id @default(uuid())
-  hotel_id              String
-  codigo                String             @db.VarChar(20)
-  titular_nome          String             @db.VarChar(150)
-  titular_telefone      String?            @db.VarChar(30)
-  titular_email         String?            @db.VarChar(150)
-  quarto_id             String
-  regime_alimentacao_id String
-  parceiro_id           String?
-  check_in              DateTime           @db.Date
-  check_out             DateTime           @db.Date
-  quantidade_adultos    Int
-  quantidade_criancas   Int                @default(0)
-  valor_total           Decimal            @db.Decimal(12, 2)
-  detalhamento_diarias  Json
-  status                String             @default("a_confirmar") @db.VarChar(20)
-  token_fnrh            String             @unique @db.VarChar(64)
-  token_fnrh_ativo      Boolean            @default(true)
-  fnrh_enviada_em       DateTime?
-  observacoes           String?            @db.Text
-  orcamento_id          String?            @unique
-  valor_bruto_total     Decimal            @default(0) @db.Decimal(12, 2)
-  desconto_tipo         String?            @db.VarChar(10)
-  desconto_valor        Decimal?           @db.Decimal(12, 2)
-  valor_desconto_total  Decimal            @default(0) @db.Decimal(12, 2)
-  cupom_desconto        String?            @db.VarChar(50)
+  id                         String    @id @default(uuid())
+  hotel_id                   String
+  codigo                     String    @db.VarChar(20)
+  titular_nome               String    @db.VarChar(150)
+  titular_telefone           String?   @db.VarChar(30)
+  titular_email              String?   @db.VarChar(150)
+  quarto_id                  String
+  regime_alimentacao_id      String
+  parceiro_id                String?
+  check_in                   DateTime  @db.Date
+  check_out                  DateTime  @db.Date
+  quantidade_adultos         Int
+  quantidade_criancas        Int       @default(0)
+  valor_total                Decimal   @db.Decimal(12, 2)
+  detalhamento_diarias       Json
+  status                     String    @default("a_confirmar") @db.VarChar(20)
+  token_fnrh                 String    @unique @db.VarChar(64)
+  token_fnrh_ativo           Boolean   @default(true)
+  fnrh_enviada_em            DateTime?
+  check_in_realizado_em      DateTime?
+  check_out_realizado_em     DateTime?
+  observacoes                String?   @db.Text
+  orcamento_id               String?   @unique
+  valor_bruto_total          Decimal   @default(0) @db.Decimal(12, 2)
+  desconto_tipo              String?   @db.VarChar(10)
+  desconto_valor             Decimal?  @db.Decimal(12, 2)
+  valor_desconto_total       Decimal   @default(0) @db.Decimal(12, 2)
+  cupom_desconto             String?   @db.VarChar(50)
   desconto_autorizado_por_id String?
-  created_at            DateTime           @default(now())
-  updated_at            DateTime           @updatedAt
+  created_at                 DateTime  @default(now())
+  updated_at                 DateTime  @updatedAt
 
-  hotel                 Hotel              @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
-  orcamento             Orcamento?         @relation(fields: [orcamento_id], references: [id], onDelete: Restrict)
-  quarto                Quarto             @relation(fields: [quarto_id], references: [id], onDelete: Restrict)
-  regime_alimentacao    RegimeAlimentacao  @relation(fields: [regime_alimentacao_id], references: [id], onDelete: Restrict)
-  parceiro              Parceiro?          @relation(fields: [parceiro_id], references: [id], onDelete: SetNull)
-  hospedes              Hospede[]
-  logs                  ReservaLog[]
+  hotel              Hotel             @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
+  orcamento          Orcamento?        @relation(fields: [orcamento_id], references: [id], onDelete: Restrict)
+  quarto             Quarto            @relation(fields: [quarto_id], references: [id], onDelete: Restrict)
+  regime_alimentacao RegimeAlimentacao @relation(fields: [regime_alimentacao_id], references: [id], onDelete: Restrict)
+  parceiro           Parceiro?         @relation(fields: [parceiro_id], references: [id], onDelete: SetNull)
+  hospedes           ReservaHospede[]
+  logs               ReservaLog[]
 
   @@unique([hotel_id, codigo])
   @@index([hotel_id])
@@ -498,59 +514,96 @@ model Reserva {
   @@index([hotel_id, check_in])
   @@index([quarto_id, check_in, check_out])
   @@index([parceiro_id])
+  @@index([hotel_id, check_in_realizado_em])
+  @@index([hotel_id, check_out_realizado_em])
   @@map("reservas")
 }
 
 // -------------------------------------------------------------
-// 2. HOSPEDE & HOSPEDE_ENDERECO (SEM procedencia / proximo_destino)
+// 2. RESERVA_HOSPEDE & RESERVA_HOSPEDE_ENDERECO (FICHA FNRH POR RESERVA)
 // -------------------------------------------------------------
-model Hospede {
-  id                  String           @id @default(uuid())
-  reserva_id          String
-  posicao             Int
-  ficha_status        String           @default("pendente") @db.VarChar(12)
-  preenchido_por      String?          @db.VarChar(10)
-  preenchido_em       DateTime?
+model ReservaHospede {
+  // Pivô reserva ↔ hóspede: os dados pessoais/FNRH ficam só em `hospedes`.
+  id             String    @id @default(uuid())
+  hotel_id       String
+  reserva_id     String
+  hospede_id     String
+  posicao        Int
+  ficha_status   String    @default("pendente") @db.VarChar(12)
+  preenchido_por String?   @db.VarChar(10)
+  preenchido_em  DateTime?
 
-  // FNRH
-  nome_completo       String?          @db.VarChar(150)
-  nacionalidade       String?          @db.VarChar(60)
-  data_nascimento     DateTime?        @db.Date
-  sexo                String?          @db.VarChar(15)
-  profissao           String?          @db.VarChar(80)
-  tipo_documento      String?          @db.VarChar(15)
-  numero_documento    String?          @db.VarChar(30)
-  telefone            String?          @db.VarChar(30)
-  email               String?          @db.VarChar(150)
-  motivo_viagem       String?          @db.VarChar(30)
-  meio_transporte     String?          @db.VarChar(30)
+  // Dados da estadia
+  motivo_viagem       String? @db.VarChar(30)
+  meio_transporte     String? @db.VarChar(30)
   responsavel_posicao Int?
 
-  reserva             Reserva          @relation(fields: [reserva_id], references: [id], onDelete: Cascade)
-  endereco            HospedeEndereco?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  hotel   Hotel   @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
+  reserva Reserva @relation(fields: [reserva_id], references: [id], onDelete: Cascade)
+  hospede Hospede @relation(fields: [hospede_id], references: [id], onDelete: Restrict)
 
   @@unique([reserva_id, posicao])
+  @@unique([reserva_id, hospede_id])
+  @@index([hotel_id])
   @@index([reserva_id])
+  @@index([hospede_id])
+  @@map("reservas_hospedes")
+}
+
+// -------------------------------------------------------------
+// 2.1 HOSPEDE & HOSPEDE_ENDERECO (CADASTRO DE HOSPEDES POR HOTEL)
+// -------------------------------------------------------------
+model Hospede {
+  id               String    @id @default(uuid())
+  hotel_id         String
+  nome_completo    String    @db.VarChar(150)
+  tipo_documento   String?   @db.VarChar(15)
+  numero_documento String?   @db.VarChar(30)
+  data_nascimento  DateTime? @db.Date
+  nacionalidade    String?   @db.VarChar(60)
+  sexo             String?   @db.VarChar(15)
+  profissao        String?   @db.VarChar(80)
+  telefone         String?   @db.VarChar(30)
+  email            String?   @db.VarChar(150)
+  created_at       DateTime  @default(now())
+  updated_at       DateTime  @updatedAt
+
+  hotel             Hotel            @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
+  endereco          HospedeEndereco?
+  reservas_hospedes ReservaHospede[]
+  orcamentos        Orcamento[]
+
+  @@unique([hotel_id, tipo_documento, numero_documento])
+  @@index([hotel_id])
+  @@index([hotel_id, nome_completo])
+  @@index([hotel_id, telefone])
+  @@index([hotel_id, email])
   @@map("hospedes")
 }
 
 model HospedeEndereco {
-  id              String   @id @default(uuid())
-  hospede_id      String   @unique
-  logradouro      String?  @db.VarChar(120)
-  numero_endereco String?  @db.VarChar(20)
-  complemento     String?  @db.VarChar(50)
-  bairro          String?  @db.VarChar(60)
-  cidade          String?  @db.VarChar(60)
-  estado          String?  @db.VarChar(2)
-  cep             String?  @db.VarChar(10)
-  pais_residencia String?  @db.VarChar(60)
-  created_at      DateTime @default(now())
-  updated_at      DateTime @updatedAt
+  id          String   @id @default(uuid())
+  hospede_id  String   @unique
+  logradouro  String?  @db.VarChar(120)
+  numero      String?  @db.VarChar(20)
+  complemento String?  @db.VarChar(50)
+  bairro      String?  @db.VarChar(60)
+  cidade      String?  @db.VarChar(60)
+  estado      String?  @db.VarChar(2)
+  cep         String?  @db.VarChar(10)
+  pais        String?  @db.VarChar(60)
+  estrangeiro Boolean  @default(false)
+  cmun        String?  @db.VarChar(7)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
 
-  hospede         Hospede  @relation(fields: [hospede_id], references: [id], onDelete: Cascade)
+  hospede Hospede @relation(fields: [hospede_id], references: [id], onDelete: Cascade)
 
   @@index([hospede_id])
+  @@index([cep])
   @@map("hospedes_enderecos")
 }
 
@@ -566,7 +619,7 @@ model ReservaLog {
   dados_reserva Json
   created_at    DateTime @default(now())
 
-  reserva       Reserva  @relation(fields: [reserva_id], references: [id], onDelete: Cascade)
+  reserva Reserva @relation(fields: [reserva_id], references: [id], onDelete: Cascade)
 
   @@index([reserva_id])
   @@index([hotel_id])
@@ -574,31 +627,80 @@ model ReservaLog {
   @@map("reservas_logs")
 }
 
-
 // -------------------------------------------------------------
 // 4. TEMA E IDENTIDADE VISUAL DO HOTEL
 // -------------------------------------------------------------
 model HotelTema {
-  id                    String   @id @default(uuid())
-  created_at            DateTime @default(now())
-  updated_at            DateTime @updatedAt
-  hotel_id              String   @unique
-  hotel                 Hotel    @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
+  id         String   @id @default(uuid())
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  hotel_id   String   @unique
+  hotel      Hotel    @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
 
   // Logotipos e Ícones
-  logo_principal        String?  @db.Text
-  logo_escuro           String?  @db.Text
-  favicon               String?  @db.Text
+  logo_principal String? @db.Text
+  logo_escuro    String? @db.Text
+  favicon        String? @db.Text
 
   // Paleta de Cores (Theme Tokens em HEX)
-  cor_primaria          String   @default("#1e40af") @db.VarChar(7)
-  cor_secundaria        String   @default("#64748b") @db.VarChar(7)
-  cor_fundo             String   @default("#ffffff") @db.VarChar(7)
-  cor_superficie        String   @default("#f8fafc") @db.VarChar(7)
-  cor_texto_principal   String   @default("#0f172a") @db.VarChar(7)
-  cor_texto_secundario  String   @default("#475569") @db.VarChar(7)
-  cor_destaque          String   @default("#f59e0b") @db.VarChar(7)
+  cor_primaria         String @default("#1e40af") @db.VarChar(7)
+  cor_secundaria       String @default("#64748b") @db.VarChar(7)
+  cor_fundo            String @default("#ffffff") @db.VarChar(7)
+  cor_superficie       String @default("#f8fafc") @db.VarChar(7)
+  cor_texto_principal  String @default("#0f172a") @db.VarChar(7)
+  cor_texto_secundario String @default("#475569") @db.VarChar(7)
+  cor_destaque         String @default("#f59e0b") @db.VarChar(7)
 
   @@index([hotel_id])
   @@map("hoteis_temas")
+}
+
+// -------------------------------------------------------------
+// 5. PDV: ESTAÇÕES E MESAS
+// -------------------------------------------------------------
+enum FormatoMesa {
+  QUADRADA
+  REDONDA
+  RETANGULAR
+}
+
+model Estacao {
+  id           String   @id @default(uuid())
+  hotel_id     String
+  descricao    String   @db.VarChar(100)
+  mapa_colunas Int      @default(20)
+  mapa_linhas  Int      @default(12)
+  ativa        Boolean  @default(true)
+  created_at   DateTime @default(now())
+  updated_at   DateTime @updatedAt
+
+  hotel Hotel  @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
+  mesas Mesa[]
+
+  @@unique([hotel_id, descricao])
+  @@index([hotel_id])
+  @@index([hotel_id, ativa])
+  @@map("estacoes")
+}
+
+model Mesa {
+  id            String      @id @default(uuid())
+  hotel_id      String
+  estacao_id    String
+  identificacao String      @db.VarChar(20)
+  lugares       Int
+  formato       FormatoMesa
+  posicao_x     Int
+  posicao_y     Int
+  rotacao       Int         @default(0)
+  created_at    DateTime    @default(now())
+  updated_at    DateTime    @updatedAt
+
+  hotel   Hotel   @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
+  estacao Estacao @relation(fields: [estacao_id], references: [id], onDelete: Restrict)
+
+  @@unique([estacao_id, identificacao])
+  @@index([hotel_id])
+  @@index([estacao_id])
+  @@map("mesas")
 }

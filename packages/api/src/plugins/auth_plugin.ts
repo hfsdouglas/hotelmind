@@ -41,7 +41,7 @@ async function authPlugin(app: FastifyInstance) {
           email: decoded.user.email,
           suporte: decoded.suporte,
         }
-      } catch (error) {
+      } catch {
         return reply.status(401).send({
           message: 'Token inválido!',
         })

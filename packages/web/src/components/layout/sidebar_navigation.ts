@@ -3,10 +3,12 @@ import {
   Calculator,
   CalendarDays,
   CalendarRange,
+  Contact,
   Handshake,
   LayoutDashboard,
   Settings,
   Shield,
+  Store,
   Users,
 } from 'lucide-react'
 import type { ElementType } from 'react'
@@ -30,7 +32,9 @@ export const ICON_MAP: Record<string, ElementType> = {
   Shield,
   Calculator,
   Handshake,
+  Contact,
   Settings,
+  Store,
 }
 
 export function buildNavigation(rotas: RotaMenu[]): NavEntry[] {

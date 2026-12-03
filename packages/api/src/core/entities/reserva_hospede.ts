@@ -1,9 +1,17 @@
 import type { FichaPreenchidaPor, FichaStatus } from '@hotelmind/contracts'
+import { normalize_address_cep } from '@/core/entities/address_cep'
 import { ReservaValidationError } from '@/core/errors/reserva_errors'
 
+/**
+ * A guest position of a reservation: the pivot row (`reservas_hospedes`)
+ * composed with the linked guest record and address. A virtual (empty)
+ * position has `id` and `hospede_id` null.
+ */
 export interface ReservaHospedeProps {
-  id: string
+  id: string | null
   reserva_id: string
+  /** Guest (`hospedes`) linked to this position; null for a virtual one. */
+  hospede_id?: string | null
   posicao: number
   ficha_status?: FichaStatus
   preenchido_por?: FichaPreenchidaPor | null
@@ -23,6 +31,8 @@ export interface ReservaHospedeProps {
   cidade?: string | null
   estado?: string | null
   cep?: string | null
+  endereco_estrangeiro?: boolean | null
+  cmun?: string | null
   pais_residencia?: string | null
   telefone?: string | null
   email?: string | null
@@ -32,8 +42,9 @@ export interface ReservaHospedeProps {
 }
 
 export class ReservaHospede {
-  readonly id: string
+  readonly id: string | null
   readonly reserva_id: string
+  readonly hospede_id: string | null
   readonly posicao: number
   readonly ficha_status: FichaStatus
   readonly preenchido_por: FichaPreenchidaPor | null
@@ -53,6 +64,8 @@ export class ReservaHospede {
   readonly cidade: string | null
   readonly estado: string | null
   readonly cep: string | null
+  readonly endereco_estrangeiro: boolean
+  readonly cmun: string | null
   readonly pais_residencia: string | null
   readonly telefone: string | null
   readonly email: string | null
@@ -81,6 +94,7 @@ export class ReservaHospede {
 
     this.id = props.id
     this.reserva_id = props.reserva_id
+    this.hospede_id = props.hospede_id ?? null
     this.posicao = props.posicao
     this.ficha_status = props.ficha_status || 'pendente'
     this.preenchido_por = props.preenchido_por || null
@@ -101,13 +115,31 @@ export class ReservaHospede {
     this.bairro = props.bairro?.trim() || null
     this.cidade = props.cidade?.trim() || null
     this.estado = props.estado?.trim().toUpperCase() || null
-    this.cep = props.cep?.replace(/\D/g, '') || null
+    const address_cep = normalize_address_cep({
+      cep: props.cep,
+      estrangeiro: props.endereco_estrangeiro,
+      cmun: props.cmun,
+    })
+    this.cep = address_cep.cep
+    this.endereco_estrangeiro = address_cep.estrangeiro
+    this.cmun = address_cep.cmun
     this.pais_residencia = props.pais_residencia?.trim() || null
     this.telefone = props.telefone?.trim() || null
     this.email = props.email?.trim() || null
     this.motivo_viagem = props.motivo_viagem?.trim() || null
     this.meio_transporte = props.meio_transporte?.trim() || null
     this.responsavel_posicao = props.responsavel_posicao ?? null
+  }
+
+  /** Virtual pending position (no pivot row yet). */
+  static empty(reserva_id: string, posicao: number): ReservaHospede {
+    return new ReservaHospede({
+      id: null,
+      reserva_id,
+      hospede_id: null,
+      posicao,
+      ficha_status: 'pendente',
+    })
   }
 
   get is_titular(): boolean {

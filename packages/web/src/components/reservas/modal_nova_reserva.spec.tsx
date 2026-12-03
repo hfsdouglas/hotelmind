@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
 import { toast } from 'sonner'
@@ -512,5 +512,73 @@ describe('ModalNovaReserva - autorização de desconto (spec 042)', () => {
     expect(
       await screen.findByRole('combobox', { name: /usuário master/i })
     ).toBeInTheDocument()
+  })
+})
+
+describe('ModalNovaReserva - vínculo do hóspede (RF01, RF04, RF11, CA01, CA03)', () => {
+  async function select_maria(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(
+      screen.getByRole('button', { name: 'Buscar hóspede cadastrado' })
+    )
+    const dialog = await screen.findByRole('dialog', {
+      name: /buscar hóspede/i,
+    })
+    await user.type(
+      within(dialog).getByLabelText(/nome, telefone, cpf ou e-mail/i),
+      'maria'
+    )
+    await user.click(
+      await within(dialog).findByRole('button', { name: /selecionar/i })
+    )
+    await screen.findByText(/cadastro vinculado: maria silva/i)
+  }
+
+  it('posts hospede_id of the guest selected in the search dialog', async () => {
+    const user = userEvent.setup()
+    const posts = track_posts()
+    const props = make_props()
+    render_modal(props)
+    await screen.findByText(/Proposta selecionada: Suíte 101/)
+
+    await select_maria(user)
+    await user.click(screen.getByRole('button', { name: 'Salvar' }))
+
+    await waitFor(() => expect(props.onCreated).toHaveBeenCalledTimes(1))
+    expect(posts[0]).toMatchObject({
+      titular_nome: 'Maria Silva',
+      titular_telefone: '11999990001',
+      titular_email: 'maria@example.com',
+      hospede_id: 'guest-1',
+    })
+  })
+
+  it('posts without hospede_id after "Desvincular" (CA03)', async () => {
+    const user = userEvent.setup()
+    const posts = track_posts()
+    const props = make_props()
+    render_modal(props)
+    await screen.findByText(/Proposta selecionada: Suíte 101/)
+    await select_maria(user)
+
+    await user.click(screen.getByRole('button', { name: /desvincular/i }))
+    await user.click(screen.getByRole('button', { name: 'Salvar' }))
+
+    await waitFor(() => expect(props.onCreated).toHaveBeenCalledTimes(1))
+    expect(posts[0]).toMatchObject({ titular_nome: 'Maria Silva' })
+    expect(posts[0]).not.toHaveProperty('hospede_id')
+  })
+
+  it('opens with no linked guest after closing and reopening', async () => {
+    const user = userEvent.setup()
+    const props = make_props()
+    const { rerender_with } = render_modal(props)
+    await screen.findByText(/Proposta selecionada: Suíte 101/)
+    await select_maria(user)
+
+    rerender_with({ ...props, open: false })
+    rerender_with({ ...props, open: true })
+
+    await screen.findByText(/Proposta selecionada: Suíte 101/)
+    expect(screen.queryByText(/cadastro vinculado/i)).not.toBeInTheDocument()
   })
 })

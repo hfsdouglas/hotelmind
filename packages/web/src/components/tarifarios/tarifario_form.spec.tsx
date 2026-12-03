@@ -1,7 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
+import { render_with_providers } from '@/tests/utils/render_with_providers'
 import { TarifarioForm } from './tarifario_form'
 
 const mockCategories = [
@@ -27,27 +27,25 @@ describe('TarifarioForm', () => {
     const user = userEvent.setup()
     const onSubmitPayload = vi.fn()
 
-    render(
-      <MemoryRouter>
-        <TarifarioForm
-          mode="create"
-          title="Novo Tarifário"
-          categories={mockCategories}
-          regimes={mockRegimes}
-          occupiedPeriods={[]}
-          onCancel={vi.fn()}
-          onSubmitPayload={onSubmitPayload}
-          initialValues={{
-            nome: 'Alta Temporada',
-            categoria_quarto_ids: ['cat-1', 'cat-2'],
-            regime_alimentacao_id: 'reg-1',
-            valor_diaria: '250.00',
-            minimo_diarias: 2,
-            datas: ['2026-11-20'],
-            ativo: true,
-          }}
-        />
-      </MemoryRouter>
+    render_with_providers(
+      <TarifarioForm
+        mode="create"
+        title="Novo Tarifário"
+        categories={mockCategories}
+        regimes={mockRegimes}
+        occupiedPeriods={[]}
+        onCancel={vi.fn()}
+        onSubmitPayload={onSubmitPayload}
+        initialValues={{
+          nome: 'Alta Temporada',
+          categoria_quarto_ids: ['cat-1', 'cat-2'],
+          regime_alimentacao_id: 'reg-1',
+          valor_diaria: '250.00',
+          minimo_diarias: 2,
+          datas: ['2026-11-20'],
+          ativo: true,
+        }}
+      />
     )
 
     expect(screen.getByDisplayValue('Alta Temporada')).toBeInTheDocument()
@@ -80,29 +78,27 @@ describe('TarifarioForm', () => {
     const onSubmitPayload = vi.fn()
     const mockParceiros = [{ id: 'parc-1', razao_social: 'Petrobras S/A' }]
 
-    render(
-      <MemoryRouter>
-        <TarifarioForm
-          mode="create"
-          title="Novo Tarifário Corporativo"
-          categories={mockCategories}
-          regimes={mockRegimes}
-          parceiros={mockParceiros}
-          occupiedPeriods={[]}
-          onCancel={vi.fn()}
-          onSubmitPayload={onSubmitPayload}
-          initialValues={{
-            nome: 'Tarifa Petrobras',
-            categoria_quarto_ids: ['cat-1'],
-            regime_alimentacao_id: 'reg-1',
-            parceiro_id: 'parc-1',
-            valor_diaria: '210.00',
-            minimo_diarias: 1,
-            datas: ['2026-11-20'],
-            ativo: true,
-          }}
-        />
-      </MemoryRouter>
+    render_with_providers(
+      <TarifarioForm
+        mode="create"
+        title="Novo Tarifário Corporativo"
+        categories={mockCategories}
+        regimes={mockRegimes}
+        parceiros={mockParceiros}
+        occupiedPeriods={[]}
+        onCancel={vi.fn()}
+        onSubmitPayload={onSubmitPayload}
+        initialValues={{
+          nome: 'Tarifa Petrobras',
+          categoria_quarto_ids: ['cat-1'],
+          regime_alimentacao_id: 'reg-1',
+          parceiro_id: 'parc-1',
+          valor_diaria: '210.00',
+          minimo_diarias: 1,
+          datas: ['2026-11-20'],
+          ativo: true,
+        }}
+      />
     )
 
     const submitBtn = screen.getByRole('button', { name: /salvar/i })

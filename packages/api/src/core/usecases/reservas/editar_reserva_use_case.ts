@@ -22,7 +22,10 @@ import {
   type DiscountDeps,
   DiscountRequestService,
 } from '@/core/services/discount_request_service'
-import { ReservaStatusService } from '@/core/services/reserva_status_service'
+import {
+  type RealizationTimestamps,
+  ReservaStatusService,
+} from '@/core/services/reserva_status_service'
 import { TarifarioPricingService } from '@/core/services/tarifario_pricing_service'
 import { ConsultarDisponibilidadeUseCase } from '@/core/usecases/reservas/consultar_disponibilidade_use_case'
 
@@ -49,7 +52,8 @@ export class EditarReservaUseCase {
       tarifarios_repo,
       pricing_service
     ),
-    discounts?: DiscountDeps
+    discounts?: DiscountDeps,
+    private readonly now: () => Date = () => new Date()
   ) {
     this.discount_request = new DiscountRequestService(discounts)
   }
@@ -233,15 +237,34 @@ export class EditarReservaUseCase {
       )
     }
 
-    // Ajustar posições de hóspedes se total_pessoas mudou
-    if (total_pessoas !== reserva.total_hospedes) {
-      await this.hospedes_repo.adjust_positions(reserva.id, total_pessoas)
+    // Reduzir pessoas remove as linhas da pivô acima do novo total, exceto
+    // fichas preenchidas (RF23); aumentar não grava linhas (posições virtuais).
+    if (total_pessoas < reserva.total_hospedes) {
+      const rows = await this.hospedes_repo.find_by_reserva_id(
+        hotel_id,
+        reserva.id
+      )
+      const preenchidas = rows.filter(
+        h => h.posicao > total_pessoas && h.ficha_status === 'preenchida'
+      )
+      if (preenchidas.length > 0) {
+        throw new ReservaValidationError(
+          `Não é possível reduzir a quantidade de pessoas pois as posições (${preenchidas.map(h => h.posicao).join(', ')}) contêm fichas já preenchidas.`
+        )
+      }
+      await this.hospedes_repo.remove_above(hotel_id, reserva.id, total_pessoas)
     }
 
     let status_final: ReservaStatus = reserva.status
+    let realization_timestamps: RealizationTimestamps = {}
     if (dados.status && dados.status !== reserva.status) {
       this.status_service.validar_transicao(reserva.status, dados.status)
       status_final = dados.status
+      realization_timestamps = this.status_service.realization_timestamps(
+        reserva.status,
+        dados.status,
+        this.now()
+      )
       await this.reservas_repo.create_status_historico(
         reserva.id,
         reserva.status,
@@ -280,6 +303,7 @@ export class EditarReservaUseCase {
       discount_authorized_by_id,
       detalhamento_diarias,
       status: status_final,
+      ...realization_timestamps,
       observacoes:
         dados.observacoes !== undefined
           ? dados.observacoes
@@ -290,7 +314,10 @@ export class EditarReservaUseCase {
       throw new ReservaNotFoundError()
     }
 
-    const hospedes = await this.hospedes_repo.find_by_reserva_id(reserva.id)
+    const hospedes = await this.hospedes_repo.find_by_reserva_id(
+      hotel_id,
+      reserva.id
+    )
     return new Reserva({
       ...updated,
       hospedes,

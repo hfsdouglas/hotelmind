@@ -1,8 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { parceirosComerciaisService } from '@/api/parceiros_comerciais.service'
+import { CEP_FOUND, cep_lookup_requests } from '@/mocks/ceps/ceps_handlers'
 import { EditarParceiroPage } from './[id]/editar'
 import { ParceirosComerciaisPage } from './index'
 import { NovoParceiroPage } from './novo'
@@ -55,6 +57,8 @@ describe('Parceiros Comerciais Pages', () => {
           estado: 'SP',
           cep: '01310-100',
           pais: 'Brasil',
+          endereco_estrangeiro: false,
+          cmun: null,
           modelo_tarifario: 'comissionada',
           comissao_padrao: '12.00',
           politica_faturamento: 'faturado',
@@ -127,6 +131,8 @@ describe('Parceiros Comerciais Pages', () => {
       estado: null,
       cep: null,
       pais: 'Brasil',
+      endereco_estrangeiro: false,
+      cmun: null,
       modelo_tarifario: 'comissionada',
       comissao_padrao: '10.00',
       politica_faturamento: 'prepago',
@@ -202,6 +208,8 @@ describe('Parceiros Comerciais Pages', () => {
       estado: 'CE',
       cep: '60000-000',
       pais: 'Brasil',
+      endereco_estrangeiro: false,
+      cmun: null,
       modelo_tarifario: 'net',
       comissao_padrao: '0.00',
       politica_faturamento: 'voucher',
@@ -238,5 +246,105 @@ describe('Parceiros Comerciais Pages', () => {
       ).toBeInTheDocument()
       expect(screen.getByDisplayValue('Férias Club')).toBeInTheDocument()
     })
+  })
+
+  it('novo parceiro: preenche o endereço pelo CEP e envia endereco_estrangeiro e cmun (CA01)', async () => {
+    vi.mocked(parceirosComerciaisService.create).mockResolvedValue({} as never)
+    const user = userEvent.setup()
+
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/comercial/parceiros/novo']}>
+          <Routes>
+            <Route
+              path="/comercial/parceiros/novo"
+              element={<NovoParceiroPage />}
+            />
+            <Route
+              path="/comercial/parceiros"
+              element={<div>Lista Parceiros</div>}
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    )
+
+    await user.type(screen.getByLabelText(/Razão Social/i), 'Agência Paulista')
+    await user.type(screen.getByLabelText(/^CNPJ/i), '11222333000181')
+    await user.type(screen.getByLabelText(/^CEP/i), CEP_FOUND)
+    await waitFor(() =>
+      expect(screen.getByLabelText(/^Logradouro/i)).toHaveValue(
+        'Avenida Paulista'
+      )
+    )
+    await user.click(screen.getByRole('button', { name: /Salvar Parceiro/i }))
+
+    await waitFor(() =>
+      expect(parceirosComerciaisService.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          cep: '01310930',
+          endereco_estrangeiro: false,
+          cmun: '3550308',
+          cidade: 'São Paulo',
+          estado: 'SP',
+        })
+      )
+    )
+  })
+
+  it('editar parceiro: carrega endereco_estrangeiro sem consultar o CEP (CA12)', async () => {
+    vi.mocked(parceirosComerciaisService.get).mockResolvedValue({
+      id: 'p-2',
+      hotel_id: 'hotel-1',
+      tipo_parceiro: 'operadora_turismo',
+      tipo_pessoa: 'PJ',
+      razao_social: 'London Tours Ltd',
+      nome_fantasia: null,
+      documento: null,
+      inscricao_estadual: null,
+      estrangeiro: true,
+      cadastur: null,
+      codigo_iata: null,
+      registro_embratur: null,
+      logradouro: 'Downing Street',
+      numero: '10',
+      complemento: null,
+      bairro: null,
+      cidade: 'London',
+      estado: null,
+      cep: 'SW1A 2AA',
+      pais: 'Reino Unido',
+      endereco_estrangeiro: true,
+      cmun: null,
+      modelo_tarifario: 'net',
+      comissao_padrao: '0.00',
+      politica_faturamento: 'voucher',
+      prazo_pagamento_dias: 0,
+      limite_credito: '0.00',
+      allotment_quartos: 0,
+      status: 'ativo',
+      motivo_bloqueio: null,
+      observacoes: null,
+      criado_em: '2026-01-01T00:00:00.000Z',
+      atualizado_em: '2026-01-01T00:00:00.000Z',
+      contatos: [],
+    } as never)
+
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={['/comercial/parceiros/p-2/editar']}>
+          <Routes>
+            <Route
+              path="/comercial/parceiros/:id/editar"
+              element={<EditarParceiroPage />}
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    )
+
+    expect(await screen.findByDisplayValue('SW1A 2AA')).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Estrangeiro' })).toBeChecked()
+    expect(cep_lookup_requests).toHaveLength(0)
   })
 })

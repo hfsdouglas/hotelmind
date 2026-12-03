@@ -42,3 +42,11 @@ export class FnrhLinkInvalidoError extends Error {
     this.name = 'FnrhLinkInvalidoError'
   }
 }
+
+/** The guest resolved by a ficha already occupies another position (RF22). */
+export class ReservaHospedeDuplicadoError extends Error {
+  constructor(message = 'Este hóspede já está em outra posição da reserva.') {
+    super(message)
+    this.name = 'ReservaHospedeDuplicadoError'
+  }
+}
