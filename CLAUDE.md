@@ -7,12 +7,13 @@ packages/
   .contracts/   # Shared TypeScript types (consumed by all packages)
   ui/           # Design system: shared UI primitives + Storybook → packages/ui/CLAUDE.md
   web_api/      # Fastify backend            → packages/web_api/CLAUDE.md
+  admin_api/    # Platform admin backend     → packages/admin_api/CLAUDE.md
   web/          # Hotel operations front-end → packages/web/CLAUDE.md
   admin/        # Platform admin front-end   → packages/admin/CLAUDE.md
 ```
 
 Shared rules: front-end (web + admin + ui) `.claude/rules/front-end.md`; back-end
-(web_api and future API services) `.claude/rules/back-end.md`.
+(web_api, admin_api and future API services) `.claude/rules/back-end.md`.
 
 ## Principles
 

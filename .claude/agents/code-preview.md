@@ -17,6 +17,7 @@ report what exists.
    Point to `.claude/rules/*.md` by path; never restate them.
 2. From the request keywords, locate with `Grep`/`Glob`:
    - affected domains: `packages/web_api/src/{routes,core,schemas}`,
+     `packages/admin_api/src`,
      `packages/web/src`, `packages/admin/src`, `packages/ui/src`, types in
      `packages/.contracts/src`;
    - Prisma models and fields involved (`packages/web_api/src/prisma/schema.prisma`),
