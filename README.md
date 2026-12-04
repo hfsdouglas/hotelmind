@@ -11,7 +11,7 @@ Este projeto tem como objetivo centralizar e simplificar as operações de um ho
 ```
 packages/
   .contracts/    # Interfaces e tipos TypeScript compartilhados
-  api/           # Servidor HTTP / API backend (Fastify)
+  web_api/       # Servidor HTTP / API backend (Fastify)
   web/           # Aplicação web front-end
 ```
 

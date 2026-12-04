@@ -1,4 +1,4 @@
-# API Package
+# Web API Package
 
 Fastify HTTP server for HotelMind. Shared back-end rules (architecture,
 structure, Fastify, database, pagination, schemas, verification):

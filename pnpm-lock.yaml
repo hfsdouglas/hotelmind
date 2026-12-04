@@ -175,12 +175,6 @@ importers:
         specifier: ^6.0.5
         version: 6.4.3(@types/node@26.0.1)(jiti@1.21.7)(lightningcss@1.32.0)(tsx@4.22.4)(yaml@2.9.0)
 
-  packages/api:
-    dependencies:
-      '@hotelmind/contracts':
-        specifier: workspace:*
-        version: link:../.contracts
-
   packages/ui:
     dependencies:
       '@radix-ui/react-alert-dialog':
@@ -380,6 +374,12 @@ importers:
       vite:
         specifier: ^6.0.5
         version: 6.4.3(@types/node@26.0.1)(jiti@1.21.7)(lightningcss@1.32.0)(tsx@4.22.4)(yaml@2.9.0)
+
+  packages/web_api:
+    dependencies:
+      '@hotelmind/contracts':
+        specifier: workspace:*
+        version: link:../.contracts
 
 packages:
 
