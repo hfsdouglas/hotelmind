@@ -6,22 +6,21 @@ structure, Fastify, database, pagination, schemas, verification):
 
 ## Overview
 
-**HotelMind API** is the single backend for both front-ends: `web` (hotel
-staff) and `admin` (platform operators). It exposes REST endpoints with
+**HotelMind API** is the backend of the `web` front-end (hotel staff); platform
+administration lives in `packages/admin_api`. It exposes REST endpoints with
 cookie/JWT authentication and Swagger docs, persists to PostgreSQL through
 Prisma, and keeps each hotel's data isolated. Domains (`src/routes/`):
 
-- **Auth and access**: `auth` (hotel and admin login), `users`, `groups`,
-  `routes` (navigation/permission catalog), `admin` (administrators).
-- **Platform**: `hotels` (admin management and per-hotel configuration),
-  `suporte` (support access).
+- **Auth and access**: `auth` (hotel login, including support sessions issued
+  by `admin_api`), `users`, `groups`, `routes` (hotel navigation).
+- **Hotel**: `hotels` (per-hotel configuration).
 - **Reservations**: `reservas` (including public FNRH forms), `orcamentos`
   (quotes, with public view), `leads`.
 - **Inventory and pricing**: `quartos`, `categorias_quartos`,
   `regimes_alimentacao`, `tarifarios`.
 - **Commercial**: `comercial` (business partners).
 
-Port comes from the `PORT` env var (the front-ends default to `http://localhost:3000`).
+Port comes from the `PORT` env var (`web` defaults to `http://localhost:3000`).
 
 ## Package-specific
 

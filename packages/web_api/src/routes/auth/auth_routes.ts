@@ -21,14 +21,14 @@ import { db } from '@/lib/prisma'
 import {
   discount_authorization_body_schema,
   discount_authorization_response_schema,
-} from '@/schemas/auth/web/discount_authorization_schema'
+} from '@/schemas/auth/discount_authorization_schema'
 import {
   login_body_schema,
   login_error_schema,
   login_response_schema,
   me_response_schema,
-} from '@/schemas/auth/web/login_schema'
-import { logout_response_schema } from '@/schemas/auth/web/logout_schema'
+} from '@/schemas/auth/login_schema'
+import { logout_response_schema } from '@/schemas/auth/logout_schema'
 import type { FastifyTypedInstance } from '@/types/fastify'
 
 export async function auth_routes(app: FastifyTypedInstance) {

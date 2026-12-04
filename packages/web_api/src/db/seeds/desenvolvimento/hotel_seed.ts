@@ -5,7 +5,6 @@ export interface SeedHotelResult {
   hotel: { id: string; nome_fantasia: string }
   grupo: { id: string; grupo: string }
   user: { id: string; email: string }
-  admin: { id: string; email: string }
 }
 
 export async function seedHotel(client: DB = db): Promise<SeedHotelResult> {
@@ -81,16 +80,5 @@ export async function seedHotel(client: DB = db): Promise<SeedHotelResult> {
     },
   })
 
-  const adminSenha = await bcrypt.hash('admin123', 10)
-
-  const admin = await client.administrator.create({
-    data: {
-      nome_completo: 'Super Admin',
-      email: 'admin@hotelmind.com.br',
-      senha: adminSenha,
-      status: 'S',
-    },
-  })
-
-  return { hotel, grupo, user, admin }
+  return { hotel, grupo, user }
 }

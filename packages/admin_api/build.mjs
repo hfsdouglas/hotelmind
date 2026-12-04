@@ -14,6 +14,9 @@ build({
   sourcemap: true,
   minify: false,
 
+  // Generated Prisma client, resolved at runtime from node_modules
+  external: ['admin-prisma-client'],
+
   plugins: [nodeExternalsPlugin()],
 
   alias: {

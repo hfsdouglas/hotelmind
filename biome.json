@@ -34,12 +34,6 @@
     }
   },
   "files": {
-    "includes": [
-      "**",
-      "!**/node_modules",
-      "!**/dist",
-      "!**/build",
-      "!**/generated"
-    ]
+    "includes": ["**", "!**/node_modules", "!**/dist", "!**/build"]
   }
 }
