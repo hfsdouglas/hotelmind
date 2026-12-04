@@ -16,10 +16,10 @@ report what exists.
 1. Read the root `CLAUDE.md` and the `CLAUDE.md` of the affected packages.
    Point to `.claude/rules/*.md` by path; never restate them.
 2. From the request keywords, locate with `Grep`/`Glob`:
-   - affected domains: `packages/api/src/{routes,core,schemas}`,
+   - affected domains: `packages/web_api/src/{routes,core,schemas}`,
      `packages/web/src`, `packages/admin/src`, `packages/ui/src`, types in
      `packages/.contracts/src`;
-   - Prisma models and fields involved (`packages/api/src/prisma/schema.prisma`),
+   - Prisma models and fields involved (`packages/web_api/src/prisma/schema.prisma`),
      and whether they carry `hotel_id`;
    - the closest existing feature to copy patterns from.
 3. Use `Grep` and offset/limit reads; never read whole large files.

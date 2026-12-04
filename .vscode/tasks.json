@@ -20,14 +20,14 @@
     {
       "label": "dev: servers",
       "dependsOrder": "parallel",
-      "dependsOn": ["dev: api", "dev: studio", "dev: web"],
+      "dependsOn": ["dev: web_api", "dev: studio", "dev: web"],
       "problemMatcher": []
     },
     {
-      "label": "dev: api",
+      "label": "dev: web_api",
       "type": "shell",
       "command": "pnpm dev",
-      "options": { "cwd": "${workspaceFolder}/packages/api" },
+      "options": { "cwd": "${workspaceFolder}/packages/web_api" },
       "isBackground": true,
       "presentation": { "reveal": "always", "panel": "dedicated" },
       "problemMatcher": []
@@ -36,7 +36,7 @@
       "label": "dev: studio",
       "type": "shell",
       "command": "pnpm db:studio",
-      "options": { "cwd": "${workspaceFolder}/packages/api" },
+      "options": { "cwd": "${workspaceFolder}/packages/web_api" },
       "isBackground": true,
       "presentation": { "reveal": "always", "panel": "dedicated" },
       "problemMatcher": []

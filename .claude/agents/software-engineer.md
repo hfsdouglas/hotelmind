@@ -41,7 +41,7 @@ brief already did the scouting.
   the same.
 - Tasks: small, ordered, each with exact file paths, the responsible agent
   (`fullstack-dev`) and the `RF`/`CA`/`T` it depends on. Typical order:
-  contracts → data model → api (entities, repositories, use cases, routes) → front-end (components in
+  contracts → data model → web_api (entities, repositories, use cases, routes) → front-end (components in
   `src/components/<domain>/`, pages) → typecheck, Biome and build.
 
 ## Ambiguity gate

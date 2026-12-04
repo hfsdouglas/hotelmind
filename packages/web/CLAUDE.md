@@ -23,7 +23,7 @@ to their own hotel and see only its data. Main areas (`src/pages/app/`):
 - **Dashboard**: overview of operations.
 
 Public pages without login: `/orcamento/:token` and `/fnrh/:token`.
-Port 5173; talks to `api` (`VITE_API_URL`, default `http://localhost:3000`).
+Port 5173; talks to `web_api` (`VITE_API_URL`, default `http://localhost:3000`).
 
 ## Dynamic Sidebar
 

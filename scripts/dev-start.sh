@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Starts the HotelMind dev environment (run from WSL):
-#   1. API    -> docker compose (db) + pnpm dev   (packages/api)
-#   2. Studio -> pnpm db:studio                   (packages/api)
+#   1. API    -> docker compose (db) + pnpm dev   (packages/web_api)
+#   2. Studio -> pnpm db:studio                   (packages/web_api)
 #   3. Web    -> pnpm --filter web dev            (repo root)
 #
 # Usage:
@@ -18,11 +18,11 @@ if [ -z "${BASH_VERSION:-}" ]; then exec bash "$0" "$@"; fi
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-API_DIR="$ROOT_DIR/packages/api"
+API_DIR="$ROOT_DIR/packages/web_api"
 DISTRO="${WSL_DISTRO_NAME:-Debian}"
 
 start_db() {
-  echo "▶ Subindo o banco (docker compose) em packages/api..."
+  echo "▶ Subindo o banco (docker compose) em packages/web_api..."
   docker compose --project-directory "$API_DIR" up -d
 
   echo "⏳ Aguardando o Postgres ficar pronto..."

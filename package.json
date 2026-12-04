@@ -5,7 +5,7 @@
     "packages/.contracts"
   ],
   "scripts": {
-    "db:seed:routes": "pnpm --filter api db:seed:routes"
+    "db:seed:routes": "pnpm --filter web_api db:seed:routes"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.1",

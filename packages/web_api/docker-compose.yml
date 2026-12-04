@@ -1,3 +1,6 @@
+# Pinned so the existing containers and the database volume (api_hoteis-db_data) are kept
+name: api
+
 services:
   hms:
     container_name: hoteis-hms
