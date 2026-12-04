@@ -12,7 +12,7 @@ package's `CLAUDE.md`. Paths below are relative to the package's `src/`.
 ## Stack
 
 Fastify (+ cookie, cors, jwt, rate-limit, swagger) · `fastify-type-provider-zod`
-· Zod · Prisma + `@prisma/adapter-pg` (PostgreSQL) · tsx · Vitest.
+· Zod · Prisma + `@prisma/adapter-pg` (PostgreSQL) · tsx.
 
 ## Architecture
 
@@ -22,31 +22,29 @@ Clean Architecture + SOLID:
   Prisma, pg or any I/O library.
 - **Dependency inversion**: use cases depend on repository interfaces in
   `core/repositories/`, never on concrete implementations.
-- **Framework independence**: business rules must be testable without booting
-  Fastify or touching a database.
+- **Framework independence**: business rules must not depend on Fastify or a
+  database to run.
 
 ## Structure
 
 ```text
 src/
 ├── core/
-│   ├── entities/        # Domain entities + invariants (+ .spec.ts)
+│   ├── entities/        # Domain entities + invariants
 │   ├── errors/          # Domain/application error classes
 │   ├── repositories/<domain>/
 │   │   ├── <domain>.repository.ts   # Interface contract
-│   │   ├── implementation/          # Prisma implementation
-│   │   └── in-memory/               # In-memory fake (tests only)
+│   │   └── implementation/          # Prisma implementation
 │   ├── services/        # Domain services
-│   ├── usecases/<domain>/   # One use case per file (+ .spec.ts)
+│   ├── usecases/<domain>/   # One use case per file
 │   └── utils/
 ├── config/              # Env loading and validation
 ├── db/                  # Seeds and bootstrap
 ├── http/<api>/          # External API fetches + mapping (one file per endpoint)
-│   └── in-memory/       # Fake of the fetches (route specs only)
 ├── lib/                 # External wrappers (prisma singleton, <api>.ts providers)
 ├── plugins/             # Fastify plugins (one file each)
 ├── prisma/              # schema.prisma + migrations
-├── routes/<domain>/     # Route plugins (+ <domain>_routes.spec.ts)
+├── routes/<domain>/     # Route plugins
 ├── schemas/<domain>/    # Zod request/response schemas
 ├── types/               # Shared TS types (FastifyTypedInstance)
 └── server.ts            # Entry point
@@ -58,8 +56,8 @@ src/
   `core/errors/`.
 - **Errors**: explicit classes (`ResourceNotFoundError`, `ConflictError`).
   Never `throw new Error('...')` generically.
-- **Repositories**: each domain has the interface, a Prisma implementation and
-  an in-memory fake. `core/repositories/index.ts` re-exports implementations
+- **Repositories**: each domain has the interface and a Prisma
+  implementation. `core/repositories/index.ts` re-exports implementations
   under standard aliases.
 - **Use cases**: one per file, a single public `execute`, dependencies injected
   through the constructor, zero HTTP/framework concepts.
@@ -83,10 +81,6 @@ provider changes only the outer ones (never entities, use cases or routes):
 - **Swapping the external API**: add a new provider and fetch, write a new
   implementation of the same interface and change its alias in
   `core/repositories/index.ts`. Use cases and routes stay untouched.
-- **In-memory**: the repository gets a regular in-memory fake
-  (`<domain>/in-memory/`) for use case specs; the fetch gets a fake in
-  `http/<api>/in-memory/` that route specs inject with
-  `vi.mock('@/http/<api>/<fetch_resource>')`.
 - **Composition**: routes build the implementation from `core/repositories`
   aliases (with its fallback service when there is one); plugins never do.
 
@@ -147,19 +141,7 @@ List endpoints follow the root pagination contract. Repository types
 Zod only, in `schemas/<domain>/`, one file per domain operation
 (`create_user_schema.ts`). Export both the schema and its inferred type.
 
-## Testing
+## Verification
 
-Vitest. TDD, tests first. Specs sit next to the file under test. Only
-**entities, use cases and routes** are tested; services, utils, schemas,
-repository implementations, external API providers and fetches do not need
-dedicated specs (they are exercised through route tests, with the fetch
-replaced by its `http/<api>/in-memory/` fake).
-
-| Target | Spec | Rules |
-|---|---|---|
-| Entities | `core/entities/<entity>.spec.ts` | Pure TS, invariants only |
-| Use cases | `core/usecases/<domain>/<use_case>.spec.ts` | In-memory repositories, never mock Prisma |
-| Routes | `routes/<domain>/<domain>_routes.spec.ts` | `app.inject()`: routing, auth hooks, schema validation |
-
-Run only the specs for the current task (`pnpm exec vitest run <path>`), never
-the whole suite and never in watch mode. Use the `qa-dev` agent for test work.
+From `packages/api`, run `pnpm exec tsc -p tsconfig.json --noEmit`, Biome on
+the changed files and `pnpm build`.

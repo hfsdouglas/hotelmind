@@ -76,7 +76,7 @@ export interface IOrcamentoRepository {
   delete(id: string, hotel_id: string): Promise<void>
   /**
    * `reserva` is the summary of the reservation created by the conversion.
-   * In-memory fakes store it; Postgres derives it from the relation.
+   * Postgres derives it from the relation.
    */
   marcar_como_convertido(
     id: string,

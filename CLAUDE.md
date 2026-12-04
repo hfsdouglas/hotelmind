@@ -16,7 +16,6 @@ Shared rules: front-end (web + admin + ui) `.claude/rules/front-end.md`; back-en
 
 ## Principles
 
-- **TDD is mandatory** in every package: Red → Green → Refactor, tests first.
 - **Strict multi-tenancy**: all business data is scoped by hotel. Cross-hotel
   leakage is a critical security bug.
 - **Separation of concerns**: domain logic never depends on frameworks or
@@ -56,7 +55,7 @@ Response: `{ data: T[], meta: { pagina, limite, total, ultima_pagina } }`.
 - **Biome** (`biome.json`) handles lint and format; run it instead of
   formatting by hand.
 - **Dependencies**: root `package.json` only holds shared tooling (Biome,
-  TypeScript, Vitest). Runtime deps go in the owning package
+  TypeScript). Runtime deps go in the owning package
   (`pnpm --filter <pkg> add <dep>`).
 
 ## Git Commits
@@ -64,7 +63,7 @@ Response: `{ data: T[], meta: { pagina, limite, total, ultima_pagina } }`.
 - **Always ask before committing**: "Would you like me to create a commit for
   these changes?" Proceed only after explicit approval.
 - Conventional Commits: `<type>(<scope>): <description>`, types `feat`, `fix`,
-  `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`,
+  `docs`, `style`, `refactor`, `perf`, `build`, `ci`, `chore`,
   `revert`. Imperative mood, one logical change per commit.
 - Use the configured Git identity only: never set `user.name`/`user.email`,
   never `--author`, never AI identities or AI `Co-Authored-By` trailers.
