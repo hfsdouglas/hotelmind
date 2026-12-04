@@ -8,7 +8,7 @@ import { PostgresRouteRepository } from '@/core/repositories/routes/implementati
 import { PostgresUserRepository } from '@/core/repositories/users/implementation/postgres_user_repository'
 import { CriarSuporteAcessoUseCase } from '@/core/usecases/suporte/criar_suporte_acesso_use_case'
 import { db } from '@/lib/prisma'
-import { suporte_acesso_query_schema } from '@/schemas/suporte/admin/suporte_schema'
+import { suporte_acesso_query_schema } from '@/schemas/suporte/suporte_schema'
 import type { FastifyTypedInstance } from '@/types/fastify'
 
 function error_page(message: string): string {

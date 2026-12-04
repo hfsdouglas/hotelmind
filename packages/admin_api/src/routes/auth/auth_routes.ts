@@ -12,7 +12,7 @@ import {
   login_response_schema,
   logout_response_schema,
   me_response_schema,
-} from '@/schemas/auth/admin/auth_schema'
+} from '@/schemas/auth/auth_schema'
 import type { FastifyTypedInstance } from '@/types/fastify'
 
 export async function admin_auth_routes(app: FastifyTypedInstance) {

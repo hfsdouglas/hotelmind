@@ -7,7 +7,7 @@ verification): `.claude/rules/back-end.md`.
 ## Overview
 
 Single back-end of the `admin` front-end (platform operators). Domains
-(`src/routes/`): `auth` (admin login), `admin` (administrators), `hotels`
+(`src/routes/`): `auth` (admin login), `administrators`, `hotels`
 (hotel management, hotel routes and users), `routes` (navigation/permission
 catalog), `suporte` (support access) and `cnpjs`. All routes are `/admin/*`.
 

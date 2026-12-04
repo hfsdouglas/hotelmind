@@ -10,11 +10,11 @@ import {
   hotel_update_schema,
   hotel_usuarios_response_schema,
   hotels_list_schema,
-} from '@/schemas/hotels/admin/hotels_schema'
+} from '@/schemas/hotels/hotels_schema'
 import {
   hotel_routes_body_schema,
   hotel_routes_response_schema,
-} from '@/schemas/routes/admin/routes_schema'
+} from '@/schemas/routes/routes_schema'
 import type { FastifyTypedInstance } from '@/types/fastify'
 
 const pagination_query = z.object({
