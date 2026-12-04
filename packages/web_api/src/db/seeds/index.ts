@@ -32,7 +32,6 @@ async function clean() {
   await db.hotelEndereco.deleteMany()
   await db.rota.deleteMany()
   await db.hotel.deleteMany()
-  await db.administrator.deleteMany()
   console.log('Banco de dados limpo com sucesso.')
 }
 
@@ -41,7 +40,7 @@ async function seed() {
   await clean()
 
   // 1. Hotel, Grupos e Usuários
-  const { hotel, grupo, user, admin } = await seedHotel(db)
+  const { hotel, grupo, user } = await seedHotel(db)
 
   // 2. Rotas do Sistema (Módulo de Produção)
   const createdRoutes = await seedRoutes(db)
@@ -63,9 +62,7 @@ async function seed() {
   console.log(`Rotas cadastradas: ${createdRoutes.length}`)
   console.log(`Grupo: ${grupo.grupo} (${grupo.id})`)
   console.log(`Usuário: ${user.email}`)
-  console.log(`Admin: ${admin.email}`)
   console.log('Credenciais hotel: douglas@furnaspark.com.br / senha123')
-  console.log('Credenciais admin: admin@hotelmind.com.br / admin123')
 }
 
 seed()

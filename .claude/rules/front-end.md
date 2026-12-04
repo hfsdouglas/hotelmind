@@ -75,7 +75,7 @@ TanStack Query and stays in each app (`components/data-table/`):
 | `FilterPanel` | Collapsible secondary filters |
 | `ResultCount` | Result count indicator |
 
-Web and admin share the same API; there is no `renderActions`: actions are a
+Web and admin follow the same API conventions; there is no `renderActions`: actions are a
 regular column.
 
 - **Action column**: `{ key: 'acoes', header: '', render }`, never a visible

@@ -3,10 +3,155 @@
 
 generator client {
   provider = "prisma-client-js"
-  output   = "../../generated/prisma"
+  output   = "../../node_modules/admin-prisma-client"
 }
 
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+model Hotel {
+  id                 String   @id @default(uuid())
+  created_at         DateTime @default(now())
+  updated_at         DateTime @updatedAt
+  nome_hotel         String   @db.VarChar(100)
+  razao_social       String   @db.VarChar(100)
+  nome_fantasia      String   @db.VarChar(100)
+  cnpj               String   @unique @db.VarChar(14)
+  email_comercial    String   @unique @db.VarChar(255)
+  telefone_comercial String   @db.VarChar(11)
+  celular            String?  @db.VarChar(20)
+  website            String?
+  status             String   @default("S") @db.Char(1)
+
+  // Dados operacionais e políticas migrados
+  categoria                      String   @default("HOTEL") @db.VarChar(50)
+  classificacao_estrelas         Int      @default(0)
+  descricao_curta                String?  @db.VarChar(160)
+  descricao_completa             String?  @db.Text
+  limite_idade_crianca_gratis    Int      @default(5)
+  quantidade_max_criancas_gratis Int      @default(1)
+  horario_checkin                String   @default("14:00") @db.VarChar(5)
+  horario_checkout               String   @default("12:00") @db.VarChar(5)
+  recepcao_24h                   Boolean  @default(true)
+  horario_abertura_recepcao      String?  @db.VarChar(5)
+  horario_fechamento_recepcao    String?  @db.VarChar(5)
+  aceita_pets                    Boolean  @default(false)
+  peso_maximo_pet_kg             Decimal? @db.Decimal(5, 2)
+  permite_fumar                  Boolean  @default(false)
+  taxa_higienizacao_fumo         Decimal? @db.Decimal(10, 2)
+  tipo_estacionamento            String   @default("NAO_POSSUI") @db.VarChar(30)
+  valor_diaria_estacionamento    Decimal? @db.Decimal(10, 2)
+  estacionamento_reserva_previa  Boolean  @default(false)
+  cobertura_estacionamento       String   @default("DESCOBERTO") @db.VarChar(20)
+  possui_wifi                    Boolean  @default(true)
+  tipo_wifi                      String   @default("GRATUITO_TOTAL") @db.VarChar(30)
+  nome_rede_wifi                 String?  @db.VarChar(100)
+  senha_rede_wifi                String?  @db.VarChar(100)
+  exibir_wifi_voucher            Boolean  @default(true)
+
+  users        User[]
+  grupos       Grupo[]
+  rotas_hoteis RotaHotel[]
+
+  @@map("hoteis")
+}
+
+model User {
+  id            String   @id @default(uuid())
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+  hotel_id      String
+  hotel         Hotel    @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
+  nome_completo String   @db.VarChar(255)
+  email         String   @unique @db.VarChar(255)
+  senha         String   @db.Text
+  nascimento    DateTime @db.Date
+  genero        String   @db.VarChar(20)
+  celular       String   @unique @db.VarChar(20)
+  cpf           String   @unique @db.VarChar(14)
+  rg            String?  @unique
+  grupos_ids    String?  @db.Text
+  /// Base64 data URL `data:image/(png|jpeg|webp);base64,...`, decoded size <= 1,048,576 bytes. `null` = no photo
+  avatar        String?  @db.Text
+
+  @@index([hotel_id])
+  @@map("users")
+}
+
+model Grupo {
+  id                         String      @id @default(uuid())
+  created_at                 DateTime    @default(now())
+  updated_at                 DateTime    @updatedAt
+  hotel_id                   String
+  hotel                      Hotel       @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
+  grupo                      String      @db.VarChar(100)
+  descricao                  String?     @db.Text
+  status                     String      @default("S") @db.Char(1)
+  master                     String      @default("N") @db.Char(1)
+  limite_desconto            Decimal     @default(0) @db.Decimal(5, 2)
+  permite_desconto_ilimitado Boolean     @default(false)
+  rotas                      GrupoRota[]
+
+  @@unique([hotel_id, grupo])
+  @@index([hotel_id])
+  @@index([grupo])
+  @@map("grupos")
+}
+
+model Rota {
+  id         String      @id @default(uuid())
+  created_at DateTime    @default(now())
+  updated_at DateTime    @updatedAt
+  modulo     String      @db.VarChar(100)
+  recurso    String      @db.VarChar(100)
+  rota       String      @db.VarChar(255)
+  icone      String?     @db.VarChar(50)
+  ordem      Int         @default(0)
+  ativo      Boolean     @default(true)
+  hoteis     RotaHotel[]
+  grupos     GrupoRota[]
+
+  @@map("rotas")
+}
+
+model RotaHotel {
+  id         String   @id @default(uuid())
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  hotel_id   String
+  hotel      Hotel    @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
+  rota_id    String
+  rota       Rota     @relation(fields: [rota_id], references: [id], onDelete: Cascade)
+
+  @@unique([hotel_id, rota_id])
+  @@index([hotel_id])
+  @@map("rotas_hoteis")
+}
+
+model GrupoRota {
+  id         String   @id @default(uuid())
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  grupo_id   String
+  grupo      Grupo    @relation(fields: [grupo_id], references: [id], onDelete: Cascade)
+  rota_id    String
+  rota       Rota     @relation(fields: [rota_id], references: [id], onDelete: Cascade)
+
+  @@unique([grupo_id, rota_id])
+  @@index([grupo_id])
+  @@map("grupos_rotas")
+}
+
+model Administrator {
+  id            String   @id @default(uuid())
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+  nome_completo String   @db.VarChar(200)
+  email         String   @unique @db.VarChar(150)
+  senha         String   @db.Text
+  status        String   @default("S") @db.Char(1)
+
+  @@map("administrators")
 }

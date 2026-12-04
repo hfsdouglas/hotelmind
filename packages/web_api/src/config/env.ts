@@ -6,14 +6,7 @@ export const env = z.object({
   DATABASE_URL: z.url(),
   COOKIE_SECRET: z.string(),
   JWT_SECRET: z.string(),
-  WEB_APP_URL: z.string().default('http://localhost:5173'),
 })
 
-export const {
-  DATABASE_URL,
-  PORT,
-  HOST,
-  COOKIE_SECRET,
-  JWT_SECRET,
-  WEB_APP_URL,
-} = env.parse(process.env)
+export const { DATABASE_URL, PORT, HOST, COOKIE_SECRET, JWT_SECRET } =
+  env.parse(process.env)
