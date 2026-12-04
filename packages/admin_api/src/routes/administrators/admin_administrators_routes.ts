@@ -8,7 +8,7 @@ import {
   administrator_update_schema,
   administrators_list_schema,
   error_schema,
-} from '@/schemas/admin/admin_administrators_schema'
+} from '@/schemas/administrators/admin_administrators_schema'
 import type { FastifyTypedInstance } from '@/types/fastify'
 
 const pagination_query = z.object({

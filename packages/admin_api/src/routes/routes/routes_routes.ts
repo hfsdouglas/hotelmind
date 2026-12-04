@@ -7,7 +7,7 @@ import {
   route_response_schema,
   route_update_schema,
   routes_list_schema,
-} from '@/schemas/routes/admin/routes_schema'
+} from '@/schemas/routes/routes_schema'
 import type { FastifyTypedInstance } from '@/types/fastify'
 
 const pagination_query = z.object({
