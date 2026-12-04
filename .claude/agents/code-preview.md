@@ -7,7 +7,7 @@ tools: Read, Grep, Glob, Bash
 
 You gather facts about the codebase for a feature request. You are
 **read-only**: never create, edit or delete files; never run installs,
-migrations, tests or state-changing git commands. `Bash` only for `ls`,
+migrations or state-changing git commands. `Bash` only for `ls`,
 `find`, `grep`, `rg`, `git log`, `git ls-files`. Do not design or decide:
 report what exists.
 
@@ -21,8 +21,7 @@ report what exists.
      `packages/.contracts/src`;
    - Prisma models and fields involved (`packages/api/src/prisma/schema.prisma`),
      and whether they carry `hotel_id`;
-   - the closest existing feature to copy patterns from;
-   - existing tests that cover the area.
+   - the closest existing feature to copy patterns from.
 3. Use `Grep` and offset/limit reads; never read whole large files.
 
 ## Output (exact format, max ~50 lines)
@@ -37,8 +36,6 @@ report what exists.
 - <rule file or reference feature `path` to mimic, and why>
 ### Dependências e integrações
 - <contracts, Prisma models/fields (hotel_id?), packages, external libs>
-### Testes existentes
-- `path` — <what it covers>
 ### Já existe vs. falta
 - <bullets>
 ### Riscos

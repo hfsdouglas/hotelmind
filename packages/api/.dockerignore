@@ -35,14 +35,6 @@ docker-compose*.yml
 .env.*.local
 .env.test
 
-# Testing
-coverage
-.nyc_output
-*.test.ts
-*.spec.ts
-__tests__
-vitest.config.*
-
 # Documentation
 README.md
 *.md

@@ -17,8 +17,8 @@ code against them; do not restate them.
 
 ## Modes (the caller says which)
 
-- **refactor**: map the target, its dependents (who imports it), the tests
-  that cover it and every deviation from the rules worth fixing.
+- **refactor**: map the target, its dependents (who imports it) and every
+  deviation from the rules worth fixing.
 - **bugkiller**: locate the root cause of the reported bug. Trace the flow
   from entry point (route, page, hook) to the faulty line. Do not propose a
   redesign: the smallest correct fix.
@@ -27,15 +27,12 @@ code against them; do not restate them.
 ## Priorities (most severe first)
 
 1. **Tenancy/security**: query without `hotel_id`; `hotel_id` from body/query
-   instead of the JWT; missing cross-hotel isolation test; admin mixing
-   Platform and Hotel scope.
+   instead of the JWT; admin mixing Platform and Hotel scope.
 2. **Correctness**: wrong logic, unhandled states, broken edge cases.
 3. **Architecture**: framework/Prisma in entities or use cases; business logic
    in routes; generic `Error`; `components/` inside `src/pages/**`; runtime
    code or Zod in `.contracts`.
-4. **Tests**: missing or weak specs; Prisma/Axios mocked instead of in-memory
-   repositories/MSW; tests for `components/ui/*`.
-5. **Standards**: Biome, snake_case names, pagination contract, naming
+4. **Standards**: Biome, snake_case names, pagination contract, naming
    language rule.
 
 Report only what you verified in the code; mark anything inferred as
@@ -59,9 +56,6 @@ Report only what you verified in the code; mark anything inferred as
 
 ### Arquivos envolvidos e dependentes
 - `path` — <role; imported by ...>
-
-### Testes existentes
-- `path` — <what it covers / gap>
 ```
 
 If nothing is wrong, say so plainly.

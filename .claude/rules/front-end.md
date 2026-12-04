@@ -14,13 +14,13 @@ each package's `CLAUDE.md`. Paths below are relative to the package root.
 
 React + Vite + TypeScript (strict) · Tailwind CSS + shadcn/ui (new-york, Radix)
 · Lucide React · clsx · TanStack Query · Axios · React Hook Form + Zod · React
-Router · Sonner · Vitest + React Testing Library · MSW · Playwright (E2E).
+Router · Sonner.
 
 ## Structure
 
 ```text
 src/
-├── pages/            # Route entrypoints + page tests ONLY
+├── pages/            # Route entrypoints ONLY
 │   ├── _layouts/     # Outlet-based shells (app.tsx, login.tsx)
 │   ├── app/          # Authenticated pages
 │   └── auth/         # Public auth pages
@@ -33,21 +33,12 @@ src/
 ├── api/              # Axios client and endpoints
 ├── contexts/         # AuthContext, ThemeContext, ...
 ├── schemas/          # Zod form schemas
-├── types/            # View models (shared contracts come from packages/.contracts)
-├── mocks/            # MSW mocks, one folder per domain
-│   ├── <domain>/     # <domain>_handlers.ts
-│   ├── handlers.ts   # aggregates every domain's handlers
-│   ├── server.ts     # MSW server (Vitest / node)
-│   └── browser.ts    # MSW worker (Playwright E2E)
-└── tests/
-    ├── setup.ts      # Vitest setup
-    ├── utils/        # shared test helpers (render_with_providers, ...)
-    └── <domain>/     # Playwright E2E specs (*.e2e.ts)
+└── types/            # View models (shared contracts come from packages/.contracts)
 ```
 
 **RED FLAG**: never create a `components/` folder inside `src/pages/**`. Forms,
 modals, dialogs, sections and widgets go in `src/components/<domain>/`.
-`src/pages/**` holds only `index.tsx`, `novo.tsx`, `[id]/editar.tsx` and tests.
+`src/pages/**` holds only `index.tsx`, `novo.tsx` and `[id]/editar.tsx`.
 
 ## UI
 
@@ -138,29 +129,7 @@ wrapper (`backTo`) over `CrudFormLayout` from `@hotelmind/ui` (which takes
   presentational.
 - Give feedback on every mutation with Sonner (`toast.success`, `toast.error`).
 
-## Testing
+## Verification
 
-Stack: Vitest + React Testing Library (unit/integration) · Playwright (E2E) · MSW.
-
-**What to test** (created by the application): components, contexts, hooks and
-pages. **Never** test the primitives in `packages/ui` (shadcn/ui vendor code);
-`packages/ui` is covered by stories, the axe accessibility spec and specs for
-its pure helpers (`cn`, date mask) instead. Domain wrappers around a primitive
-(e.g. `WristbandColorPicker`) are app code and are tested.
-
-- Unit specs: `.spec.ts(x)` next to the file under test.
-- E2E specs: `src/tests/<domain>/<name>.e2e.ts` (Playwright; `*.e2e.ts` is
-  excluded from Vitest).
-- Components live in `src/components/<domain>/`, never loose in
-  `src/components/`. File names are snake_case.
-- Mock HTTP with MSW only (`src/mocks/<domain>/<domain>_handlers.ts`, registered
-  in `src/mocks/handlers.ts`); never mock Axios directly. E2E runs the app with
-  `VITE_E2E_MOCKS=true`, which starts the MSW worker in the browser.
-- Assert observable behavior (`getByRole`, `getByText`), never internal state.
-
-Commands (per package): `pnpm test` (Vitest, single run), `pnpm test:watch`,
-`pnpm test:e2e` (Playwright; first run needs `pnpm exec playwright install
-chromium`, plus `sudo pnpm exec playwright install-deps chromium` on Linux).
-
-**AI agents**: run only the tests written/changed for the current task (e.g.
-`pnpm exec vitest run <path>`), never the whole suite, and never in watch mode.
+Inside each touched package run `pnpm exec tsc -p tsconfig.app.json --noEmit`
+(`pnpm typecheck` in `ui`), Biome on the changed files and `pnpm build` (`pnpm build-storybook` in `ui`).

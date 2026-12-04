@@ -30,7 +30,7 @@ const reservaFormBaseSchema = z.object({
 
 export const novaReservaFormSchema = reservaFormBaseSchema.extend({
   // Registered guest linked to the holder (position 1). Not `uuid()` on
-  // purpose: the API validates it; mocks use non-uuid ids.
+  // purpose: the API validates it.
   hospede_id: z.string().nullable().optional(),
 })
 

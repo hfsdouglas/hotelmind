@@ -1,15 +1,10 @@
 node_modules
 dist
 build
-coverage
 *.log
 .DS_Store
 *.env
 !example.env
-# Playwright
-test-results
-playwright-report
-
 # Claude Code local overrides
 .claude/settings.local.json
 graphify-out/

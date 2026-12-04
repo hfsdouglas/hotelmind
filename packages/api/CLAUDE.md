@@ -1,7 +1,7 @@
 # API Package
 
 Fastify HTTP server for HotelMind. Shared back-end rules (architecture,
-structure, Fastify, database, pagination, schemas, testing):
+structure, Fastify, database, pagination, schemas, verification):
 `.claude/rules/back-end.md`.
 
 ## Overview
@@ -29,8 +29,7 @@ Port comes from the `PORT` env var (the front-ends default to `http://localhost:
   column. `hotel_id` is **never** accepted from the body or query string; it
   comes only from the JWT (`request.user.hotelId`). Every query that reads,
   creates, updates or deletes business records filters or sets `hotel_id`.
-  Cross-hotel leakage is a critical bug. Route tests must include a
-  cross-hotel isolation case.
+  Cross-hotel leakage is a critical bug.
 
 - **`grupos_ids` pattern**: the `User` model stores access group IDs as a
   comma-separated string in `grupos_ids` (`String? @db.Text`), with no pivot

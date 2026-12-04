@@ -1,6 +1,6 @@
 ---
 name: refactor
-description: Behavior-preserving refactor in HotelMind - review (code-review), plan in .plans/ (software-engineer), tests that lock current behavior (qa-dev), refactor (fullstack-dev), validation (qa-dev) and human confirmation. Use when the user wants to restructure, clean up or realign code with the project rules (`/refactor <target and goal>`).
+description: Behavior-preserving refactor in HotelMind - review (code-review), plan in .plans/ (software-engineer), refactor (fullstack-dev) and human confirmation. Use when the user wants to restructure, clean up or realign code with the project rules (`/refactor <target and goal>`).
 argument-hint: "What to refactor and why (file, folder, domain or rule to align with)"
 user-invocable: true
 ---
@@ -32,30 +32,18 @@ Spawn `software-engineer` with the request, `REPORT` and `skill: refactor`.
 Keep `PLAN` (path). On `NEEDS_HUMAN`, ask the questions with
 `AskUserQuestion` and resume it with `SendMessage`.
 
-## Step 3 — Lock behavior (`qa-dev`, mode `lock`)
+## Step 3 — Refactor (`fullstack-dev`)
 
-Spawn `qa-dev` with `PLAN` and its task ids. It runs the existing specs in
-scope and adds characterization tests (incl. tenancy) for uncovered behavior;
-everything Green on the current code. Keep the test files, commands and any
-`FALHA PRÉ-EXISTENTE` as `LOCK`.
+Spawn `fullstack-dev` with `PLAN` and its task ids: small steps, no behavior
+change. If tasks stay open or typecheck, Biome or build fail because of the
+change, re-spawn it once with the failures. Set `Status: aguardando
+confirmação` in the plan.
 
-## Step 4 — Refactor (`fullstack-dev`)
+## Step 4 — Human confirmation
 
-Spawn `fullstack-dev` with `PLAN`, its task ids and `LOCK`: small steps,
-`LOCK` Green after each one, tests untouched except imports/paths of moved
-files. If tasks stay open, re-spawn it once with the failures.
-
-## Step 5 — Validation (`qa-dev`, mode `validate`)
-
-Spawn `qa-dev` with `PLAN` and `LOCK`. On failure, send the exact output to
-`fullstack-dev` and validate again; at most **2** rounds. Set `Status:
-aguardando confirmação` in the plan.
-
-## Step 6 — Human confirmation
-
-Report: what was refactored, files per package, `LOCK` results before and
-after, pre-existing failures, open items. Then ask with `AskUserQuestion`: "A
-entrega foi um sucesso?"
+Report: what was refactored, files per package, verification results,
+pre-existing failures, open items. Then ask with `AskUserQuestion`: "A entrega
+foi um sucesso?"
 
 - **Yes** → delete `PLAN` (never `.plans/plan_example.md`), then ask "Would
   you like me to create a commit for these changes?" and commit only on

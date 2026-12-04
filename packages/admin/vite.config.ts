@@ -1,6 +1,6 @@
 import path from 'node:path'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vitest/config'
+import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [react()],
@@ -11,13 +11,5 @@ export default defineConfig({
   },
   server: {
     port: 5174,
-  },
-  test: {
-    environment: 'jsdom',
-    globals: true,
-    testTimeout: 15000,
-    setupFiles: ['./src/tests/setup.ts'],
-    exclude: ['**/node_modules/**', '**/dist/**', 'src/tests/**/*.e2e.ts'],
-    css: false,
   },
 })

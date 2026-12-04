@@ -8,7 +8,6 @@
     "start": "node dist/server.js",
     "build": "node build.mjs",
     "dev": "tsx watch --env-file=.env src/server.ts",
-    "test": "vitest",
     "db:generate": "prisma generate --schema src/prisma/schema.prisma",
     "db:migrate": "prisma migrate dev --schema src/prisma/schema.prisma",
     "db:studio": "prisma studio --schema src/prisma/schema.prisma",

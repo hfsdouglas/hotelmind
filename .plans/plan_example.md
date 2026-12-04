@@ -62,7 +62,7 @@
 
 ## plan
 
-<!-- Como: abordagem, arquitetura, arquivos, contratos, testes e ordem de execução. -->
+<!-- Como: abordagem, arquitetura, arquivos, contratos, verificação e ordem de execução. -->
 
 ### Abordagem
 
@@ -80,7 +80,7 @@
 |---|---|---|---|
 | | | | |
 
-### Estratégia de testes
+### Verificação
 
 ### Ordem de execução
 
@@ -109,6 +109,6 @@
 
 ## tasks
 
-<!-- Checklist ordenado; testes antes da implementação (TDD). O fullstack-dev marca [x] ao concluir. -->
+<!-- Checklist ordenado por dependência. O fullstack-dev marca [x] ao concluir. -->
 
 - [ ] T01 — <descrição> | agente: <agente> | arquivos: <arquivos> | depende de: <IDs ou —>

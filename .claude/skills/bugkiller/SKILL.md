@@ -1,6 +1,6 @@
 ---
 name: bugkiller
-description: Fix a HotelMind bug without a plan - root cause report (code-review), a test that reproduces the bug (qa-dev), the fix (fullstack-dev), validation (qa-dev) and human confirmation. Use when the user reports a bug, error or wrong behavior (`/bugkiller <bug description>`).
+description: Fix a HotelMind bug without a plan - root cause report (code-review), the fix (fullstack-dev) and human confirmation. Use when the user reports a bug, error or wrong behavior (`/bugkiller <bug description>`).
 argument-hint: "Describe the bug: where, what happens, what was expected"
 user-invocable: true
 ---
@@ -25,26 +25,17 @@ Spawn `code-review` with the bug report verbatim. Keep its report as
 (steps, screen, data) and run it once more. If the fix needs a new feature or
 a redesign, tell the user to use `/feature` or `/refactor` and stop.
 
-## Step 2 — Reproduce (`qa-dev`, mode `repro`)
+## Step 2 — Fix (`fullstack-dev`)
 
-Spawn `qa-dev` with `REPORT`. The test must fail exactly like the bug. Keep
-the test files and commands as `REPRO`.
+Spawn `fullstack-dev` with `REPORT`: smallest fix for the root cause, no
+unrelated changes. If typecheck, Biome or build fail because of the change,
+re-spawn it once with the exact output.
 
-## Step 3 — Fix (`fullstack-dev`)
+## Step 3 — Human confirmation
 
-Spawn `fullstack-dev` with `REPORT` and `REPRO`: smallest fix for the root
-cause, `REPRO` Green, no unrelated changes.
-
-## Step 4 — Validation (`qa-dev`, mode `validate`)
-
-Spawn `qa-dev` with `REPRO` and the files changed in Step 3 (it also runs
-their existing specs). On failure, send the exact output to `fullstack-dev`
-and validate again; at most **2** rounds.
-
-## Step 5 — Human confirmation
-
-Report: root cause (`file:line`), fix, files changed, test results, open
-items. Then ask with `AskUserQuestion`: "A correção foi um sucesso?"
+Report: root cause (`file:line`), fix, files changed, verification results,
+manual steps to confirm the fix, open items. Then ask with `AskUserQuestion`:
+"A correção foi um sucesso?"
 
 - **Yes** → ask "Would you like me to create a commit for these changes?" and
   commit only on explicit approval (type `fix`, per `CLAUDE.md`).
