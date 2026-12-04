@@ -12,7 +12,7 @@
     {
       "label": "dev: db",
       "type": "shell",
-      "command": "./dev-start.sh db",
+      "command": "./scripts/dev-start.sh db",
       "options": { "cwd": "${workspaceFolder}" },
       "presentation": { "reveal": "silent", "panel": "shared" },
       "problemMatcher": []
