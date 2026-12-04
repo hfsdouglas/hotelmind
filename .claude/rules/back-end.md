@@ -1,6 +1,7 @@
 ---
 paths:
   - "packages/web_api/**"
+  - "packages/admin_api/**"
 ---
 
 # Back-end Standards (Fastify services)
@@ -143,5 +144,5 @@ Zod only, in `schemas/<domain>/`, one file per domain operation
 
 ## Verification
 
-From `packages/web_api`, run `pnpm exec tsc -p tsconfig.json --noEmit`, Biome on
+From the changed API package, run `pnpm exec tsc -p tsconfig.json --noEmit`, Biome on
 the changed files and `pnpm build`.

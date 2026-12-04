@@ -1,0 +1,12 @@
+// Prisma schema of the admin_api database (separate from web_api).
+// The client has its own output so it never overwrites the web_api client.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
