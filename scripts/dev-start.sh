@@ -5,19 +5,19 @@
 #   3. Web    -> pnpm --filter web dev            (repo root)
 #
 # Usage:
-#   ./dev-start.sh      # db + servers, each in its own tab
-#   ./dev-start.sh db   # only starts the database (used by .vscode/tasks.json)
+#   ./scripts/dev-start.sh      # db + servers, each in its own tab
+#   ./scripts/dev-start.sh db   # only starts the database (used by .vscode/tasks.json)
 #
 # Inside the VS Code terminal, the servers run via the "dev" task
 # (.vscode/tasks.json), since a script cannot open VS Code terminal tabs.
 # Elsewhere, they open in new Windows Terminal tabs.
 
-# Re-run with bash when invoked as `sh dev-start.sh` (dash lacks [[ ]] and BASH_SOURCE).
+# Re-run with bash when invoked as `sh scripts/dev-start.sh` (dash lacks [[ ]] and BASH_SOURCE).
 if [ -z "${BASH_VERSION:-}" ]; then exec bash "$0" "$@"; fi
 
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 API_DIR="$ROOT_DIR/packages/api"
 DISTRO="${WSL_DISTRO_NAME:-Debian}"
 
