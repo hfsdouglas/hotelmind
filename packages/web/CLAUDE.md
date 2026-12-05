@@ -23,12 +23,14 @@ to their own hotel and see only its data. Main areas (`src/pages/app/`):
 - **Dashboard**: overview of operations.
 
 Public pages without login: `/orcamento/:token` and `/fnrh/:token`.
-Port 5173; talks to `web_api` (`VITE_API_URL`, default `http://localhost:3000`).
+Port 5173; talks to `web_api` (`VITE_API_URL`, default `http://localhost:3000`)
+and to `admin_api` only for the hotel routes (`VITE_ADMIN_API_URL`, default
+`http://localhost:3001`).
 
 ## Dynamic Sidebar
 
-`components/layout/sidebar.tsx` renders navigation from `session.rotas` (saved
-at login):
+`components/layout/sidebar.tsx` renders navigation from `session.rotas`: the
+hotel routes from `admin_api` filtered by the `rota_ids` that `web_api` returns.
 
 - Grouped by `modulo`, sorted by `ordem`.
 - Icons resolved through `ICON_MAP` using each route's `icone`.

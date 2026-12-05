@@ -19,7 +19,6 @@ export {
   PostgresReservaHospedeRepository as ReservaHospedeRepository,
   PostgresReservaRepository as ReservaRepository,
 } from './reservas/implementation/postgres_reserva_repository'
-export { PostgresRouteRepository as RouteRepository } from './routes/implementation/postgres_route_repository'
 export { PostgresStationRepository as StationRepository } from './stations/implementation/postgres_station_repository'
 export { PostgresTarifarioRepository as TarifarioRepository } from './tarifarios/implementation/postgres_tarifario_repository'
 export { PostgresUserRepository as UserRepository } from './users/implementation/postgres_user_repository'

@@ -5,7 +5,6 @@ import { seedHotel } from './desenvolvimento/hotel_seed'
 import { seedParceiros } from './desenvolvimento/parceiros_seed'
 import { seedRegimes } from './desenvolvimento/regimes_seed'
 import { seedTarifarios } from './desenvolvimento/tarifarios_seed'
-import { seedRoutes } from './producao/rotas_seed'
 
 async function clean() {
   console.log('Limpando dados do banco de dados...')
@@ -26,11 +25,9 @@ async function clean() {
   await db.categoriaQuarto.deleteMany()
   await db.regimeAlimentacao.deleteMany()
   await db.grupoRota.deleteMany()
-  await db.rotaHotel.deleteMany()
   await db.grupo.deleteMany()
   await db.user.deleteMany()
   await db.hotelEndereco.deleteMany()
-  await db.rota.deleteMany()
   await db.hotel.deleteMany()
   console.log('Banco de dados limpo com sucesso.')
 }
@@ -42,24 +39,20 @@ async function seed() {
   // 1. Hotel, Grupos e Usuários
   const { hotel, grupo, user } = await seedHotel(db)
 
-  // 2. Rotas do Sistema (Módulo de Produção)
-  const createdRoutes = await seedRoutes(db)
-
-  // 3. Regimes de Alimentação
+  // 2. Regimes de Alimentação
   const regimes = await seedRegimes(hotel.id, db)
 
-  // 4. Acomodações (Categorias e Quartos)
+  // 3. Acomodações (Categorias e Quartos)
   const acomodacoes = await seedAcomodacoes(hotel.id, db)
 
-  // 5. Parceiros Comerciais (5 parceiros completos com perfis distintos)
+  // 4. Parceiros Comerciais (5 parceiros completos com perfis distintos)
   const parceiros = await seedParceiros(hotel.id, db)
 
-  // 6. Tarifários (Públicos e Vinculados a Parceiros)
+  // 5. Tarifários (Públicos e Vinculados a Parceiros)
   await seedTarifarios(hotel.id, acomodacoes, regimes, parceiros, db)
 
   console.log('=== SEED FINALIZADO COM SUCESSO ===')
   console.log(`Hotel: ${hotel.nome_fantasia} (${hotel.id})`)
-  console.log(`Rotas cadastradas: ${createdRoutes.length}`)
   console.log(`Grupo: ${grupo.grupo} (${grupo.id})`)
   console.log(`Usuário: ${user.email}`)
   console.log('Credenciais hotel: douglas@furnaspark.com.br / senha123')

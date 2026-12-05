@@ -9,12 +9,12 @@ import {
   HotelRepository,
   UserRepository,
 } from '@/core/repositories'
-import { PostgresRouteRepository } from '@/core/repositories/routes/implementation/postgres_route_repository'
 import { DiscountAuthorizationService } from '@/core/services/discount_authorization_service'
 import { AuthorizeDiscountUseCase } from '@/core/usecases/auth/authorize_discount_use_case'
 import { LoginUseCase } from '@/core/usecases/auth/login_use_case'
 import { ResolveDiscountPolicyUseCase } from '@/core/usecases/auth/resolve_discount_policy_use_case'
 import { ResolveUserFuncaoUseCase } from '@/core/usecases/auth/resolve_user_funcao_use_case'
+import { parse_group_ids } from '@/core/utils/parse_group_ids'
 import { BcryptPasswordHasher } from '@/lib/bcrypt_password_hasher'
 import { JwtTokenSigner } from '@/lib/jwt_token_signer'
 import { db } from '@/lib/prisma'
@@ -34,7 +34,6 @@ import type { FastifyTypedInstance } from '@/types/fastify'
 export async function auth_routes(app: FastifyTypedInstance) {
   const userRepo = new UserRepository(db)
   const hotelRepo = new HotelRepository(db)
-  const rotaRepo = new PostgresRouteRepository(db)
 
   const groupRepo = new GroupRepository(db)
   const resolve_funcao = new ResolveUserFuncaoUseCase(groupRepo)
@@ -44,7 +43,7 @@ export async function auth_routes(app: FastifyTypedInstance) {
     userRepo,
     hotelRepo,
     new BcryptPasswordHasher(),
-    rotaRepo,
+    groupRepo,
     resolve_policy
   )
   const authorize_discount_use_case = new AuthorizeDiscountUseCase(
@@ -60,7 +59,7 @@ export async function auth_routes(app: FastifyTypedInstance) {
       onRequest: [app.authenticate],
       schema: {
         tags: ['Auth'],
-        summary: 'Retorna sessão ativa com rotas do usuário',
+        summary: 'Retorna sessão ativa com os IDs de rotas do usuário',
         response: {
           200: me_response_schema,
           401: login_error_schema,
@@ -78,17 +77,10 @@ export async function auth_routes(app: FastifyTypedInstance) {
       if (!hotel)
         return reply.status(401).send({ message: 'Hotel não encontrado.' })
 
-      const grupoIds = user.grupos_ids
-        ? user.grupos_ids
-            .split(',')
-            .map(id => id.trim())
-            .filter(Boolean)
-        : []
-
-      const rotas =
-        grupoIds.length > 0
-          ? await rotaRepo.findByUsuario(hotelId, grupoIds)
-          : []
+      const rota_ids = await groupRepo.listRouteIds(
+        hotelId,
+        parse_group_ids(user.grupos_ids)
+      )
 
       const policy = await resolve_policy.execute({
         hotel_id: hotelId,
@@ -111,13 +103,7 @@ export async function auth_routes(app: FastifyTypedInstance) {
           nome_fantasia: hotel.nome_fantasia,
           cnpj: hotel.cnpj,
         },
-        rotas: rotas.map(r => ({
-          modulo: r.modulo,
-          recurso: r.recurso,
-          rota: r.rota,
-          icone: r.icone,
-          ordem: r.ordem,
-        })),
+        rota_ids,
         ...(suporte
           ? { suporte: { administrador_nome: suporte.administratorNome } }
           : {}),
@@ -141,7 +127,7 @@ export async function auth_routes(app: FastifyTypedInstance) {
     },
     async (request, reply) => {
       try {
-        const { user, hotel, rotas, policy } = await login_use_case.execute(
+        const { user, hotel, rota_ids, policy } = await login_use_case.execute(
           request.body
         )
 
@@ -184,13 +170,7 @@ export async function auth_routes(app: FastifyTypedInstance) {
           message: user.first_name
             ? `Seja bem-vindo, ${user.first_name}!`
             : 'Bem-vindo!',
-          rotas: rotas.map(r => ({
-            modulo: r.modulo,
-            recurso: r.recurso,
-            rota: r.rota,
-            icone: r.icone,
-            ordem: r.ordem,
-          })),
+          rota_ids,
         })
       } catch (error) {
         if (

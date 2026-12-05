@@ -1,17 +1,17 @@
 import type { DiscountPolicy } from '@hotelmind/contracts'
 import type { Hotel } from '@/core/entities/hotel'
-import type { Rota } from '@/core/entities/rota'
 import type { User } from '@/core/entities/user'
 import {
   InvalidCredentialsError,
   UserNotFoundError,
 } from '@/core/errors/authentication_error'
 import { HotelNotFoundError } from '@/core/errors/hotel_not_found_error'
+import type { IGroupRepository } from '@/core/repositories/groups/group.repository'
 import type { IHotelRepository } from '@/core/repositories/hotels/hotel.repository'
-import type { IRouteRepository } from '@/core/repositories/routes/route.repository'
 import type { IUserRepository } from '@/core/repositories/users/user.repository'
 import type { IPasswordHasher } from '@/core/services/password_hasher'
 import type { ResolveDiscountPolicyUseCase } from '@/core/usecases/auth/resolve_discount_policy_use_case'
+import { parse_group_ids } from '@/core/utils/parse_group_ids'
 
 interface LoginInput {
   email: string
@@ -21,7 +21,7 @@ interface LoginInput {
 interface LoginOutput {
   user: User
   hotel: Hotel
-  rotas: Rota[]
+  rota_ids: string[]
   policy: DiscountPolicy
 }
 
@@ -30,7 +30,7 @@ export class LoginUseCase {
     private readonly user_repository: IUserRepository,
     private readonly hotel_repository: IHotelRepository,
     private readonly password_hasher: IPasswordHasher,
-    private readonly route_repository?: IRouteRepository,
+    private readonly group_repository?: IGroupRepository,
     private readonly resolve_policy?: ResolveDiscountPolicyUseCase
   ) {}
 
@@ -53,17 +53,12 @@ export class LoginUseCase {
       throw new HotelNotFoundError()
     }
 
-    const grupo_ids = user.grupos_ids
-      ? user.grupos_ids
-          .split(',')
-          .map(id => id.trim())
-          .filter(Boolean)
+    const rota_ids = this.group_repository
+      ? await this.group_repository.listRouteIds(
+          hotel.id,
+          parse_group_ids(user.grupos_ids)
+        )
       : []
-
-    const rotas =
-      this.route_repository && grupo_ids.length > 0
-        ? await this.route_repository.findByUsuario(hotel.id, grupo_ids)
-        : []
 
     const policy = this.resolve_policy
       ? await this.resolve_policy.execute({
@@ -72,6 +67,6 @@ export class LoginUseCase {
         })
       : { master: false, unlimited_discount: false, discount_limit: 0 }
 
-    return { user, hotel, rotas, policy }
+    return { user, hotel, rota_ids, policy }
   }
 }

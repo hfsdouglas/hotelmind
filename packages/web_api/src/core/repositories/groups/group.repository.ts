@@ -1,5 +1,4 @@
 import type { Grupo } from '@/core/entities/grupo'
-import type { Rota } from '@/core/entities/rota'
 import type {
   PaginatedResult,
   PaginationInput,
@@ -39,6 +38,6 @@ export interface IGroupRepository {
   update(id: string, hotelId: string, data: UpdateGroupData): Promise<Grupo>
   delete(id: string, hotelId: string): Promise<void>
   hasLinkedUsers(id: string, hotelId: string): Promise<boolean>
-  listRoutes(groupId: string): Promise<Rota[]>
+  listRouteIds(hotelId: string, groupIds: string[]): Promise<string[]>
   syncRoutes(groupId: string, routeIds: string[]): Promise<void>
 }

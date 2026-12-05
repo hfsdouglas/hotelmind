@@ -9,7 +9,19 @@ declare module 'fastify' {
     ): Promise<void>
   }
 
+  interface FastifyInstance {
+    authenticateHotel(
+      request: FastifyRequest,
+      reply: FastifyReply
+    ): Promise<void>
+  }
+
   interface FastifyRequest {
+    hotel_session?: {
+      userId: string
+      hotelId: string
+    }
+
     admin?: {
       adminId: string
       nomecompleto: string

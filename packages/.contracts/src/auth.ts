@@ -28,7 +28,8 @@ export interface LoginResponse {
   user: AuthUser
   hotel: AuthHotel
   message: string
-  rotas: RotaMenu[]
+  /** Routes allowed by the user's groups; resolve them against admin_api. */
+  rota_ids: string[]
   suporte?: SuporteSession
 }
 

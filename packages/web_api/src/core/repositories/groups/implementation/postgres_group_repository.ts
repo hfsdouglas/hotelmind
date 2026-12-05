@@ -1,5 +1,4 @@
 import { Grupo } from '@/core/entities/grupo'
-import { Rota } from '@/core/entities/rota'
 import type {
   CreateGroupData,
   GroupPaginationInput,
@@ -133,13 +132,15 @@ export class PostgresGroupRepository implements IGroupRepository {
     return count > 0
   }
 
-  async listRoutes(groupId: string): Promise<Rota[]> {
+  async listRouteIds(hotelId: string, groupIds: string[]): Promise<string[]> {
+    if (groupIds.length === 0) return []
+
     const rows = await this.db.grupoRota.findMany({
-      where: { grupo_id: groupId },
-      include: { rota: true },
-      orderBy: { rota: { ordem: 'asc' } },
+      where: { grupo: { id: { in: groupIds }, hotel_id: hotelId } },
+      select: { rota_id: true },
+      distinct: ['rota_id'],
     })
-    return rows.map(r => new Rota(r.rota))
+    return rows.map(r => r.rota_id)
   }
 
   async syncRoutes(groupId: string, routeIds: string[]): Promise<void> {
@@ -147,6 +148,7 @@ export class PostgresGroupRepository implements IGroupRepository {
       this.db.grupoRota.deleteMany({ where: { grupo_id: groupId } }),
       this.db.grupoRota.createMany({
         data: routeIds.map(rota_id => ({ grupo_id: groupId, rota_id })),
+        skipDuplicates: true,
       }),
     ])
   }
