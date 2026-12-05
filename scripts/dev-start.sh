@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Starts the HotelMind dev environment (run from WSL):
-#   1. API    -> docker compose (db) + pnpm dev   (packages/web_api)
-#   2. Studio -> pnpm db:studio                   (packages/web_api)
-#   3. Web    -> pnpm --filter web dev            (repo root)
+#   1. API       -> pnpm dev                (packages/web_api)
+#   2. Studio    -> pnpm db:studio          (packages/web_api)
+#   3. Web       -> pnpm --filter web dev   (repo root)
+#   4. Admin API -> pnpm dev                (packages/admin_api)
+#   5. Admin     -> pnpm --filter admin dev (repo root)
+# Both databases (docker compose, one per API) are started first.
 #
 # Usage:
-#   ./scripts/dev-start.sh      # db + servers, each in its own tab
-#   ./scripts/dev-start.sh db   # only starts the database (used by .vscode/tasks.json)
+#   ./scripts/dev-start.sh      # dbs + servers, each in its own tab
+#   ./scripts/dev-start.sh db   # only starts the databases (used by .vscode/tasks.json)
 #
 # Inside the VS Code terminal, the servers run via the "dev" task
 # (.vscode/tasks.json), since a script cannot open VS Code terminal tabs.
@@ -19,21 +22,29 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 API_DIR="$ROOT_DIR/packages/web_api"
+ADMIN_API_DIR="$ROOT_DIR/packages/admin_api"
 DISTRO="${WSL_DISTRO_NAME:-Debian}"
 
+# Starts the "db" service of the compose project in $1 and waits for Postgres.
 start_db() {
-  echo "▶ Subindo o banco (docker compose) em packages/web_api..."
-  docker compose --project-directory "$API_DIR" up -d
+  local dir="$1" name="${1#"$ROOT_DIR"/}"
+  echo "▶ Subindo o banco (docker compose) em $name..."
+  docker compose --project-directory "$dir" up -d db
 
   echo "⏳ Aguardando o Postgres ficar pronto..."
   for _ in $(seq 1 30); do
-    if docker compose --project-directory "$API_DIR" exec -T db pg_isready -q -h localhost -U postgres>/dev/null 2>&1; then
-      echo "✔ Postgres pronto."
+    if docker compose --project-directory "$dir" exec -T db pg_isready -q -h localhost -U postgres>/dev/null 2>&1; then
+      echo "✔ Postgres pronto ($name)."
       return 0
     fi
     sleep 1
   done
-  echo "⚠ Postgres não respondeu em 30s, seguindo mesmo assim." >&2
+  echo "⚠ Postgres de $name não respondeu em 30s, seguindo mesmo assim." >&2
+}
+
+start_dbs() {
+  start_db "$API_DIR"
+  start_db "$ADMIN_API_DIR"
 }
 
 # Opens a new tab in the current Windows Terminal window running $3 in $2.
@@ -46,14 +57,14 @@ open_wt_tab() {
 }
 
 if [[ "${1:-}" == "db" ]]; then
-  start_db
+  start_dbs
   exit 0
 fi
 
 if [[ "${TERM_PROGRAM:-}" == "vscode" ]]; then
   echo "Você está no terminal do VS Code: rode a task \"dev\""
   echo "  Ctrl+Shift+P → Tasks: Run Task → dev"
-  echo "Ela sobe o banco e abre API, Studio e Web em abas do terminal."
+  echo "Ela sobe os bancos e abre API, Studio, Web, Admin API e Admin em abas do terminal."
   exit 0
 fi
 
@@ -62,9 +73,11 @@ if ! command -v wt.exe >/dev/null 2>&1; then
   exit 1
 fi
 
-start_db
+start_dbs
 open_wt_tab "API"    "$API_DIR"  "pnpm dev"
 open_wt_tab "Studio" "$API_DIR"  "pnpm db:studio"
 open_wt_tab "Web"    "$ROOT_DIR" "pnpm --filter web dev"
+open_wt_tab "Admin API" "$ADMIN_API_DIR" "pnpm dev"
+open_wt_tab "Admin"     "$ROOT_DIR"      "pnpm --filter admin dev"
 
-echo "✔ Abas abertas: API, Studio e Web."
+echo "✔ Abas abertas: API, Studio, Web, Admin API e Admin."

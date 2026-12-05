@@ -20,7 +20,13 @@
     {
       "label": "dev: servers",
       "dependsOrder": "parallel",
-      "dependsOn": ["dev: web_api", "dev: studio", "dev: web"],
+      "dependsOn": [
+        "dev: web_api",
+        "dev: studio",
+        "dev: web",
+        "dev: admin_api",
+        "dev: admin"
+      ],
       "problemMatcher": []
     },
     {
@@ -45,6 +51,24 @@
       "label": "dev: web",
       "type": "shell",
       "command": "pnpm --filter web dev",
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "presentation": { "reveal": "always", "panel": "dedicated" },
+      "problemMatcher": []
+    },
+    {
+      "label": "dev: admin_api",
+      "type": "shell",
+      "command": "pnpm dev",
+      "options": { "cwd": "${workspaceFolder}/packages/admin_api" },
+      "isBackground": true,
+      "presentation": { "reveal": "always", "panel": "dedicated" },
+      "problemMatcher": []
+    },
+    {
+      "label": "dev: admin",
+      "type": "shell",
+      "command": "pnpm --filter admin dev",
       "options": { "cwd": "${workspaceFolder}" },
       "isBackground": true,
       "presentation": { "reveal": "always", "panel": "dedicated" },
