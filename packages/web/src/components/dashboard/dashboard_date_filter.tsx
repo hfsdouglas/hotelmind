@@ -1,4 +1,4 @@
-import { DatePicker, Label } from '@hotelmind/ui'
+import { DatePicker } from '@hotelmind/ui'
 
 interface DashboardDateFilterProps {
   /** `YYYY-MM-DD` */
@@ -12,9 +12,6 @@ export function DashboardDateFilter({
 }: DashboardDateFilterProps) {
   return (
     <div className="flex items-center gap-2">
-      <Label htmlFor="dashboard-date" className="text-sm">
-        Data
-      </Label>
       <DatePicker
         id="dashboard-date"
         className="w-40"
