@@ -108,7 +108,6 @@ model User {
   cpf           String   @unique @db.VarChar(14)
   rg            String?  @unique
   grupos_ids    String?  @db.Text
-  /// Base64 data URL `data:image/(png|jpeg|webp);base64,...`, decoded size <= 1,048,576 bytes. `null` = no photo
   avatar        String?  @db.Text
 
   @@index([hotel_id])
@@ -365,9 +364,6 @@ model Orcamento {
   @@map("orcamentos")
 }
 
-// -------------------------------------------------------------
-// 1. PARCEIROS & PARCEIROS_ENDERECOS
-// -------------------------------------------------------------
 model Parceiro {
   id                 String  @id @default(uuid())
   hotel_id           String
@@ -452,9 +448,6 @@ model ParceiroContato {
   @@map("parceiros_contatos")
 }
 
-// -------------------------------------------------------------
-// RESERVA (ATUALIZADA)
-// -------------------------------------------------------------
 model Reserva {
   id                         String    @id @default(uuid())
   hotel_id                   String
@@ -507,9 +500,6 @@ model Reserva {
   @@map("reservas")
 }
 
-// -------------------------------------------------------------
-// 2. RESERVA_HOSPEDE & RESERVA_HOSPEDE_ENDERECO (FICHA FNRH POR RESERVA)
-// -------------------------------------------------------------
 model ReservaHospede {
   // Pivô reserva ↔ hóspede: os dados pessoais/FNRH ficam só em `hospedes`.
   id             String    @id @default(uuid())
@@ -541,9 +531,6 @@ model ReservaHospede {
   @@map("reservas_hospedes")
 }
 
-// -------------------------------------------------------------
-// 2.1 HOSPEDE & HOSPEDE_ENDERECO (CADASTRO DE HOSPEDES POR HOTEL)
-// -------------------------------------------------------------
 model Hospede {
   id               String    @id @default(uuid())
   hotel_id         String
@@ -595,9 +582,6 @@ model HospedeEndereco {
   @@map("hospedes_enderecos")
 }
 
-// -------------------------------------------------------------
-// 3. RESERVAS_LOGS (SHA-256 VERSIONAMENTO)
-// -------------------------------------------------------------
 model ReservaLog {
   id            String   @id @default(uuid())
   reserva_id    String
@@ -615,9 +599,6 @@ model ReservaLog {
   @@map("reservas_logs")
 }
 
-// -------------------------------------------------------------
-// 4. TEMA E IDENTIDADE VISUAL DO HOTEL
-// -------------------------------------------------------------
 model HotelTema {
   id         String   @id @default(uuid())
   created_at DateTime @default(now())
