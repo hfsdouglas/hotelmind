@@ -3,9 +3,8 @@ import { WEB_APP_URL } from '@/config/env'
 import { UserNotFoundError } from '@/core/errors/authentication_error'
 import { HotelNotFoundError } from '@/core/errors/hotel_not_found_error'
 import { HotelInactiveError } from '@/core/errors/suporte_errors'
+import { HotelUserRepository } from '@/core/repositories'
 import { PostgresHotelRepository } from '@/core/repositories/hotels/implementation/postgres_hotel_repository'
-import { PostgresRouteRepository } from '@/core/repositories/routes/implementation/postgres_route_repository'
-import { PostgresUserRepository } from '@/core/repositories/users/implementation/postgres_user_repository'
 import { CriarSuporteAcessoUseCase } from '@/core/usecases/suporte/criar_suporte_acesso_use_case'
 import { db } from '@/lib/prisma'
 import { suporte_acesso_query_schema } from '@/schemas/suporte/suporte_schema'
@@ -17,12 +16,10 @@ function error_page(message: string): string {
 
 export async function admin_suporte_routes(app: FastifyTypedInstance) {
   const hotelRepo = new PostgresHotelRepository(db)
-  const userRepo = new PostgresUserRepository(db)
-  const routeRepo = new PostgresRouteRepository(db)
+  const hotel_user_repository = new HotelUserRepository()
   const criar_suporte_acesso_use_case = new CriarSuporteAcessoUseCase(
     hotelRepo,
-    userRepo,
-    routeRepo
+    hotel_user_repository
   )
 
   app.get(

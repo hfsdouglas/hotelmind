@@ -1,7 +1,7 @@
 import { z } from 'zod'
+import { HotelUserRepository } from '@/core/repositories'
 import { PostgresHotelRepository } from '@/core/repositories/hotels/implementation/postgres_hotel_repository'
 import { PostgresRouteRepository } from '@/core/repositories/routes/implementation/postgres_route_repository'
-import { PostgresUserRepository } from '@/core/repositories/users/implementation/postgres_user_repository'
 import { db } from '@/lib/prisma'
 import {
   error_schema,
@@ -29,7 +29,7 @@ const pagination_query = z.object({
 export async function admin_hotels_routes(app: FastifyTypedInstance) {
   const hotelRepo = new PostgresHotelRepository(db)
   const routeRepo = new PostgresRouteRepository(db)
-  const userRepo = new PostgresUserRepository(db)
+  const hotel_user_repository = new HotelUserRepository()
 
   app.get(
     '/admin/hoteis',
@@ -187,11 +187,7 @@ export async function admin_hotels_routes(app: FastifyTypedInstance) {
       const hotel = await hotelRepo.findById(request.params.id)
       if (!hotel)
         return reply.status(404).send({ message: 'Hotel não encontrado.' })
-      const { data: usuarios } = await userRepo.list(request.params.id, {
-        pagina: 1,
-        limite: 250,
-        direcao: 'asc',
-      })
+      const usuarios = await hotel_user_repository.list(request.params.id)
       return reply.status(200).send(usuarios)
     }
   )

@@ -7,7 +7,7 @@ verification): `.claude/rules/back-end.md`.
 ## Overview
 
 Single back-end of the `admin` front-end (platform operators). Domains
-(`src/routes/`): `auth` (admin login), `administrators`, `hotels`
+(`src/routes/`): `auth` (admin login), `users` (admin system users), `hotels`
 (hotel management, hotel routes and users), `routes` (navigation/permission
 catalog), `suporte` (support access) and `cnpjs`. All routes are `/admin/*`.
 
@@ -16,9 +16,12 @@ catalog), `suporte` (support access) and `cnpjs`. All routes are `/admin/*`.
 - **Auth**: `admin_token` cookie, `app.authenticateAdmin`.
 - **Support access**: signs the hotel `token` cookie consumed by `web_api`, so
   both services need the same `JWT_SECRET` and a shared cookie domain.
-- **Data sync**: `hoteis`, `users`, `grupos`, `rotas`, `rotas_hoteis` and
-  `grupos_rotas` also exist in `web_api`, with the same tables and columns. No
-  sync exists between the two databases yet. Change both schemas together.
+- **Users**: `users` holds the admin system's own users (platform operators),
+  not hotel users. `hoteis`, `rotas` and `rotas_hoteis` also exist in
+  `web_api`, with different columns on `hoteis`; no sync exists between the two
+  databases yet.
+- **Mocked hotel users**: support access and `/admin/hoteis/:id/usuarios` use
+  `MockHotelUserRepository` until hotel users can be read from `web_api`.
 - **Shared code** is duplicated from `web_api` on purpose (no common back-end
   package).
 - **Port**: `PORT` env var, `3001` by default in `.env.example` (`web_api` uses

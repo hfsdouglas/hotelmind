@@ -1,14 +1,14 @@
 import 'dotenv/config'
 import { db } from '@/lib/prisma'
-import { seedAdministrator } from './desenvolvimento/administrator_seed'
+import { seedUser } from './desenvolvimento/user_seed'
 import { seedRoutes } from './producao/rotas_seed'
 
 async function seed() {
-  const admin = await seedAdministrator(db)
+  const user = await seedUser(db)
   const routes = await seedRoutes(db)
 
   console.log(`Rotas cadastradas: ${routes.length}`)
-  console.log(`Credenciais admin: ${admin.email} / admin123`)
+  console.log(`Credenciais admin: ${user.email} / admin123`)
 }
 
 seed()

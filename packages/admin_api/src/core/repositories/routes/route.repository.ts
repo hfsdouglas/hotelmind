@@ -28,7 +28,6 @@ export interface IRouteRepository {
   create(data: CreateRouteData): Promise<Rota>
   update(id: string, data: UpdateRouteData): Promise<Rota>
   delete(id: string): Promise<void>
-  findByUsuario(hotelId: string, grupoIds: string[]): Promise<Rota[]>
   findHotelRoutes(hotelId: string): Promise<Rota[]>
   setHotelRoutes(hotelId: string, routeIds: string[]): Promise<void>
 }

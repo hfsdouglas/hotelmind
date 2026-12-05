@@ -49,7 +49,7 @@ export const hoteisService = {
     api.put<Hotel>(`/admin/hoteis/${id}`, data).then(r => r.data),
   delete: (id: string) => api.delete(`/admin/hoteis/${id}`),
   getRotas: (id: string) =>
-    api.get<Rota[]>(`/admin/hoteis/${id}/rotas`).then(r => r.data),
+    api.get<Rota[]>(`/admin/hoteis/${id}/admin/rotas`).then(r => r.data),
   setRotas: (id: string, rota_ids: string[]) =>
-    api.put(`/admin/hoteis/${id}/rotas`, { rota_ids }),
+    api.put(`/admin/hoteis/${id}/admin/rotas`, { rota_ids }),
 }

@@ -189,33 +189,6 @@ export async function seedRoutes(client: DB = db) {
         skipDuplicates: true,
       })
     }
-
-    // Vincular rotas ativas ao grupo "Administrador" do hotel se existir
-    const adminGroups = await client.grupo.findMany({
-      where: { hotel_id: hotel.id, grupo: 'Administrador' },
-      select: { id: true },
-    })
-
-    for (const group of adminGroups) {
-      const existingGroupRoutes = await client.grupoRota.findMany({
-        where: { grupo_id: group.id },
-        select: { rota_id: true },
-      })
-      const existingGroupRouteIds = new Set(
-        existingGroupRoutes.map(gr => gr.rota_id)
-      )
-
-      const missingForGroup = activeRoutes
-        .filter(r => !existingGroupRouteIds.has(r.id))
-        .map(r => ({ grupo_id: group.id, rota_id: r.id }))
-
-      if (missingForGroup.length > 0) {
-        await client.grupoRota.createMany({
-          data: missingForGroup,
-          skipDuplicates: true,
-        })
-      }
-    }
   }
 
   console.log(
