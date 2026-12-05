@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url'
 import { type DB, db } from '@/lib/prisma'
 
 export interface RouteSeedItem {
+  /** Fixed so the group permissions stored in web_api stay valid. */
+  id: string
   modulo: string
   recurso: string
   rota: string
@@ -14,6 +16,7 @@ export const BASE_ROUTES: RouteSeedItem[] = [
   {
     modulo: 'Dashboard',
     recurso: 'Dashboard',
+    id: '929f27cd-b2db-4e69-b3fa-3e0deecc44d6',
     rota: '/',
     icone: 'Hotel',
     ordem: 0,
@@ -21,6 +24,7 @@ export const BASE_ROUTES: RouteSeedItem[] = [
   {
     modulo: 'Reservas',
     recurso: 'Calendário',
+    id: 'a08e5d8a-9997-43c2-ba51-0b9b80a1d18a',
     rota: '/reservas/calendario',
     icone: 'CalendarDays',
     ordem: 10,
@@ -28,6 +32,7 @@ export const BASE_ROUTES: RouteSeedItem[] = [
   {
     modulo: 'Reservas',
     recurso: 'Reservas',
+    id: '9cfd4619-4970-4e90-8617-6427f210cc12',
     rota: '/reservas',
     icone: 'CalendarDays',
     ordem: 11,
@@ -35,6 +40,7 @@ export const BASE_ROUTES: RouteSeedItem[] = [
   {
     modulo: 'Recepção',
     recurso: 'Hóspedes',
+    id: '5bce669c-dbc6-4335-b14a-8e4be31c4969',
     rota: '/recepcao/hospedes',
     icone: 'Contact',
     ordem: 15,
@@ -42,6 +48,7 @@ export const BASE_ROUTES: RouteSeedItem[] = [
   {
     modulo: 'Comercial',
     recurso: 'Parceiros',
+    id: '46ae6e7e-2538-42d6-a1d4-38835d543be4',
     rota: '/comercial/parceiros',
     icone: 'Handshake',
     ordem: 20,
@@ -49,6 +56,7 @@ export const BASE_ROUTES: RouteSeedItem[] = [
   {
     modulo: 'Comercial',
     recurso: 'Tarifários',
+    id: '634ba631-30ae-49bc-b725-f3c66629daff',
     rota: '/tarifarios',
     icone: 'CalendarRange',
     ordem: 21,
@@ -56,6 +64,7 @@ export const BASE_ROUTES: RouteSeedItem[] = [
   {
     modulo: 'Comercial',
     recurso: 'Orçamentos',
+    id: '9dce8831-c81e-4588-944b-87afd2fbe26f',
     rota: '/reservas/orcamentos',
     icone: 'Calculator',
     ordem: 22,
@@ -63,6 +72,7 @@ export const BASE_ROUTES: RouteSeedItem[] = [
   {
     modulo: 'Usuários',
     recurso: 'Usuários',
+    id: 'af33ace7-dcf3-461c-b78c-eb19faabb028',
     rota: '/usuarios',
     icone: 'Users',
     ordem: 30,
@@ -70,6 +80,7 @@ export const BASE_ROUTES: RouteSeedItem[] = [
   {
     modulo: 'Usuários',
     recurso: 'Grupos',
+    id: '7dd65d3a-5295-4f74-83be-2107ae7f397c',
     rota: '/grupos',
     icone: 'Shield',
     ordem: 31,
@@ -77,6 +88,7 @@ export const BASE_ROUTES: RouteSeedItem[] = [
   {
     modulo: 'Configurações',
     recurso: 'Hotel',
+    id: '3c461eda-f4ec-435d-9449-1ac8329e8db8',
     rota: '/configuracoes/hotel',
     icone: 'Settings',
     ordem: 40,
@@ -84,6 +96,7 @@ export const BASE_ROUTES: RouteSeedItem[] = [
   {
     modulo: 'Configurações',
     recurso: 'Regimes de Alimentação',
+    id: 'a5e0104f-a293-4739-8b65-5bdbfcda7804',
     rota: '/regimes_alimentacao',
     icone: 'Settings',
     ordem: 41,
@@ -91,6 +104,7 @@ export const BASE_ROUTES: RouteSeedItem[] = [
   {
     modulo: 'Configurações',
     recurso: 'Categorias',
+    id: '03221e6b-b16e-48bc-852c-029eb2b38d4f',
     rota: '/categorias_quartos',
     icone: 'Settings',
     ordem: 42,
@@ -98,6 +112,7 @@ export const BASE_ROUTES: RouteSeedItem[] = [
   {
     modulo: 'Configurações',
     recurso: 'Quartos',
+    id: '2bb9ef56-7983-4f6b-afa9-c363aebf8beb',
     rota: '/quartos',
     icone: 'BedDouble',
     ordem: 43,
@@ -105,6 +120,7 @@ export const BASE_ROUTES: RouteSeedItem[] = [
   {
     modulo: 'Configurações',
     recurso: 'Estações',
+    id: 'c1f4b7a2-6d3e-4f58-9a0b-2e7d5c81f4a6',
     rota: '/configuracoes/estacoes',
     icone: 'Store',
     ordem: 44,
@@ -137,6 +153,7 @@ export async function seedRoutes(client: DB = db) {
     } else {
       const created = await client.rota.create({
         data: {
+          id: item.id,
           modulo: item.modulo,
           recurso: item.recurso,
           rota: item.rota,

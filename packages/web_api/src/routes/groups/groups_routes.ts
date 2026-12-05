@@ -41,15 +41,7 @@ const group_schema = z.object({
   updated_at: z.date(),
 })
 
-const route_schema = z.object({
-  id: z.string(),
-  modulo: z.string(),
-  recurso: z.string(),
-  rota: z.string(),
-  icone: z.string().nullable(),
-  ordem: z.number(),
-  ativo: z.boolean(),
-})
+const group_routes_schema = z.object({ rota_ids: z.array(z.string()) })
 
 export async function groups_routes(app: FastifyTypedInstance) {
   const repo = new PostgresGroupRepository(db)
@@ -222,7 +214,7 @@ export async function groups_routes(app: FastifyTypedInstance) {
         summary: 'Listar rotas do grupo',
         params: z.object({ id: z.string() }),
         response: {
-          200: z.array(route_schema),
+          200: group_routes_schema,
           404: error_schema,
           401: error_schema,
         },
@@ -232,8 +224,8 @@ export async function groups_routes(app: FastifyTypedInstance) {
       try {
         const { hotelId } = request.user
         const grupo = await get_use_case.execute(request.params.id, hotelId)
-        const rotas = await repo.listRoutes(grupo.id)
-        return reply.status(200).send(rotas)
+        const rota_ids = await repo.listRouteIds(hotelId, [grupo.id])
+        return reply.status(200).send({ rota_ids })
       } catch (err) {
         if (err instanceof GrupoNotFoundError) {
           return reply.status(404).send({ message: err.message })
@@ -253,7 +245,7 @@ export async function groups_routes(app: FastifyTypedInstance) {
         params: z.object({ id: z.string() }),
         body: sync_routes_body_schema,
         response: {
-          200: z.array(route_schema),
+          200: group_routes_schema,
           404: error_schema,
           401: error_schema,
         },
@@ -262,12 +254,12 @@ export async function groups_routes(app: FastifyTypedInstance) {
     async (request, reply) => {
       try {
         const { hotelId } = request.user
-        const rotas = await sync_routes_use_case.execute(
+        const rota_ids = await sync_routes_use_case.execute(
           request.params.id,
           hotelId,
           request.body.rota_ids
         )
-        return reply.status(200).send(rotas)
+        return reply.status(200).send({ rota_ids })
       } catch (err) {
         if (err instanceof GrupoNotFoundError) {
           return reply.status(404).send({ message: err.message })

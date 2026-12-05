@@ -28,15 +28,7 @@ export const login_response_schema = z.object({
     cnpj: z.string(),
   }),
   message: z.string(),
-  rotas: z.array(
-    z.object({
-      modulo: z.string(),
-      recurso: z.string(),
-      rota: z.string(),
-      icone: z.string().nullable(),
-      ordem: z.number(),
-    })
-  ),
+  rota_ids: z.array(z.string()),
   suporte: suporte_session_schema.optional(),
 })
 
@@ -62,15 +54,7 @@ export const me_response_schema = z.object({
     nome_fantasia: z.string(),
     cnpj: z.string(),
   }),
-  rotas: z.array(
-    z.object({
-      modulo: z.string(),
-      recurso: z.string(),
-      rota: z.string(),
-      icone: z.string().nullable(),
-      ordem: z.number(),
-    })
-  ),
+  rota_ids: z.array(z.string()),
   suporte: suporte_session_schema.optional(),
 })
 

@@ -18,9 +18,12 @@ prefix (`/hoteis`, `/usuarios`).
 - **Support access**: signs the hotel `token` cookie consumed by `web_api`, so
   both services need the same `JWT_SECRET` and a shared cookie domain.
 - **Users**: `users` holds the admin system's own users (platform operators),
-  not hotel users. `hoteis`, `rotas` and `rotas_hoteis` also exist in
-  `web_api`, with different columns on `hoteis`; no sync exists between the two
-  databases yet.
+  not hotel users. `hoteis` also exists in `web_api`, with
+  different columns; no sync exists yet, so hotel ids must match.
+- **Routes**: `rotas` and `rotas_hoteis` live only here. `web` reads them from
+  `GET /hotel/rotas` with the hotel `token` cookie (`app.authenticateHotel`);
+  the hotel id comes only from the token. `web_api` stores route ids in
+  `grupos_rotas`, so never change the id of an existing route.
 - **Mocked hotel users**: support access and `/hoteis/:id/usuarios` use
   `MockHotelUserRepository` until hotel users can be read from `web_api`.
 - **Shared code** is duplicated from `web_api` on purpose (no common back-end

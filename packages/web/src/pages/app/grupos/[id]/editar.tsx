@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import type { HotelRoute } from '@hotelmind/contracts'
 import {
   Button,
   CheckboxGroupList,
@@ -16,8 +17,8 @@ import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import type { RotaItem } from '@/api/grupos.service'
 import { gruposService } from '@/api/grupos.service'
+import { routesService } from '@/api/routes.service'
 import { CrudFormLayout, SaveButton } from '@/components/forms/crud_form_layout'
 import { GroupDiscountLimitField } from '@/components/grupos/group_discount_limit_field'
 import { GroupPermissionsSection } from '@/components/grupos/group_permissions_section'
@@ -27,8 +28,8 @@ import { type GrupoFormData, grupoSchema } from '@/schemas/grupos/grupo_schema'
 
 type FormData = GrupoFormData
 
-function groupByModule(rotas: RotaItem[]) {
-  const modules = new Map<string, RotaItem[]>()
+function groupByModule(rotas: HotelRoute[]) {
+  const modules = new Map<string, HotelRoute[]>()
   for (const rota of rotas) {
     if (!modules.has(rota.modulo)) modules.set(rota.modulo, [])
     modules.get(rota.modulo)!.push(rota)
@@ -54,10 +55,7 @@ export function EditarGrupoPage() {
 
   const { data: allRotas = [] } = useQuery({
     queryKey: ['rotas'],
-    queryFn: () =>
-      import('@/lib/axios').then(({ api }) =>
-        api.get<RotaItem[]>('/rotas').then(r => r.data)
-      ),
+    queryFn: routesService.listHotelRoutes,
   })
 
   const { data: grupoRotas } = useQuery({
@@ -70,7 +68,7 @@ export function EditarGrupoPage() {
 
   useEffect(() => {
     if (grupoRotas) {
-      setSelectedIds(new Set(grupoRotas.map(r => r.id)))
+      setSelectedIds(new Set(grupoRotas))
     }
   }, [grupoRotas])
 

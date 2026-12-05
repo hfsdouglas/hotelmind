@@ -2,6 +2,7 @@ import type {
   DiscountAuthorizationPayload,
   DiscountAuthorizationResponse,
 } from '@hotelmind/contracts'
+import { routesService } from '@/api/routes.service'
 import { api } from '@/lib/axios'
 import type { LoginFormData } from '@/schemas/auth.schema'
 import type { LoginResponse, RotaMenu, SuporteSession } from '@/types/auth'
@@ -24,14 +25,36 @@ export interface MeResponse {
     nome_fantasia: string
     cnpj: string
   }
-  rotas: RotaMenu[]
+  rota_ids: string[]
   suporte?: SuporteSession
 }
 
+/** Menu entries: the hotel routes (admin_api) allowed by the user's groups. */
+async function resolve_menu(rota_ids: string[]): Promise<RotaMenu[]> {
+  const allowed = new Set(rota_ids)
+  const hotel_routes = await routesService.listHotelRoutes()
+  return hotel_routes
+    .filter(route => allowed.has(route.id))
+    .map(({ modulo, recurso, rota, icone, ordem }) => ({
+      modulo,
+      recurso,
+      rota,
+      icone,
+      ordem,
+    }))
+}
+
 export const authService = {
-  login: (data: LoginFormData) =>
-    api.post<LoginResponse>('/auth/login', data).then(res => res.data),
-  me: () => api.get<MeResponse>('/auth/me').then(res => res.data),
+  /** Signs in even if admin_api is down; the menu is synced later. */
+  login: async (data: LoginFormData) => {
+    const { data: session } = await api.post<LoginResponse>('/auth/login', data)
+    const rotas = await resolve_menu(session.rota_ids).catch(() => [])
+    return { ...session, rotas }
+  },
+  me: async () => {
+    const { data: session } = await api.get<MeResponse>('/auth/me')
+    return { ...session, rotas: await resolve_menu(session.rota_ids) }
+  },
   authorizeDiscount: (data: DiscountAuthorizationPayload) =>
     api
       .post<DiscountAuthorizationResponse>(

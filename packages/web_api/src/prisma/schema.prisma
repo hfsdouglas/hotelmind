@@ -53,7 +53,6 @@ model Hotel {
   enderecos           HotelEndereco[]
   users               User[]
   grupos              Grupo[]
-  rotas_hoteis        RotaHotel[]
   categorias_quarto   CategoriaQuarto[]
   quartos             Quarto[]
   tarifarios          Tarifario[]
@@ -134,44 +133,14 @@ model Grupo {
   @@map("grupos")
 }
 
-model Rota {
-  id         String      @id @default(uuid())
-  created_at DateTime    @default(now())
-  updated_at DateTime    @updatedAt
-  modulo     String      @db.VarChar(100)
-  recurso    String      @db.VarChar(100)
-  rota       String      @db.VarChar(255)
-  icone      String?     @db.VarChar(50)
-  ordem      Int         @default(0)
-  ativo      Boolean     @default(true)
-  hoteis     RotaHotel[]
-  grupos     GrupoRota[]
-
-  @@map("rotas")
-}
-
-model RotaHotel {
-  id         String   @id @default(uuid())
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
-  hotel_id   String
-  hotel      Hotel    @relation(fields: [hotel_id], references: [id], onDelete: Cascade)
-  rota_id    String
-  rota       Rota     @relation(fields: [rota_id], references: [id], onDelete: Cascade)
-
-  @@unique([hotel_id, rota_id])
-  @@index([hotel_id])
-  @@map("rotas_hoteis")
-}
-
 model GrupoRota {
   id         String   @id @default(uuid())
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
   grupo_id   String
   grupo      Grupo    @relation(fields: [grupo_id], references: [id], onDelete: Cascade)
+  /// Route id from the admin_api catalog (no local table).
   rota_id    String
-  rota       Rota     @relation(fields: [rota_id], references: [id], onDelete: Cascade)
 
   @@unique([grupo_id, rota_id])
   @@index([grupo_id])

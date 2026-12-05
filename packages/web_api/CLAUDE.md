@@ -12,7 +12,7 @@ cookie/JWT authentication and Swagger docs, persists to PostgreSQL through
 Prisma, and keeps each hotel's data isolated. Domains (`src/routes/`):
 
 - **Auth and access**: `auth` (hotel login, including support sessions issued
-  by `admin_api`), `users`, `groups`, `routes` (hotel navigation).
+  by `admin_api`), `users`, `groups` (including the route ids each group grants).
 - **Hotel**: `hotels` (per-hotel configuration).
 - **Reservations**: `reservas` (including public FNRH forms), `orcamentos`
   (quotes, with public view), `leads`.
@@ -23,6 +23,10 @@ Prisma, and keeps each hotel's data isolated. Domains (`src/routes/`):
 Port comes from the `PORT` env var (`web` defaults to `http://localhost:3000`).
 
 ## Package-specific
+
+- **Routes (navigation)**: the catalog and each hotel's routes belong to
+  `admin_api`. Here only `grupos_rotas.rota_id` is stored (admin ids, no local
+  table or foreign key); login returns `rota_ids` and `web` resolves them.
 
 - **Multi-tenancy (`hotel_id`)**: every business table/model has a `hotel_id`
   column. `hotel_id` is **never** accepted from the body or query string; it

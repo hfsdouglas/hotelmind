@@ -69,6 +69,14 @@ export class PostgresRouteRepository implements IRouteRepository {
     return rows.map(r => new Rota(r))
   }
 
+  async findActiveHotelRoutes(hotelId: string): Promise<Rota[]> {
+    const rows = await this.db.rota.findMany({
+      where: { ativo: true, hoteis: { some: { hotel_id: hotelId } } },
+      orderBy: { ordem: 'asc' },
+    })
+    return rows.map(r => new Rota(r))
+  }
+
   async setHotelRoutes(hotelId: string, routeIds: string[]): Promise<void> {
     await this.db.rotaHotel.deleteMany({ where: { hotel_id: hotelId } })
     if (routeIds.length > 0) {

@@ -1,6 +1,27 @@
 import bcrypt from 'bcryptjs'
 import { type DB, db } from '@/lib/prisma'
 
+/** Same id as the admin_api development seed: the databases are not synced. */
+const DEV_HOTEL_ID = '2934dc36-d32c-458c-95c7-83de17b982cf'
+
+/** Route ids of the admin_api catalog, granted to the "Administrador" group. */
+const DEV_ROUTE_IDS = [
+  '929f27cd-b2db-4e69-b3fa-3e0deecc44d6', // /
+  'a08e5d8a-9997-43c2-ba51-0b9b80a1d18a', // /reservas/calendario
+  '9cfd4619-4970-4e90-8617-6427f210cc12', // /reservas
+  '5bce669c-dbc6-4335-b14a-8e4be31c4969', // /recepcao/hospedes
+  '46ae6e7e-2538-42d6-a1d4-38835d543be4', // /comercial/parceiros
+  '634ba631-30ae-49bc-b725-f3c66629daff', // /tarifarios
+  '9dce8831-c81e-4588-944b-87afd2fbe26f', // /reservas/orcamentos
+  'af33ace7-dcf3-461c-b78c-eb19faabb028', // /usuarios
+  '7dd65d3a-5295-4f74-83be-2107ae7f397c', // /grupos
+  '3c461eda-f4ec-435d-9449-1ac8329e8db8', // /configuracoes/hotel
+  'a5e0104f-a293-4739-8b65-5bdbfcda7804', // /regimes_alimentacao
+  '03221e6b-b16e-48bc-852c-029eb2b38d4f', // /categorias_quartos
+  '2bb9ef56-7983-4f6b-afa9-c363aebf8beb', // /quartos
+  'c1f4b7a2-6d3e-4f58-9a0b-2e7d5c81f4a6', // /configuracoes/estacoes
+]
+
 export interface SeedHotelResult {
   hotel: { id: string; nome_fantasia: string }
   grupo: { id: string; grupo: string }
@@ -12,6 +33,7 @@ export async function seedHotel(client: DB = db): Promise<SeedHotelResult> {
 
   const hotel = await client.hotel.create({
     data: {
+      id: DEV_HOTEL_ID,
       nome_hotel: 'Furnaspark Resort',
       razao_social: 'Furnaspark Resort Ltda',
       nome_fantasia: 'Furnaspark Resort',
@@ -38,6 +60,7 @@ export async function seedHotel(client: DB = db): Promise<SeedHotelResult> {
       descricao: 'Acesso total ao sistema',
       status: 'S',
       master: 'S',
+      rotas: { create: DEV_ROUTE_IDS.map(rota_id => ({ rota_id })) },
     },
   })
 

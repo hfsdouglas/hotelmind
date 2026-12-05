@@ -15,7 +15,6 @@ import { quartos_routes } from '@/routes/quartos/quartos_routes'
 import { regimes_alimentacao_routes } from '@/routes/regimes_alimentacao/regimes_alimentacao_routes'
 import { reservas_publicas_routes } from '@/routes/reservas/reservas_publicas_routes'
 import { reservas_routes } from '@/routes/reservas/reservas_routes'
-import { routes_routes } from '@/routes/routes/routes_routes'
 import { stations_routes } from '@/routes/stations/stations_routes'
 import { tarifarios_routes } from '@/routes/tarifarios/tarifarios_routes'
 import { users_routes } from '@/routes/users/users_routes'
@@ -26,7 +25,6 @@ export function setRoutes(app: FastifyTypedInstance) {
   app.register(groups_routes)
   app.register(users_routes)
   app.register(perfil_routes)
-  app.register(routes_routes)
   app.register(hotel_configuracao_routes)
   app.register(categorias_quartos_routes)
   app.register(quartos_routes)

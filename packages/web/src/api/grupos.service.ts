@@ -1,4 +1,5 @@
 import type {
+  GroupRoutes,
   Grupo,
   GrupoMaster,
   PaginatedResponse,
@@ -47,18 +48,10 @@ export const gruposService = {
   delete: (id: string) => api.delete(`/grupos/${id}`),
 
   listRotas: (id: string) =>
-    api.get<RotaItem[]>(`/grupos/${id}/rotas`).then(r => r.data),
+    api.get<GroupRoutes>(`/grupos/${id}/rotas`).then(r => r.data.rota_ids),
 
   syncRotas: (id: string, rota_ids: string[]) =>
-    api.put<RotaItem[]>(`/grupos/${id}/rotas`, { rota_ids }).then(r => r.data),
-}
-
-export interface RotaItem {
-  id: string
-  modulo: string
-  recurso: string
-  rota: string
-  icone: string | null
-  ordem: number
-  ativo: boolean
+    api
+      .put<GroupRoutes>(`/grupos/${id}/rotas`, { rota_ids })
+      .then(r => r.data.rota_ids),
 }
