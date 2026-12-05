@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
+import { isAxiosError } from 'axios'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { authService } from '@/api/auth.service'
@@ -16,8 +17,13 @@ export function useLogin() {
       toast.success(message)
       navigate('/dashboard')
     },
-    onError: () => {
-      toast.error('Credenciais inválidas.')
+    onError: error => {
+      const status = isAxiosError(error) ? error.response?.status : undefined
+      toast.error(
+        status === 401
+          ? 'Credenciais inválidas.'
+          : 'Não foi possível entrar. Tente novamente em instantes.'
+      )
     },
   })
 
