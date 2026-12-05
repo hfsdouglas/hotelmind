@@ -2,7 +2,7 @@ import {
   InvalidCredentialsError,
   UserNotFoundError,
 } from '@/core/errors/authentication_error'
-import { PostgresAdministratorRepository } from '@/core/repositories/administrators/implementation/postgres_administrator_repository'
+import { UserRepository } from '@/core/repositories'
 import { AdminLoginUseCase } from '@/core/usecases/auth/admin_login_use_case'
 import { BcryptPasswordHasher } from '@/lib/bcrypt_password_hasher'
 import { db } from '@/lib/prisma'
@@ -16,9 +16,9 @@ import {
 import type { FastifyTypedInstance } from '@/types/fastify'
 
 export async function admin_auth_routes(app: FastifyTypedInstance) {
-  const adminRepo = new PostgresAdministratorRepository(db)
+  const user_repository = new UserRepository(db)
   const login_use_case = new AdminLoginUseCase(
-    adminRepo,
+    user_repository,
     new BcryptPasswordHasher()
   )
 

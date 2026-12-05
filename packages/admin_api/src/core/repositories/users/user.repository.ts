@@ -4,10 +4,23 @@ import type {
   PaginationInput,
 } from '@/core/repositories/pagination'
 
+export interface CreateUserData {
+  nome_completo: string
+  email: string
+  senha: string
+  nascimento: Date
+  genero: string
+  celular: string
+  cpf: string
+}
+
+export type UpdateUserData = Partial<CreateUserData>
+
 export interface IUserRepository {
-  list(
-    hotelId: string,
-    pagination: PaginationInput
-  ): Promise<PaginatedResult<User>>
-  findById(id: string, hotelId: string): Promise<User | null>
+  list(params: PaginationInput): Promise<PaginatedResult<User>>
+  findById(id: string): Promise<User | null>
+  findByEmail(email: string): Promise<User | null>
+  create(data: CreateUserData): Promise<User>
+  update(id: string, data: UpdateUserData): Promise<User>
+  delete(id: string): Promise<void>
 }

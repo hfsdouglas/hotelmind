@@ -1,9 +1,9 @@
-import type { Administrator } from '@/core/entities/administrator'
+import type { User } from '@/core/entities/user'
 import {
   InvalidCredentialsError,
   UserNotFoundError,
 } from '@/core/errors/authentication_error'
-import type { IAdministratorRepository } from '@/core/repositories/administrators/administrator.repository'
+import type { IUserRepository } from '@/core/repositories/users/user.repository'
 import type { IPasswordHasher } from '@/core/services/password_hasher'
 
 interface AdminLoginInput {
@@ -13,17 +13,17 @@ interface AdminLoginInput {
 
 export class AdminLoginUseCase {
   constructor(
-    private readonly repository: IAdministratorRepository,
+    private readonly repository: IUserRepository,
     private readonly password_hasher: IPasswordHasher
   ) {}
 
-  async execute({ email, password }: AdminLoginInput): Promise<Administrator> {
-    const admin = await this.repository.findByEmail(email)
-    if (!admin) throw new UserNotFoundError()
+  async execute({ email, password }: AdminLoginInput): Promise<User> {
+    const user = await this.repository.findByEmail(email)
+    if (!user) throw new UserNotFoundError()
 
-    const valid = await this.password_hasher.compare(password, admin.senha)
+    const valid = await this.password_hasher.compare(password, user.senha)
     if (!valid) throw new InvalidCredentialsError()
 
-    return admin
+    return user
   }
 }

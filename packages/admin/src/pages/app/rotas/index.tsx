@@ -32,9 +32,7 @@ export function RotasPage() {
       qc.invalidateQueries({ queryKey: ['admin:rotas'] })
     },
     onError: () =>
-      toast.error(
-        'Rota vinculada a hotéis ou grupos. Remova os vínculos antes.'
-      ),
+      toast.error('Rota vinculada a hotéis. Remova os vínculos antes.'),
   })
 
   const columns: Column<Rota>[] = [

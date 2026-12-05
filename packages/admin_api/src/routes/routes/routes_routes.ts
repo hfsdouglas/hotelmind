@@ -119,8 +119,7 @@ export async function admin_routes_routes(app: FastifyTypedInstance) {
         return reply.status(204).send(null)
       } catch {
         return reply.status(409).send({
-          message:
-            'Rota vinculada a hotéis ou grupos. Remova os vínculos antes.',
+          message: 'Rota vinculada a hotéis. Remova os vínculos antes.',
         })
       }
     }

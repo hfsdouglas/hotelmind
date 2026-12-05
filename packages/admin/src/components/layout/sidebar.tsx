@@ -17,7 +17,7 @@ const NAV = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
   { label: 'Hotéis', href: '/hoteis', icon: Building2 },
   { label: 'Rotas', href: '/rotas', icon: Network },
-  { label: 'Administradores', href: '/administradores', icon: ShieldCheck },
+  { label: 'Usuários', href: '/usuarios', icon: ShieldCheck },
   { label: 'Suporte', href: '/suporte', icon: LifeBuoy },
 ]
 
