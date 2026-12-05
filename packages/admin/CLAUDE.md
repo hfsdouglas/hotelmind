@@ -18,7 +18,7 @@ staff, and manage the platform as a whole (`src/pages/app/`):
   one of its users.
 - **Dashboard**: platform overview.
 
-Port 5174; talks to `admin_api` (`/admin/*`, `http://localhost:3001`).
+Port 5174; talks to `admin_api` (`http://localhost:3001`).
 
 ## Platform vs Hotel Scope
 

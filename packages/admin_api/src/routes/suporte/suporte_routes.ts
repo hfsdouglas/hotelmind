@@ -23,7 +23,7 @@ export async function admin_suporte_routes(app: FastifyTypedInstance) {
   )
 
   app.get(
-    '/admin/hoteis/:id/suporte-acesso',
+    '/hoteis/:id/suporte-acesso',
     {
       onRequest: [app.authenticateAdmin],
       schema: {

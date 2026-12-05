@@ -8,8 +8,8 @@ export interface LoginData {
 
 export const authService = {
   login: (data: LoginData) =>
-    api.post<LoginResponse>('/admin/auth/login', data).then(res => res.data),
-  me: () => api.get<AdminSession>('/admin/auth/me').then(res => res.data),
+    api.post<LoginResponse>('/auth/login', data).then(res => res.data),
+  me: () => api.get<AdminSession>('/auth/me').then(res => res.data),
   logout: () =>
-    api.post<{ message: string }>('/admin/auth/logout').then(res => res.data),
+    api.post<{ message: string }>('/auth/logout').then(res => res.data),
 }

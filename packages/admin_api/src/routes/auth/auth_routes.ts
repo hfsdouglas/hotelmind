@@ -23,7 +23,7 @@ export async function admin_auth_routes(app: FastifyTypedInstance) {
   )
 
   app.post(
-    '/admin/auth/login',
+    '/auth/login',
     {
       schema: {
         tags: ['Admin - Auth'],
@@ -78,7 +78,7 @@ export async function admin_auth_routes(app: FastifyTypedInstance) {
   )
 
   app.get(
-    '/admin/auth/me',
+    '/auth/me',
     {
       onRequest: [app.authenticateAdmin],
       schema: {
@@ -103,7 +103,7 @@ export async function admin_auth_routes(app: FastifyTypedInstance) {
   )
 
   app.post(
-    '/admin/auth/logout',
+    '/auth/logout',
     {
       onRequest: [app.authenticateAdmin],
       schema: {

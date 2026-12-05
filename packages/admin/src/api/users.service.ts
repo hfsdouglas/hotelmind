@@ -19,12 +19,11 @@ export interface PaginatedUsers {
 
 export const usersService = {
   list: (params: Record<string, unknown>) =>
-    api.get<PaginatedUsers>('/admin/usuarios', { params }).then(r => r.data),
-  findById: (id: string) =>
-    api.get<User>(`/admin/usuarios/${id}`).then(r => r.data),
+    api.get<PaginatedUsers>('/usuarios', { params }).then(r => r.data),
+  findById: (id: string) => api.get<User>(`/usuarios/${id}`).then(r => r.data),
   create: (data: UserFormData) =>
-    api.post<User>('/admin/usuarios', data).then(r => r.data),
+    api.post<User>('/usuarios', data).then(r => r.data),
   update: (id: string, data: Partial<UserFormData>) =>
-    api.put<User>(`/admin/usuarios/${id}`, data).then(r => r.data),
-  delete: (id: string) => api.delete(`/admin/usuarios/${id}`),
+    api.put<User>(`/usuarios/${id}`, data).then(r => r.data),
+  delete: (id: string) => api.delete(`/usuarios/${id}`),
 }

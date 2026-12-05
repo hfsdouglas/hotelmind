@@ -34,7 +34,7 @@ export async function admin_users_routes(app: FastifyTypedInstance) {
   )
 
   app.get(
-    '/admin/usuarios',
+    '/usuarios',
     {
       onRequest: [app.authenticateAdmin],
       schema: {
@@ -53,7 +53,7 @@ export async function admin_users_routes(app: FastifyTypedInstance) {
   )
 
   app.post(
-    '/admin/usuarios',
+    '/usuarios',
     {
       onRequest: [app.authenticateAdmin],
       schema: {
@@ -77,7 +77,7 @@ export async function admin_users_routes(app: FastifyTypedInstance) {
   )
 
   app.get(
-    '/admin/usuarios/:id',
+    '/usuarios/:id',
     {
       onRequest: [app.authenticateAdmin],
       schema: {
@@ -96,7 +96,7 @@ export async function admin_users_routes(app: FastifyTypedInstance) {
   )
 
   app.put(
-    '/admin/usuarios/:id',
+    '/usuarios/:id',
     {
       onRequest: [app.authenticateAdmin],
       schema: {
@@ -131,7 +131,7 @@ export async function admin_users_routes(app: FastifyTypedInstance) {
   )
 
   app.delete(
-    '/admin/usuarios/:id',
+    '/usuarios/:id',
     {
       onRequest: [app.authenticateAdmin],
       schema: {

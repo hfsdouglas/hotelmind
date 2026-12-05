@@ -9,7 +9,8 @@ verification): `.claude/rules/back-end.md`.
 Single back-end of the `admin` front-end (platform operators). Domains
 (`src/routes/`): `auth` (admin login), `users` (admin system users), `hotels`
 (hotel management, hotel routes and users), `routes` (navigation/permission
-catalog), `suporte` (support access) and `cnpjs`. All routes are `/admin/*`.
+catalog), `suporte` (support access) and `cnpjs`. Routes have no `/admin`
+prefix (`/hoteis`, `/usuarios`).
 
 ## Package-specific
 
@@ -20,7 +21,7 @@ catalog), `suporte` (support access) and `cnpjs`. All routes are `/admin/*`.
   not hotel users. `hoteis`, `rotas` and `rotas_hoteis` also exist in
   `web_api`, with different columns on `hoteis`; no sync exists between the two
   databases yet.
-- **Mocked hotel users**: support access and `/admin/hoteis/:id/usuarios` use
+- **Mocked hotel users**: support access and `/hoteis/:id/usuarios` use
   `MockHotelUserRepository` until hotel users can be read from `web_api`.
 - **Shared code** is duplicated from `web_api` on purpose (no common back-end
   package).

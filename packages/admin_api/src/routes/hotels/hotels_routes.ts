@@ -32,7 +32,7 @@ export async function admin_hotels_routes(app: FastifyTypedInstance) {
   const hotel_user_repository = new HotelUserRepository()
 
   app.get(
-    '/admin/hoteis',
+    '/hoteis',
     {
       onRequest: [app.authenticateAdmin],
       schema: {
@@ -49,7 +49,7 @@ export async function admin_hotels_routes(app: FastifyTypedInstance) {
   )
 
   app.post(
-    '/admin/hoteis',
+    '/hoteis',
     {
       onRequest: [app.authenticateAdmin],
       schema: {
@@ -72,7 +72,7 @@ export async function admin_hotels_routes(app: FastifyTypedInstance) {
   )
 
   app.get(
-    '/admin/hoteis/:id',
+    '/hoteis/:id',
     {
       onRequest: [app.authenticateAdmin],
       schema: {
@@ -91,7 +91,7 @@ export async function admin_hotels_routes(app: FastifyTypedInstance) {
   )
 
   app.put(
-    '/admin/hoteis/:id',
+    '/hoteis/:id',
     {
       onRequest: [app.authenticateAdmin],
       schema: {
@@ -112,7 +112,7 @@ export async function admin_hotels_routes(app: FastifyTypedInstance) {
   )
 
   app.delete(
-    '/admin/hoteis/:id',
+    '/hoteis/:id',
     {
       onRequest: [app.authenticateAdmin],
       schema: {
@@ -132,7 +132,7 @@ export async function admin_hotels_routes(app: FastifyTypedInstance) {
   )
 
   app.get(
-    '/admin/hoteis/:id/rotas',
+    '/hoteis/:id/rotas',
     {
       onRequest: [app.authenticateAdmin],
       schema: {
@@ -152,7 +152,7 @@ export async function admin_hotels_routes(app: FastifyTypedInstance) {
   )
 
   app.put(
-    '/admin/hoteis/:id/rotas',
+    '/hoteis/:id/rotas',
     {
       onRequest: [app.authenticateAdmin],
       schema: {
@@ -173,7 +173,7 @@ export async function admin_hotels_routes(app: FastifyTypedInstance) {
   )
 
   app.get(
-    '/admin/hoteis/:id/usuarios',
+    '/hoteis/:id/usuarios',
     {
       onRequest: [app.authenticateAdmin],
       schema: {
