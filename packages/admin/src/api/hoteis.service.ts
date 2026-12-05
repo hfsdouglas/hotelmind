@@ -40,16 +40,15 @@ export interface Rota {
 
 export const hoteisService = {
   list: (params: Record<string, unknown>) =>
-    api.get<PaginatedHoteis>('/admin/hoteis', { params }).then(r => r.data),
-  findById: (id: string) =>
-    api.get<Hotel>(`/admin/hoteis/${id}`).then(r => r.data),
+    api.get<PaginatedHoteis>('/hoteis', { params }).then(r => r.data),
+  findById: (id: string) => api.get<Hotel>(`/hoteis/${id}`).then(r => r.data),
   create: (data: HotelFormData) =>
-    api.post<Hotel>('/admin/hoteis', data).then(r => r.data),
+    api.post<Hotel>('/hoteis', data).then(r => r.data),
   update: (id: string, data: Partial<HotelFormData>) =>
-    api.put<Hotel>(`/admin/hoteis/${id}`, data).then(r => r.data),
-  delete: (id: string) => api.delete(`/admin/hoteis/${id}`),
+    api.put<Hotel>(`/hoteis/${id}`, data).then(r => r.data),
+  delete: (id: string) => api.delete(`/hoteis/${id}`),
   getRotas: (id: string) =>
-    api.get<Rota[]>(`/admin/hoteis/${id}/admin/rotas`).then(r => r.data),
+    api.get<Rota[]>(`/hoteis/${id}/rotas`).then(r => r.data),
   setRotas: (id: string, rota_ids: string[]) =>
-    api.put(`/admin/hoteis/${id}/admin/rotas`, { rota_ids }),
+    api.put(`/hoteis/${id}/rotas`, { rota_ids }),
 }

@@ -17,7 +17,7 @@ export async function admin_cnpjs_routes(app: FastifyTypedInstance) {
   const lookup_cnpj_use_case = new LookupCnpjUseCase(new CnpjLookupRepository())
 
   app.get(
-    '/admin/cnpjs/:cnpj',
+    '/cnpjs/:cnpj',
     {
       onRequest: [app.authenticateAdmin],
       config: {

@@ -22,7 +22,7 @@ export async function admin_routes_routes(app: FastifyTypedInstance) {
   const routeRepo = new PostgresRouteRepository(db)
 
   app.get(
-    '/admin/rotas',
+    '/rotas',
     {
       onRequest: [app.authenticateAdmin],
       schema: {
@@ -39,7 +39,7 @@ export async function admin_routes_routes(app: FastifyTypedInstance) {
   )
 
   app.post(
-    '/admin/rotas',
+    '/rotas',
     {
       onRequest: [app.authenticateAdmin],
       schema: {
@@ -60,7 +60,7 @@ export async function admin_routes_routes(app: FastifyTypedInstance) {
   )
 
   app.get(
-    '/admin/rotas/:id',
+    '/rotas/:id',
     {
       onRequest: [app.authenticateAdmin],
       schema: {
@@ -79,7 +79,7 @@ export async function admin_routes_routes(app: FastifyTypedInstance) {
   )
 
   app.put(
-    '/admin/rotas/:id',
+    '/rotas/:id',
     {
       onRequest: [app.authenticateAdmin],
       schema: {
@@ -100,7 +100,7 @@ export async function admin_routes_routes(app: FastifyTypedInstance) {
   )
 
   app.delete(
-    '/admin/rotas/:id',
+    '/rotas/:id',
     {
       onRequest: [app.authenticateAdmin],
       schema: {
