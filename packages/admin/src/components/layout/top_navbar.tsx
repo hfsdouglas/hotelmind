@@ -8,12 +8,13 @@ interface TopNavbarProps {
 
 export function TopNavbar({ onMenuToggle }: TopNavbarProps) {
   return (
-    <header className="flex h-14 items-center border-b bg-card px-4">
+    <header className="sticky top-0 z-50 flex h-14 items-center border-b border-primary-deeper bg-primary px-4 text-primary-foreground shadow-sm dark:bg-primary-deep">
       <Button
         variant="ghost"
         size="icon"
-        aria-label="Abrir menu"
         onClick={onMenuToggle}
+        aria-label="Menu"
+        className="text-primary-foreground hover:bg-primary-deep hover:text-primary-foreground dark:hover:bg-primary-deeper"
       >
         <Menu className="h-5 w-5" />
       </Button>
@@ -22,7 +23,7 @@ export function TopNavbar({ onMenuToggle }: TopNavbarProps) {
         aria-label="SuiteSync Admin — Ir para o dashboard"
         className="ml-2 inline-flex items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <SuiteSyncLogo size="md" badge="ADMIN" />
+        <SuiteSyncLogo surface="on-primary" size="md" badge="ADMIN" />
       </Link>
     </header>
   )

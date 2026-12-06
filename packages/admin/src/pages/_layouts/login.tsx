@@ -7,7 +7,7 @@ export function LoginLayout() {
   if (isAuthenticated) return <Navigate to="/dashboard" replace />
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
+    <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
       <Outlet />
     </div>
   )
