@@ -24,6 +24,8 @@ const address_shape = z.object({
   estado: text(2),
   pais: text(50),
   estrangeiro: z.boolean(),
+  /** IBGE city code: no input, filled by the CEP lookup. */
+  cmun: z.string(),
 })
 
 export type UserAddressFormData = z.infer<typeof address_shape>
@@ -38,6 +40,7 @@ export const EMPTY_USER_ADDRESS: UserAddressFormData = {
   estado: '',
   pais: 'Brasil',
   estrangeiro: false,
+  cmun: '',
 }
 
 export function isBlankAddress(address: UserAddressFormData): boolean {

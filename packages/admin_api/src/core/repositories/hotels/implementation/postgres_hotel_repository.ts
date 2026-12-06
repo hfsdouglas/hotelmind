@@ -78,7 +78,7 @@ export class PostgresHotelRepository
   /** Selects only the public address columns. */
   async find_latest_by_cep(cep: string): Promise<SavedCepAddress | null> {
     const row = await this.db.hotelEndereco.findFirst({
-      where: { cep, estrangeiro: false },
+      where: { cep, estrangeiro: false, cmun: { not: null } },
       select: {
         logradouro: true,
         bairro: true,

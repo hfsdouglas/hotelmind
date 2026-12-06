@@ -45,7 +45,11 @@ export function UserEditPage() {
     form.reset({
       ...user,
       endereco: endereco
-        ? { ...endereco, complemento: endereco.complemento ?? '' }
+        ? {
+            ...endereco,
+            complemento: endereco.complemento ?? '',
+            cmun: endereco.cmun ?? '',
+          }
         : EMPTY_USER.endereco,
     })
   }, [user, form])
