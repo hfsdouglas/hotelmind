@@ -1,3 +1,4 @@
+import { normalizeSearchTerm } from '@hotelmind/ui'
 import {
   BedDouble,
   Calculator,
@@ -65,14 +66,6 @@ export function buildNavigation(rotas: RotaMenu[]): NavEntry[] {
     }
     return e
   })
-}
-
-export function normalizeSearchTerm(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .trim()
 }
 
 export function filterNavigation(

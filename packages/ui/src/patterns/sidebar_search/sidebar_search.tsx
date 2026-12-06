@@ -1,12 +1,14 @@
-import { cn, Input } from '@hotelmind/ui'
 import { Search } from 'lucide-react'
+import { Input } from '../../components/input/input'
+import { cn } from '../../lib/cn'
 
-interface SidebarSearchProps {
+export interface SidebarSearchProps {
   value: string
   onChange: (value: string) => void
   onClear: () => void
 }
 
+/** Menu filter, styled for the primary-colored sidebar. */
 export function SidebarSearch({
   value,
   onChange,

@@ -140,6 +140,7 @@ export {
   iso_to_date_display,
   mask_date,
 } from './lib/date_mask'
+export { normalizeSearchTerm } from './lib/normalize_search_term'
 export {
   AppShell,
   type AppShellProps,
@@ -187,6 +188,10 @@ export {
   SearchResultsSkeleton,
   SearchResultsSuspense,
 } from './patterns/search_results_suspense/search_results_suspense'
+export {
+  SidebarSearch,
+  type SidebarSearchProps,
+} from './patterns/sidebar_search/sidebar_search'
 export {
   SidebarUserCard,
   type SidebarUserCardProps,
