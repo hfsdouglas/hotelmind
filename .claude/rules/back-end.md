@@ -34,7 +34,6 @@ src/
 ├── core/
 │   ├── entities/        # Domain entities + invariants
 │   ├── errors/          # Domain/application error classes
-│   ├── publishers/<domain>/ # Message publisher interfaces
 │   ├── repositories/<domain>/
 │   │   ├── <domain>.repository.ts   # Interface contract
 │   │   └── implementation/          # Prisma implementation
@@ -126,7 +125,8 @@ export async function users_routes(app: FastifyTypedInstance) {
 - Prisma only; raw SQL only when Prisma cannot express the query.
 - Fields: Portuguese (pt-BR) `snake_case`. Models: PascalCase mapped with
   `@@map("tabela_em_portugues")`.
-- Primary keys: UUID strings (`@default(uuid())`).
+- Primary keys: UUID strings (`@default(uuid())`). A record replicated from
+  another service keeps the producer's id and has no default.
 - Every model has `created_at DateTime @default(now())` and
   `updated_at DateTime @updatedAt`.
 - `@@index` on every foreign key and search column.
@@ -139,9 +139,14 @@ Services talk to each other asynchronously through the shared broker
 (`packages/infra`). A service never reads another service's database: it
 publishes a message and the interested service consumes it.
 
+`broker/` doesn't follow the Clean Architecture/SOLID conventions of the rest
+of the service: use plain functions, with no publisher interfaces, classes,
+dependency injection or mandatory use cases.
+
 ```text
 src/broker/
 ├── broker.ts                  # Single connection (BROKER_URL)
+├── subscriber.ts              # Starts the consumers (consuming services)
 ├── channels/<domain>/
 │   └── <domain>_channel.ts    # Domain channel, queue names and assertions
 ├── messages/<domain>/
@@ -159,39 +164,38 @@ consumes, `channels/` on both sides.
 |---|---|---|
 | Queue | `<domain>.<action>` | `hotel.created` |
 | Channel | `<domain>_channel` | `hotel_channel` |
-| Publisher interface | `<Event>Publisher` in `core/publishers/<domain>/<event>.publisher.ts` | `HotelCreatedPublisher` |
-| Publisher implementation | `RabbitMq<Event>Publisher` in `broker/messages/<domain>/<event>.ts` | `RabbitMqHotelCreatedPublisher` |
+| Publish function | `publish_<event>` in `broker/messages/<domain>/<event>.ts` | `publish_hotel_created` |
+| Consume function | `consume_<event>` in `broker/consumers/<domain>/<event>.ts` | `consume_hotel_created` |
 
 ### Contract
 
 Message payloads **reuse the types already in `packages/.contracts/src/*`**,
 imported from `@hotelmind/contracts` by producer and consumer. Don't create
 message-specific types, files or folders there: `hotel.created` carries
-`AuthHotel`. When only part of a type is needed, derive it with `Pick`/`Omit`.
-Only when no existing type describes the data, add it to the contract file of
-its domain, first, so it can be reused too.
+`Hotel` (data and address). When only part of a type is needed, derive it with
+`Pick`/`Omit`. Only when no existing type describes the data, add it to the
+contract file of its domain, first, so it can be reused too.
 
-### Layers
+### Responsibilities
 
 - **Connection**: only `broker.ts` calls `amqp.connect`.
 - **Channels**: one per domain, asserting every queue of that domain as
   `durable`. Producer and consumer declare a queue with identical options,
   otherwise RabbitMQ closes the channel (`PRECONDITION_FAILED`). Publishing
   services use a confirm channel (`createConfirmChannel`).
-- **Messages**: transport only. Serialize the contract type to JSON, publish as
-  `persistent` and wait for the broker confirmation. No business rules.
-- **Use cases**: depend on the publisher interface, never on `broker/` or
-  `amqplib`, and publish only after the data is saved. Routes instantiate the
-  implementation (composition root).
-- **Consumers**: thin, like routes. Parse the JSON, validate it with Zod
-  (`schemas/<domain>/`), call one use case and `ack`. Repositories and use
-  cases are instantiated at the top of the consumer function; `server.ts`
-  starts the consumers.
+- **Messages**: build the contract payload, publish it as `persistent` and wait
+  for the broker confirmation. Call them only after the data is saved, from the
+  route; use cases don't import `broker/`.
+- **Consumers**: parse the JSON, validate it with Zod (`schemas/<domain>/`),
+  save through the repository (or a use case, when there are business rules)
+  and `ack`. `broker/subscriber.ts`, imported by `server.ts` after `dotenv`,
+  starts them.
 
 ### Delivery rules
 
 - **Idempotency**: a message may arrive more than once. Consuming it again must
-  not duplicate or corrupt data (upsert by the producer's id).
+  not duplicate or corrupt data (for example, skip an id
+  that already exists).
 - **Failures**: never `nack` with requeue in a loop. An invalid or failed
   message is rejected without requeue and goes to the queue's dead-letter queue
   (`<queue>.dead`), asserted by the same channel file.
@@ -221,31 +225,33 @@ await hotel_channel.assertQueue(hotel_queues.created, {
 
 ```ts
 // broker/messages/hotel/hotel_created.ts (producer)
-export class RabbitMqHotelCreatedPublisher implements HotelCreatedPublisher {
-  async publish(hotel: AuthHotel) {
-    const content = Buffer.from(JSON.stringify(hotel))
+export async function publish_hotel_created(hotel: Hotel) {
+  const content = Buffer.from(JSON.stringify(hotel))
 
-    hotel_channel.sendToQueue(hotel_queues.created, content, {
-      contentType: 'application/json',
-      persistent: true,
-    })
-    await hotel_channel.waitForConfirms()
-  }
+  hotel_channel.sendToQueue(hotel_queues.created, content, {
+    contentType: 'application/json',
+    persistent: true,
+  })
+  await hotel_channel.waitForConfirms()
 }
 ```
 
 ```ts
 // broker/consumers/hotel/hotel_created.ts (consumer)
 export async function consume_hotel_created() {
-  const hotel_repository = new PostgresHotelRepository(prisma)
-  const sync_hotel_use_case = new SyncHotelUseCase(hotel_repository)
+  const hotel_repository = new HotelRepository(db)
 
-  await hotel_channel.consume(hotel_queues.created, async (delivery) => {
+  await hotel_channel.consume(hotel_queues.created, async delivery => {
     if (!delivery) return
 
     try {
       const payload = JSON.parse(delivery.content.toString())
-      await sync_hotel_use_case.execute(hotel_created_schema.parse(payload))
+      const data = hotel_created_schema.parse(payload)
+
+      if (!(await hotel_repository.findById(data.id))) {
+        await hotel_repository.create(Hotel.create(data))
+      }
+
       hotel_channel.ack(delivery)
     } catch (error) {
       console.error(error)
