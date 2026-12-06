@@ -8,6 +8,10 @@ export interface User {
   genero: string
   celular: string
   cpf: string
+  /** Absent in list results. */
+  endereco?:
+    | (Omit<UserAddress, 'complemento'> & { complemento: string | null })
+    | null
 }
 
 export interface UserAddress {
@@ -22,8 +26,10 @@ export interface UserAddress {
   estrangeiro: boolean
 }
 
-/** `endereco` is not persisted yet: admin_api ignores it. */
-export type UserFormData = Omit<User, 'id'> & { endereco?: UserAddress }
+/** `endereco: null` removes the saved address. */
+export type UserFormData = Omit<User, 'id' | 'endereco'> & {
+  endereco: UserAddress | null
+}
 
 export interface PaginatedUsers {
   data: User[]

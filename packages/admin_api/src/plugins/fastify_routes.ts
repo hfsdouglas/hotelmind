@@ -1,4 +1,5 @@
 import { admin_auth_routes } from '@/routes/auth/auth_routes'
+import { admin_ceps_routes } from '@/routes/ceps/ceps_routes'
 import { admin_cnpjs_routes } from '@/routes/cnpjs/cnpjs_routes'
 import { admin_hotels_routes } from '@/routes/hotels/hotels_routes'
 import { hotel_session_routes } from '@/routes/routes/hotel_session_routes'
@@ -14,5 +15,6 @@ export function setRoutes(app: FastifyTypedInstance) {
   app.register(admin_users_routes)
   app.register(admin_suporte_routes)
   app.register(admin_cnpjs_routes)
+  app.register(admin_ceps_routes)
   app.register(hotel_session_routes)
 }

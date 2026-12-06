@@ -60,7 +60,7 @@ export function UserNewPage() {
     >
       <Form {...form}>
         <UserPersonalFields control={form.control} />
-        <UserAddressFields control={form.control} />
+        <UserAddressFields form={form} />
       </Form>
     </CrudFormLayout>
   )

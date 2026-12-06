@@ -1,5 +1,9 @@
 import { Hotel } from '@/core/entities/hotel'
 import type {
+  ICepAddressSource,
+  SavedCepAddress,
+} from '@/core/repositories/addresses/cep_lookup.repository'
+import type {
   CreateHotelData,
   HotelPaginationInput,
   IHotelRepository,
@@ -8,7 +12,9 @@ import type {
 import type { PaginatedResult } from '@/core/repositories/pagination'
 import type { DB } from '@/lib/prisma'
 
-export class PostgresHotelRepository implements IHotelRepository {
+export class PostgresHotelRepository
+  implements IHotelRepository, ICepAddressSource
+{
   constructor(private readonly db: DB) {}
 
   async list(params: HotelPaginationInput): Promise<PaginatedResult<Hotel>> {
@@ -67,5 +73,22 @@ export class PostgresHotelRepository implements IHotelRepository {
 
   async delete(id: string): Promise<void> {
     await this.db.hotel.delete({ where: { id } })
+  }
+
+  /** Selects only the public address columns. */
+  async find_latest_by_cep(cep: string): Promise<SavedCepAddress | null> {
+    const row = await this.db.hotelEndereco.findFirst({
+      where: { cep, estrangeiro: false },
+      select: {
+        logradouro: true,
+        bairro: true,
+        cidade: true,
+        estado: true,
+        cmun: true,
+        updated_at: true,
+      },
+      orderBy: { updated_at: 'desc' },
+    })
+    return row ? { cep, ...row } : null
   }
 }

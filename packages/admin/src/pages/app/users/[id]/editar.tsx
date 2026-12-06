@@ -40,7 +40,14 @@ export function UserEditPage() {
   })
 
   useEffect(() => {
-    if (user) form.reset({ ...EMPTY_USER, ...user })
+    if (!user) return
+    const { endereco } = user
+    form.reset({
+      ...user,
+      endereco: endereco
+        ? { ...endereco, complemento: endereco.complemento ?? '' }
+        : EMPTY_USER.endereco,
+    })
   }, [user, form])
 
   const { mutate, isPending } = useMutation({
@@ -75,7 +82,7 @@ export function UserEditPage() {
     >
       <Form {...form}>
         <UserPersonalFields control={form.control} />
-        <UserAddressFields control={form.control} />
+        <UserAddressFields form={form} />
       </Form>
     </CrudFormLayout>
   )

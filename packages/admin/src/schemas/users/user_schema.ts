@@ -30,9 +30,9 @@ export const userSchema = z.object({
 
 export type UserFormValues = z.infer<typeof userSchema>
 
-/** Request body: a blank address is left out. */
+/** Request body: a blank address is sent as null. */
 export function toUserPayload({ endereco, ...user }: UserFormValues) {
-  return isBlankAddress(endereco) ? user : { ...user, endereco }
+  return { ...user, endereco: isBlankAddress(endereco) ? null : endereco }
 }
 
 export const EMPTY_USER: UserFormValues = {
