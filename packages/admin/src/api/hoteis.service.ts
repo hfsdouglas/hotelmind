@@ -1,3 +1,4 @@
+import type { Address, SavedAddress } from '@/api/address'
 import { api } from '@/lib/axios'
 
 export interface Hotel {
@@ -10,6 +11,8 @@ export interface Hotel {
   telefone_comercial: string
   website: string | null
   status: 'S' | 'N'
+  /** Absent in list results. */
+  endereco?: SavedAddress | null
 }
 
 export interface HotelFormData {
@@ -21,6 +24,8 @@ export interface HotelFormData {
   telefone_comercial: string
   website?: string | null
   status?: 'S' | 'N'
+  /** `null` removes the saved address. */
+  endereco?: Address | null
 }
 
 export interface PaginatedHoteis {

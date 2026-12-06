@@ -1,40 +1,8 @@
 import { z } from 'zod'
-
-const address_text = (max: number) => z.string().trim().min(1).max(max)
-
-/** Limits follow the `users_enderecos` table. */
-export const user_address_schema = z.object({
-  cep: address_text(8),
-  logradouro: address_text(100),
-  numero: address_text(10),
-  complemento: z
-    .string()
-    .trim()
-    .nullish()
-    .transform(value => value || null),
-  bairro: address_text(50),
-  cidade: address_text(50),
-  estado: address_text(2),
-  pais: address_text(50).default('Brasil'),
-  estrangeiro: z.boolean().default(false),
-  cmun: z
-    .string()
-    .nullish()
-    .transform(value => value || null),
-})
-
-const address_response_schema = z.object({
-  cep: z.string(),
-  logradouro: z.string(),
-  numero: z.string(),
-  complemento: z.string().nullable(),
-  bairro: z.string(),
-  cidade: z.string(),
-  estado: z.string(),
-  pais: z.string(),
-  estrangeiro: z.boolean(),
-  cmun: z.string().nullable(),
-})
+import {
+  address_response_schema,
+  address_schema,
+} from '@/schemas/addresses/address_schema'
 
 const user_shape = z.object({
   id: z.string(),
@@ -55,7 +23,7 @@ export const user_body_schema = z.object({
   genero: z.string().trim().min(1).max(20),
   celular: z.string().regex(/^\d{10,11}$/),
   cpf: z.string().regex(/^\d{11}$/),
-  endereco: user_address_schema.nullable().optional(),
+  endereco: address_schema.nullable().optional(),
 })
 
 export const user_update_schema = user_body_schema.partial()

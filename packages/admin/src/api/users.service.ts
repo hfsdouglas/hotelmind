@@ -1,3 +1,4 @@
+import type { Address, SavedAddress } from '@/api/address'
 import { api } from '@/lib/axios'
 
 export interface User {
@@ -9,30 +10,12 @@ export interface User {
   celular: string
   cpf: string
   /** Absent in list results. */
-  endereco?:
-    | (Omit<UserAddress, 'complemento' | 'cmun'> & {
-        complemento: string | null
-        cmun: string | null
-      })
-    | null
-}
-
-export interface UserAddress {
-  cep: string
-  logradouro: string
-  numero: string
-  complemento: string
-  bairro: string
-  cidade: string
-  estado: string
-  pais: string
-  estrangeiro: boolean
-  cmun: string
+  endereco?: SavedAddress | null
 }
 
 /** `endereco: null` removes the saved address. */
 export type UserFormData = Omit<User, 'id' | 'endereco'> & {
-  endereco: UserAddress | null
+  endereco: Address | null
 }
 
 export interface PaginatedUsers {

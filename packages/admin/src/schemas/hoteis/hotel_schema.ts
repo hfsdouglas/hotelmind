@@ -1,4 +1,9 @@
 import { z } from 'zod'
+import {
+  addressSchema,
+  EMPTY_ADDRESS,
+  toAddressPayload,
+} from '@/schemas/address/address_schema'
 
 export const hotelCreateSchema = z.object({
   nome_hotel: z
@@ -21,6 +26,7 @@ export const hotelCreateSchema = z.object({
     .min(10, 'Telefone deve ter entre 10 e 11 dígitos')
     .max(11, 'Telefone deve ter entre 10 e 11 dígitos'),
   website: z.string().trim().optional(),
+  endereco: addressSchema,
 })
 
 export const hotelUpdateSchema = hotelCreateSchema.extend({
@@ -29,3 +35,22 @@ export const hotelUpdateSchema = hotelCreateSchema.extend({
 
 export type HotelCreateFormData = z.infer<typeof hotelCreateSchema>
 export type HotelUpdateFormData = z.infer<typeof hotelUpdateSchema>
+
+export const EMPTY_HOTEL: HotelUpdateFormData = {
+  nome_hotel: '',
+  razao_social: '',
+  nome_fantasia: '',
+  cnpj: '',
+  email_comercial: '',
+  telefone_comercial: '',
+  website: '',
+  status: 'S',
+  endereco: EMPTY_ADDRESS,
+}
+
+export function toHotelPayload<T extends HotelCreateFormData>({
+  endereco,
+  ...hotel
+}: T) {
+  return { ...hotel, endereco: toAddressPayload(endereco) }
+}

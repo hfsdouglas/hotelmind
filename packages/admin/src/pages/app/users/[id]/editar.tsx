@@ -6,10 +6,11 @@ import { useForm } from 'react-hook-form'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { usersService } from '@/api/users.service'
+import { AddressFields } from '@/components/address/address_fields'
 import { CrudFormLayout, SaveButton } from '@/components/forms/crud_form_layout'
-import { UserAddressFields } from '@/components/users/user_address_fields'
 import { UserPersonalFields } from '@/components/users/user_personal_fields'
 import { usePageTitle } from '@/hooks/use_document_title'
+import { toAddressForm } from '@/schemas/address/address_schema'
 import {
   EMPTY_USER,
   toUserPayload,
@@ -40,18 +41,7 @@ export function UserEditPage() {
   })
 
   useEffect(() => {
-    if (!user) return
-    const { endereco } = user
-    form.reset({
-      ...user,
-      endereco: endereco
-        ? {
-            ...endereco,
-            complemento: endereco.complemento ?? '',
-            cmun: endereco.cmun ?? '',
-          }
-        : EMPTY_USER.endereco,
-    })
+    if (user) form.reset({ ...user, endereco: toAddressForm(user.endereco) })
   }, [user, form])
 
   const { mutate, isPending } = useMutation({
@@ -86,7 +76,7 @@ export function UserEditPage() {
     >
       <Form {...form}>
         <UserPersonalFields control={form.control} />
-        <UserAddressFields form={form} />
+        <AddressFields />
       </Form>
     </CrudFormLayout>
   )

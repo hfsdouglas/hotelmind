@@ -1,7 +1,11 @@
 import { z } from 'zod'
+import { AddressValidationError } from '@/core/errors/address_errors'
+import { HotelNotFoundError } from '@/core/errors/hotel_not_found_error'
 import { HotelUserRepository } from '@/core/repositories'
 import { PostgresHotelRepository } from '@/core/repositories/hotels/implementation/postgres_hotel_repository'
 import { PostgresRouteRepository } from '@/core/repositories/routes/implementation/postgres_route_repository'
+import { CreateHotelUseCase } from '@/core/usecases/hotels/create_hotel_use_case'
+import { UpdateHotelUseCase } from '@/core/usecases/hotels/update_hotel_use_case'
 import { db } from '@/lib/prisma'
 import {
   error_schema,
@@ -30,6 +34,8 @@ export async function admin_hotels_routes(app: FastifyTypedInstance) {
   const hotelRepo = new PostgresHotelRepository(db)
   const routeRepo = new PostgresRouteRepository(db)
   const hotel_user_repository = new HotelUserRepository()
+  const create_hotel_use_case = new CreateHotelUseCase(hotelRepo)
+  const update_hotel_use_case = new UpdateHotelUseCase(hotelRepo)
 
   app.get(
     '/hoteis',
@@ -56,14 +62,21 @@ export async function admin_hotels_routes(app: FastifyTypedInstance) {
         tags: ['Admin - Hotéis'],
         summary: 'Criar hotel',
         body: hotel_body_schema,
-        response: { 201: hotel_response_schema, 409: error_schema },
+        response: {
+          201: hotel_response_schema,
+          400: error_schema,
+          409: error_schema,
+        },
       },
     },
     async (request, reply) => {
       try {
-        const hotel = await hotelRepo.create(request.body)
+        const hotel = await create_hotel_use_case.execute(request.body)
         return reply.status(201).send(hotel)
-      } catch {
+      } catch (error) {
+        if (error instanceof AddressValidationError) {
+          return reply.status(400).send({ message: error.message })
+        }
         return reply
           .status(409)
           .send({ message: 'CNPJ ou e-mail já cadastrado.' })
@@ -99,15 +112,29 @@ export async function admin_hotels_routes(app: FastifyTypedInstance) {
         summary: 'Atualizar hotel',
         params: z.object({ id: z.string() }),
         body: hotel_update_schema,
-        response: { 200: hotel_response_schema, 404: error_schema },
+        response: {
+          200: hotel_response_schema,
+          400: error_schema,
+          404: error_schema,
+        },
       },
     },
     async (request, reply) => {
-      const hotel = await hotelRepo.findById(request.params.id)
-      if (!hotel)
-        return reply.status(404).send({ message: 'Hotel não encontrado.' })
-      const updated = await hotelRepo.update(request.params.id, request.body)
-      return reply.status(200).send(updated)
+      try {
+        const hotel = await update_hotel_use_case.execute(
+          request.params.id,
+          request.body
+        )
+        return reply.status(200).send(hotel)
+      } catch (error) {
+        if (error instanceof AddressValidationError) {
+          return reply.status(400).send({ message: error.message })
+        }
+        if (error instanceof HotelNotFoundError) {
+          return reply.status(404).send({ message: error.message })
+        }
+        throw error
+      }
     }
   )
 

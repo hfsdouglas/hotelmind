@@ -5,7 +5,7 @@ import type {
   UpdateUserData,
 } from '@/core/repositories/users/user.repository'
 import type { IPasswordHasher } from '@/core/services/password_hasher'
-import { normalize_user_address } from '@/core/utils/normalize_user_address'
+import { normalize_address } from '@/core/utils/normalize_address'
 
 export class UpdateUserUseCase {
   constructor(
@@ -17,7 +17,7 @@ export class UpdateUserUseCase {
     const user = await this.repository.findById(id)
     if (!user) throw new UserNotFoundError()
 
-    const endereco = data.endereco && normalize_user_address(data.endereco)
+    const endereco = data.endereco && normalize_address(data.endereco)
     // Without a new password the saved one is kept.
     const senha = data.senha
       ? await this.password_hasher.hash(data.senha)

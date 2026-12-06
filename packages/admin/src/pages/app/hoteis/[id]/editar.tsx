@@ -1,45 +1,22 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import type { CnpjLookupResult } from '@hotelmind/contracts'
-import {
-  Button,
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-  Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@hotelmind/ui'
+import { Button, Form } from '@hotelmind/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { hoteisService } from '@/api/hoteis.service'
-import { CnpjField } from '@/components/company/cnpj_field'
+import { AddressFields } from '@/components/address/address_fields'
 import { CrudFormLayout, SaveButton } from '@/components/forms/crud_form_layout'
+import { HotelDataFields } from '@/components/hoteis/hotel_data_fields'
 import { usePageTitle } from '@/hooks/use_document_title'
+import { toAddressForm } from '@/schemas/address/address_schema'
 import {
+  EMPTY_HOTEL,
   type HotelUpdateFormData,
   hotelUpdateSchema,
+  toHotelPayload,
 } from '@/schemas/hoteis/hotel_schema'
-
-const fieldLabels: Record<string, string> = {
-  nome_hotel: 'Nome do Hotel',
-  razao_social: 'Razão Social',
-  nome_fantasia: 'Nome Fantasia',
-  cnpj: 'CNPJ',
-  email_comercial: 'E-mail Comercial',
-  telefone_comercial: 'Telefone Comercial',
-  website: 'Website',
-}
-
-const FILL_OPTIONS = { shouldDirty: true, shouldValidate: true } as const
 
 type FormData = HotelUpdateFormData
 
@@ -62,16 +39,7 @@ export function HotelEditarPage() {
 
   const form = useForm<FormData>({
     resolver: zodResolver(hotelUpdateSchema),
-    defaultValues: {
-      nome_hotel: '',
-      razao_social: '',
-      nome_fantasia: '',
-      cnpj: '',
-      email_comercial: '',
-      telefone_comercial: '',
-      website: '',
-      status: 'S',
-    },
+    defaultValues: EMPTY_HOTEL,
   })
 
   useEffect(() => {
@@ -79,29 +47,17 @@ export function HotelEditarPage() {
       form.reset({
         ...hotel,
         website: hotel.website ?? '',
-        status: hotel.status,
+        endereco: toAddressForm(hotel.endereco),
       })
   }, [hotel, form])
 
-  /** Overwrites the mapped fields with every non-null value returned (RF07). */
-  function handle_company_found(company: CnpjLookupResult) {
-    form.setValue('razao_social', company.razao_social, FILL_OPTIONS)
-    if (company.nome_fantasia !== null) {
-      form.setValue('nome_fantasia', company.nome_fantasia, FILL_OPTIONS)
-    }
-    if (company.email !== null) {
-      form.setValue('email_comercial', company.email, FILL_OPTIONS)
-    }
-    if (company.telefone !== null) {
-      form.setValue('telefone_comercial', company.telefone, FILL_OPTIONS)
-    }
-  }
-
   const { mutate, isPending } = useMutation({
-    mutationFn: (data: FormData) => hoteisService.update(id!, data),
+    mutationFn: (data: FormData) =>
+      hoteisService.update(id!, toHotelPayload(data)),
     onSuccess: () => {
       toast.success('Hotel atualizado.')
       qc.invalidateQueries({ queryKey: ['admin:hoteis'] })
+      qc.invalidateQueries({ queryKey: ['admin:hotel', id] })
       navigate('/hoteis')
     },
     onError: () => toast.error('Erro ao atualizar hotel.'),
@@ -126,66 +82,8 @@ export function HotelEditarPage() {
       }
     >
       <Form {...form}>
-        <div className="space-y-4">
-          {(
-            [
-              'nome_hotel',
-              'razao_social',
-              'nome_fantasia',
-              'cnpj',
-              'email_comercial',
-              'telefone_comercial',
-              'website',
-            ] as const
-          ).map(field => (
-            <FormField
-              key={field}
-              control={form.control}
-              name={field}
-              render={({ field: f }) => (
-                <FormItem>
-                  <FormLabel>{fieldLabels[field] ?? field}</FormLabel>
-                  <FormControl>
-                    {field === 'cnpj' ? (
-                      <CnpjField
-                        ref={f.ref}
-                        name={f.name}
-                        value={f.value ?? ''}
-                        onChange={f.onChange}
-                        onBlur={f.onBlur}
-                        onCompanyFound={handle_company_found}
-                      />
-                    ) : (
-                      <Input {...f} value={f.value ?? ''} />
-                    )}
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          ))}
-          <FormField
-            control={form.control}
-            name="status"
-            render={({ field: f }) => (
-              <FormItem>
-                <FormLabel>Status</FormLabel>
-                <Select onValueChange={f.onChange} value={f.value}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value="S">Ativo</SelectItem>
-                    <SelectItem value="N">Inativo</SelectItem>
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
+        <HotelDataFields showStatus />
+        <AddressFields />
       </Form>
     </CrudFormLayout>
   )

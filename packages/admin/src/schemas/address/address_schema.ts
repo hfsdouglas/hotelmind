@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { Address, SavedAddress } from '@/api/address'
 
 const text = (max: number) =>
   z.string().trim().max(max, `Máximo de ${max} caracteres`)
@@ -13,7 +14,7 @@ const REQUIRED_FIELDS = [
   ['pais', 'País obrigatório'],
 ] as const
 
-/** Limits follow the `users_enderecos` table of admin_api. */
+/** Limits follow the address tables of admin_api. */
 const address_shape = z.object({
   cep: text(8),
   logradouro: text(100),
@@ -28,9 +29,9 @@ const address_shape = z.object({
   cmun: z.string(),
 })
 
-export type UserAddressFormData = z.infer<typeof address_shape>
+export type AddressFormData = z.infer<typeof address_shape>
 
-export const EMPTY_USER_ADDRESS: UserAddressFormData = {
+export const EMPTY_ADDRESS: AddressFormData = {
   cep: '',
   logradouro: '',
   numero: '',
@@ -43,17 +44,17 @@ export const EMPTY_USER_ADDRESS: UserAddressFormData = {
   cmun: '',
 }
 
-export function isBlankAddress(address: UserAddressFormData): boolean {
+export function isBlankAddress(address: AddressFormData): boolean {
   return Object.entries(address).every(
     ([field, value]) => field === 'pais' || !value
   )
 }
 
 /** The address is optional, but once started it must be complete. */
-export const userAddressSchema = address_shape.superRefine((address, ctx) => {
+export const addressSchema = address_shape.superRefine((address, ctx) => {
   if (isBlankAddress(address)) return
 
-  const add_issue = (path: keyof UserAddressFormData, message: string) =>
+  const add_issue = (path: keyof AddressFormData, message: string) =>
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message })
 
   for (const [field, message] of REQUIRED_FIELDS) {
@@ -69,3 +70,19 @@ export const userAddressSchema = address_shape.superRefine((address, ctx) => {
     add_issue('estado', 'Use a sigla com 2 letras')
   }
 })
+
+/** Request value: a blank address is sent as null. */
+export function toAddressPayload(address: AddressFormData): Address | null {
+  return isBlankAddress(address) ? null : address
+}
+
+export function toAddressForm(
+  address: SavedAddress | null | undefined
+): AddressFormData {
+  if (!address) return EMPTY_ADDRESS
+  return {
+    ...address,
+    complemento: address.complemento ?? '',
+    cmun: address.cmun ?? '',
+  }
+}

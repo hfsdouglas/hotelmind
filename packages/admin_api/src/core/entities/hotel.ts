@@ -1,3 +1,4 @@
+import type { Address } from './address'
 import type { HotelTema } from './hotel_tema'
 
 export interface HotelProps {
@@ -11,6 +12,8 @@ export interface HotelProps {
   celular?: string | null
   website?: string | null
   status?: string
+  /** Loaded for a single hotel only, never in lists. */
+  endereco?: Address | null
 
   tema?: HotelTema | null
 }
@@ -26,6 +29,7 @@ export class Hotel {
   readonly celular: string | null
   readonly website: string | null
   readonly status: string
+  readonly endereco: Address | null
 
   readonly tema: HotelTema | null
 
@@ -40,6 +44,7 @@ export class Hotel {
     this.celular = props.celular ?? null
     this.website = props.website ?? null
     this.status = props.status ?? 'S'
+    this.endereco = props.endereco ?? null
 
     this.tema = props.tema ?? null
   }
