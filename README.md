@@ -92,8 +92,7 @@ pnpm install
 2. Ajuste os valores:
    - `BROKER_URL`, nas duas APIs, com o usuário e a senha definidos em
      `packages/infra/.env`;
-   - `JWT_SECRET` e `COOKIE_SECRET` em cada API (o `JWT_SECRET` deve ser o mesmo
-     nas duas).
+   - `JWT_SECRET` e `COOKIE_SECRET` em cada API.
 
 3. Suba os containers:
 
