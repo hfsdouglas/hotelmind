@@ -10,7 +10,10 @@ export interface User {
   cpf: string
   /** Absent in list results. */
   endereco?:
-    | (Omit<UserAddress, 'complemento'> & { complemento: string | null })
+    | (Omit<UserAddress, 'complemento' | 'cmun'> & {
+        complemento: string | null
+        cmun: string | null
+      })
     | null
 }
 
@@ -24,6 +27,7 @@ export interface UserAddress {
   estado: string
   pais: string
   estrangeiro: boolean
+  cmun: string
 }
 
 /** `endereco: null` removes the saved address. */
