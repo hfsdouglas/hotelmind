@@ -26,7 +26,11 @@ export const users_query_schema = z.object({
   pagina: z.coerce.number().min(1).default(1),
   limite: z.coerce.number().min(1).max(250).default(50),
   busca: z.string().optional(),
-  ordenar_por: z.enum(['nome_completo', 'email', 'cpf']).optional(),
+  // The front-end sends an empty string while no column is selected.
+  ordenar_por: z
+    .enum(['', 'nome_completo', 'email', 'cpf'])
+    .optional()
+    .transform(value => value || undefined),
   direcao: z.enum(['asc', 'desc']).default('asc'),
 })
 
