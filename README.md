@@ -94,12 +94,10 @@ pnpm install
      `packages/infra/.env`;
    - `JWT_SECRET` e `COOKIE_SECRET` em cada API.
 
-3. Suba os containers:
+3. Suba os containers e os servidores (use o mesmo comando no dia a dia):
 
    ```bash
-   cd scripts
-   sh dev-start.sh
-   cd ..
+   sh ./scripts/dev-start.sh
    ```
 
 4. Prepare os bancos:
@@ -115,15 +113,6 @@ pnpm install
 
    > **Atenção:** o seed da `web_api` apaga os dados do banco antes de inserir os
    > de desenvolvimento.
-
-### Subindo os servidores
-
-O `scripts/dev-start.sh` sobe o RabbitMQ e os dois bancos e depois os
-servidores, cada um em uma aba:
-
-```bash
-sh scripts/dev-start.sh
-```
 
 ## Licença
 
