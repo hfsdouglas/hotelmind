@@ -1,8 +1,8 @@
-name: admin_api
+name: suitesync_admin_api
 
 services:
   app:
-    container_name: hotelmind-admin-api
+    container_name: suitesync_admin_api
     image: hotelmind-admin-api:v1
     profiles: ['prod']
     build:
@@ -12,10 +12,9 @@ services:
     ports:
       - ${PORT}:${PORT}
     networks:
-      - admin_network
-      - hoteis_external
+      - suitesync-network
   db:
-    container_name: hotelmind-admin-db
+    container_name: suitesync_admin_db
     image: bitnami/postgresql:latest
     environment:
       - POSTGRES_DB=${POSTGRES_DB}
@@ -24,16 +23,17 @@ services:
     ports:
       - 5433:5432
     volumes:
-      - admin-db_data:/var/lib/postgresql/data
+      # Bitnami keeps the data here, not in /var/lib/postgresql/data.
+      - suitesync-admin-db:/bitnami/postgresql
     networks:
-      - admin_network
+      - suitesync-network
 
 volumes:
-  admin-db_data:
+  suitesync-admin-db:
+    name: suitesync-admin-db
 
 networks:
-  admin_network:
-    driver: bridge
-  hoteis_external:
-    name: hoteis_external
+  # Created by packages/infra, which must be started first.
+  suitesync-network:
+    name: suitesync-network
     external: true

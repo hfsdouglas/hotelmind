@@ -1,9 +1,8 @@
-# Pinned so the existing containers and the database volume (api_hoteis-db_data) are kept
-name: api
+name: suitesync_api
 
 services:
   hms:
-    container_name: hoteis-hms
+    container_name: suitesync_api
     image: hoteis-hms:v1
     profiles: ['prod']
     build:
@@ -13,10 +12,9 @@ services:
     ports:
       - ${PORT}:${PORT}
     networks:
-      - hoteis_network
-      - hoteis_external
+      - suitesync-network
   db:
-    container_name: hoteis-db
+    container_name: suitesync_db
     image: bitnami/postgresql:latest
     environment:
       - POSTGRES_DB=${POSTGRES_DB}
@@ -25,17 +23,17 @@ services:
     ports:
       - 5432:5432
     volumes:
-      - hoteis-db_data:/var/lib/postgresql/data
+      # Bitnami keeps the data here, not in /var/lib/postgresql/data.
+      - suitesync-db:/bitnami/postgresql
     networks:
-      - hoteis_network
+      - suitesync-network
 
 volumes:
-  hoteis-db_data:
+  suitesync-db:
+    name: suitesync-db
 
 networks:
-  hoteis_network:
-    name: hoteis_network
-    driver: bridge
-  hoteis_external:
-    name: hoteis_external
+  # Created by packages/infra, which must be started first.
+  suitesync-network:
+    name: suitesync-network
     external: true

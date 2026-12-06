@@ -5,11 +5,12 @@
 #   3. Web       -> pnpm --filter web dev   (repo root)
 #   4. Admin API -> pnpm dev                (packages/admin_api)
 #   5. Admin     -> pnpm --filter admin dev (repo root)
-# Both databases (docker compose, one per API) are started first.
+# Both databases (docker compose, one per API) and the infra services (message
+# broker; nginx only runs with the `prod` profile) are started first.
 #
 # Usage:
-#   ./scripts/dev-start.sh      # dbs + servers, each in its own tab
-#   ./scripts/dev-start.sh db   # only starts the databases (used by .vscode/tasks.json)
+#   ./scripts/dev-start.sh      # containers + servers, each in its own tab
+#   ./scripts/dev-start.sh db   # only starts the containers (used by .vscode/tasks.json)
 #
 # Inside the VS Code terminal, the servers run via the "dev" task
 # (.vscode/tasks.json), since a script cannot open VS Code terminal tabs.
@@ -23,6 +24,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 API_DIR="$ROOT_DIR/packages/web_api"
 ADMIN_API_DIR="$ROOT_DIR/packages/admin_api"
+INFRA_DIR="$ROOT_DIR/packages/infra"
 DISTRO="${WSL_DISTRO_NAME:-Debian}"
 
 # Starts the "db" service of the compose project in $1 and waits for Postgres.
@@ -42,7 +44,18 @@ start_db() {
   echo "⚠ Postgres de $name não respondeu em 30s, seguindo mesmo assim." >&2
 }
 
-start_dbs() {
+# Starts the infra services without a profile. They read packages/infra/.env.
+start_infra() {
+  echo "▶ Subindo a infra (docker compose) em packages/infra..."
+  if [[ ! -f "$INFRA_DIR/.env" ]]; then
+    echo "packages/infra/.env não existe. Crie a partir de .env.example." >&2
+    exit 1
+  fi
+  docker compose --project-directory "$INFRA_DIR" up -d
+}
+
+start_containers() {
+  start_infra
   start_db "$API_DIR"
   start_db "$ADMIN_API_DIR"
 }
@@ -57,14 +70,14 @@ open_wt_tab() {
 }
 
 if [[ "${1:-}" == "db" ]]; then
-  start_dbs
+  start_containers
   exit 0
 fi
 
 if [[ "${TERM_PROGRAM:-}" == "vscode" ]]; then
   echo "Você está no terminal do VS Code: rode a task \"dev\""
   echo "  Ctrl+Shift+P → Tasks: Run Task → dev"
-  echo "Ela sobe os bancos e abre API, Studio, Web, Admin API e Admin em abas do terminal."
+  echo "Ela sobe os containers e abre API, Studio, Web, Admin API e Admin em abas do terminal."
   exit 0
 fi
 
@@ -73,7 +86,7 @@ if ! command -v wt.exe >/dev/null 2>&1; then
   exit 1
 fi
 
-start_dbs
+start_containers
 open_wt_tab "API"    "$API_DIR"  "pnpm dev"
 open_wt_tab "Studio" "$API_DIR"  "pnpm db:studio"
 open_wt_tab "Web"    "$ROOT_DIR" "pnpm --filter web dev"
