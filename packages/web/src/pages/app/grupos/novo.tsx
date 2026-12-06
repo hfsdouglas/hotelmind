@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { HotelRoute } from '@hotelmind/contracts'
 import {
-  Button,
   CheckboxGroupList,
   Input,
   Label,
@@ -50,7 +49,7 @@ export function NovoGrupoPage() {
     control,
     formState: { errors },
   } = useForm<FormData>({
-    resolver: zodResolver(grupoSchema as never),
+    resolver: zodResolver(grupoSchema),
     defaultValues: {
       status: 'S',
       master: 'N',

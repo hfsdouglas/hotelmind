@@ -45,6 +45,7 @@ export interface QuartoListParams {
   pagina?: number
   limite?: number
   busca?: string
+  direcao?: 'asc' | 'desc'
   categoria_id?: string
   status?: 'S' | 'N'
 }

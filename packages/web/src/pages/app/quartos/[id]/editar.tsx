@@ -73,7 +73,7 @@ export function EditarQuartoPage() {
     reset,
     formState: { errors },
   } = useForm<QuartoFormData>({
-    resolver: zodResolver(quartoSchema as never),
+    resolver: zodResolver(quartoSchema),
     defaultValues: {
       categoria_id: '',
       identificacao: '',

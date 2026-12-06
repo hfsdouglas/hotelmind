@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Button, CheckboxGrid, Input, Label } from '@hotelmind/ui'
+import { CheckboxGrid, Input, Label } from '@hotelmind/ui'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
@@ -33,7 +33,7 @@ export function NovoUsuarioPage() {
     watch,
     formState: { errors },
   } = useForm<FormData>({
-    resolver: zodResolver(usuarioCreateSchema as never),
+    resolver: zodResolver(usuarioCreateSchema),
     defaultValues: { grupos_ids: '' },
   })
 

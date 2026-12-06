@@ -60,7 +60,7 @@ export function DiningTableDialog({
     setError,
     formState: { errors },
   } = useForm<DiningTableFormData>({
-    resolver: zodResolver(diningTableFormSchema as never),
+    resolver: zodResolver(diningTableFormSchema),
     defaultValues: table ?? DEFAULT_VALUES,
   })
 

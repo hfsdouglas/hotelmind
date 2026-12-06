@@ -38,7 +38,7 @@ export function EditarRegimeAlimentacaoPage() {
     reset,
     formState: { errors },
   } = useForm<RegimeAlimentacaoFormData>({
-    resolver: zodResolver(regimeAlimentacaoSchema as never),
+    resolver: zodResolver(regimeAlimentacaoSchema),
     defaultValues: {
       titulo: '',
       descricao: '',

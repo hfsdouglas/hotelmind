@@ -121,7 +121,7 @@ export function NovaReservaFormFields({
   const totalPessoas = adultos + criancas
   const regimeId = watch('regime_alimentacao_id')
   const quartoIdSelecionado = watch('quarto_id')
-  const parceiroId = watch('parceiro_comercial_id')
+  const parceiroId = watch('parceiro_comercial_id') ?? ''
 
   const nights = useMemo(
     () => enumerateNights(checkIn, checkOut),

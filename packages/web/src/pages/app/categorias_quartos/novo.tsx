@@ -30,7 +30,7 @@ export function NovaCategoriaQuartoPage() {
     control,
     formState: { errors },
   } = useForm<CategoriaQuartoFormData>({
-    resolver: zodResolver(categoriaQuartoSchema as never),
+    resolver: zodResolver(categoriaQuartoSchema),
     defaultValues: { status: 'S' },
   })
 
