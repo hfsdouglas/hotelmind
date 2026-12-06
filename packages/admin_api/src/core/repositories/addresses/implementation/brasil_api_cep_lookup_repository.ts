@@ -10,8 +10,9 @@ import { fetch_cep } from '@/http/brasil_api/fetch_cep'
 export type CepFetcher = (cep: string) => Promise<CepAddress | null>
 
 /**
- * BrasilAPI first. The saved addresses (CepFallbackService) are used only
- * when BrasilAPI is unavailable; a "not found" answer is final.
+ * BrasilAPI first; the saved addresses (CepFallbackService) answer when it is
+ * unavailable or does not find the CEP. A "not found" is not trusted alone:
+ * BrasilAPI also answers 404 when all its own CEP services fail.
  */
 export class BrasilApiCepLookupRepository implements ICepLookupRepository {
   constructor(
@@ -20,16 +21,19 @@ export class BrasilApiCepLookupRepository implements ICepLookupRepository {
   ) {}
 
   async lookup(cep: string): Promise<CepLookupResult | null> {
+    let unavailable: CepServiceUnavailableError | null = null
     try {
       const address = await this.fetcher(cep)
-      return address ? { ...pick_address(address), source: 'brasil_api' } : null
+      if (address) return { ...pick_address(address), source: 'brasil_api' }
     } catch (err) {
       if (!(err instanceof CepServiceUnavailableError)) throw err
+      unavailable = err
     }
 
     const saved = await this.fallback.find_by_cep(cep)
-    if (!saved) throw new CepServiceUnavailableError()
-    return { ...pick_address(saved), source: 'system' }
+    if (saved) return { ...pick_address(saved), source: 'system' }
+    if (unavailable) throw unavailable
+    return null
   }
 }
 
