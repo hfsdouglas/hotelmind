@@ -13,7 +13,7 @@ package's `CLAUDE.md`. Paths below are relative to the package's `src/`.
 ## Stack
 
 Fastify (+ cookie, cors, jwt, rate-limit, swagger) · `fastify-type-provider-zod`
-· Zod · Prisma + `@prisma/adapter-pg` (PostgreSQL) · tsx.
+· Zod · Prisma + `@prisma/adapter-pg` (PostgreSQL) · RabbitMQ (`amqplib`) · tsx.
 
 ## Architecture
 
@@ -30,9 +30,11 @@ Clean Architecture + SOLID:
 
 ```text
 src/
+├── broker/              # RabbitMQ: connection, channels, messages, consumers
 ├── core/
 │   ├── entities/        # Domain entities + invariants
 │   ├── errors/          # Domain/application error classes
+│   ├── publishers/<domain>/ # Message publisher interfaces
 │   ├── repositories/<domain>/
 │   │   ├── <domain>.repository.ts   # Interface contract
 │   │   └── implementation/          # Prisma implementation
@@ -130,6 +132,128 @@ export async function users_routes(app: FastifyTypedInstance) {
 - `@@index` on every foreign key and search column.
 - **Deletion**: deleting a resource with active dependents returns **HTTP 409**
   with an explanation. Never delete silently.
+
+## Messaging (RabbitMQ)
+
+Services talk to each other asynchronously through the shared broker
+(`packages/infra`). A service never reads another service's database: it
+publishes a message and the interested service consumes it.
+
+```text
+src/broker/
+├── broker.ts                  # Single connection (BROKER_URL)
+├── channels/<domain>/
+│   └── <domain>_channel.ts    # Domain channel, queue names and assertions
+├── messages/<domain>/
+│   └── <event>.ts             # Publishes one message (producer side)
+└── consumers/<domain>/
+    └── <event>.ts             # Consumes one message (consumer side)
+```
+
+`<domain>` is the singular domain noun (`hotel`) and `<event>` is the domain
+plus a past-tense fact: `messages/hotel/hotel_created.ts`. Each service only
+has the files it uses: `messages/` where it publishes, `consumers/` where it
+consumes, `channels/` on both sides.
+
+| Item | Pattern | Example |
+|---|---|---|
+| Queue | `<domain>.<action>` | `hotel.created` |
+| Channel | `<domain>_channel` | `hotel_channel` |
+| Publisher interface | `<Event>Publisher` in `core/publishers/<domain>/<event>.publisher.ts` | `HotelCreatedPublisher` |
+| Publisher implementation | `RabbitMq<Event>Publisher` in `broker/messages/<domain>/<event>.ts` | `RabbitMqHotelCreatedPublisher` |
+
+### Contract
+
+Message payloads **reuse the types already in `packages/.contracts/src/*`**,
+imported from `@hotelmind/contracts` by producer and consumer. Don't create
+message-specific types, files or folders there: `hotel.created` carries
+`AuthHotel`. When only part of a type is needed, derive it with `Pick`/`Omit`.
+Only when no existing type describes the data, add it to the contract file of
+its domain, first, so it can be reused too.
+
+### Layers
+
+- **Connection**: only `broker.ts` calls `amqp.connect`.
+- **Channels**: one per domain, asserting every queue of that domain as
+  `durable`. Producer and consumer declare a queue with identical options,
+  otherwise RabbitMQ closes the channel (`PRECONDITION_FAILED`). Publishing
+  services use a confirm channel (`createConfirmChannel`).
+- **Messages**: transport only. Serialize the contract type to JSON, publish as
+  `persistent` and wait for the broker confirmation. No business rules.
+- **Use cases**: depend on the publisher interface, never on `broker/` or
+  `amqplib`, and publish only after the data is saved. Routes instantiate the
+  implementation (composition root).
+- **Consumers**: thin, like routes. Parse the JSON, validate it with Zod
+  (`schemas/<domain>/`), call one use case and `ack`. Repositories and use
+  cases are instantiated at the top of the consumer function; `server.ts`
+  starts the consumers.
+
+### Delivery rules
+
+- **Idempotency**: a message may arrive more than once. Consuming it again must
+  not duplicate or corrupt data (upsert by the producer's id).
+- **Failures**: never `nack` with requeue in a loop. An invalid or failed
+  message is rejected without requeue and goes to the queue's dead-letter queue
+  (`<queue>.dead`), asserted by the same channel file.
+- **Multi-tenancy**: every message about hotel data carries the hotel id
+  (`hotel_id`, or `id` when the payload is the hotel itself), and the consumer
+  scopes its queries by it. The id is set by the producer from trusted
+  data, never copied from a client body or query string.
+- **Sensitive data**: no passwords, hashes or tokens in payloads.
+
+### Example
+
+```ts
+// broker/channels/hotel/hotel_channel.ts
+export const hotel_queues = { created: 'hotel.created' } as const
+
+export const hotel_channel = await broker.createConfirmChannel()
+
+await hotel_channel.assertQueue(`${hotel_queues.created}.dead`, {
+  durable: true,
+})
+await hotel_channel.assertQueue(hotel_queues.created, {
+  durable: true,
+  deadLetterExchange: '',
+  deadLetterRoutingKey: `${hotel_queues.created}.dead`,
+})
+```
+
+```ts
+// broker/messages/hotel/hotel_created.ts (producer)
+export class RabbitMqHotelCreatedPublisher implements HotelCreatedPublisher {
+  async publish(hotel: AuthHotel) {
+    const content = Buffer.from(JSON.stringify(hotel))
+
+    hotel_channel.sendToQueue(hotel_queues.created, content, {
+      contentType: 'application/json',
+      persistent: true,
+    })
+    await hotel_channel.waitForConfirms()
+  }
+}
+```
+
+```ts
+// broker/consumers/hotel/hotel_created.ts (consumer)
+export async function consume_hotel_created() {
+  const hotel_repository = new PostgresHotelRepository(prisma)
+  const sync_hotel_use_case = new SyncHotelUseCase(hotel_repository)
+
+  await hotel_channel.consume(hotel_queues.created, async (delivery) => {
+    if (!delivery) return
+
+    try {
+      const payload = JSON.parse(delivery.content.toString())
+      await sync_hotel_use_case.execute(hotel_created_schema.parse(payload))
+      hotel_channel.ack(delivery)
+    } catch (error) {
+      console.error(error)
+      hotel_channel.nack(delivery, false, false)
+    }
+  })
+}
+```
 
 ## Pagination
 
