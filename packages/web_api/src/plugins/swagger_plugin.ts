@@ -8,9 +8,9 @@ export function setSwagger(app: FastifyTypedInstance) {
   app.register(fastifySwagger, {
     openapi: {
       info: {
-        title: 'Hotel',
+        title: 'SuiteSync',
         description:
-          'Hotel — seu HMS para gerenciar hóspedes, reservas e experiências inesquecíveis.',
+          'SuiteSync — seu HMS para gerenciar hóspedes, reservas e experiências inesquecíveis.',
         version: '1.0.0',
       },
     },
