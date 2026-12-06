@@ -8,6 +8,7 @@ export const env = z.object({
   JWT_SECRET: z.string(),
   ADMIN_APP_URL: z.string().default('http://localhost:5174'),
   WEB_APP_URL: z.string().default('http://localhost:5173'),
+  BROKER_URL: z.string().url(),
 })
 
 export const {
@@ -18,4 +19,5 @@ export const {
   JWT_SECRET,
   ADMIN_APP_URL,
   WEB_APP_URL,
+  BROKER_URL,
 } = env.parse(process.env)
