@@ -265,7 +265,6 @@ export function ParceirosComerciaisPage() {
   return (
     <ListPageLayout
       title="Parceiros Comerciais"
-      description="Gerencie o cadastro unificado de agências, operadoras, consultores, clubes e empresas B2B."
       action={
         <Button asChild className="gap-2">
           <Link to="/comercial/parceiros/novo">
@@ -367,17 +366,16 @@ export function ParceirosComerciaisPage() {
 
       {parceiroStatusModal && (
         <ModalStatusParceiro
-          isOpen={Boolean(parceiroStatusModal)}
-          onClose={() => setParceiroStatusModal(null)}
+          open
+          onOpenChange={open => !open && setParceiroStatusModal(null)}
           parceiro={parceiroStatusModal}
-          isSubmitting={statusMutation.isPending}
-          onConfirm={(status, motivo) => {
-            statusMutation.mutate({
+          isPending={statusMutation.isPending}
+          onConfirm={async (status, motivo) => {
+            await statusMutation.mutateAsync({
               id: parceiroStatusModal.id,
               status,
               motivo,
             })
-            setParceiroStatusModal(null)
           }}
         />
       )}
