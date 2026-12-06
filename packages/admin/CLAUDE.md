@@ -11,7 +11,7 @@ hotel. Operators sign in with an administrator account, separate from hotel
 staff, and manage the platform as a whole (`src/pages/app/`):
 
 - **Hotels** (`hoteis`): create, edit and configure the hotels on the platform.
-- **Administrators** (`administradores`): platform operator accounts.
+- **Users** (`usuarios`): platform operator accounts.
 - **Routes** (`rotas`): catalog of routes/modules that feeds the navigation
   and permissions shown to each hotel in `web`.
 - **Support** (`suporte`): support access to a hotel's environment on behalf of
