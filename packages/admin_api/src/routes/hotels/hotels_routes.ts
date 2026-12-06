@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { publish_hotel_created } from '@/broker/messages/hotel/hotel_created'
 import { AddressValidationError } from '@/core/errors/address_errors'
 import { HotelNotFoundError } from '@/core/errors/hotel_not_found_error'
 import { HotelUserRepository } from '@/core/repositories'
@@ -72,6 +73,7 @@ export async function admin_hotels_routes(app: FastifyTypedInstance) {
     async (request, reply) => {
       try {
         const hotel = await create_hotel_use_case.execute(request.body)
+        await publish_hotel_created(hotel)
         return reply.status(201).send(hotel)
       } catch (error) {
         if (error instanceof AddressValidationError) {
