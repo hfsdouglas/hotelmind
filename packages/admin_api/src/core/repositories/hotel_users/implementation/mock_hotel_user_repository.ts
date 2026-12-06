@@ -4,7 +4,7 @@ import type { IHotelUserRepository } from '@/core/repositories/hotel_users/hotel
 const MOCK_USER: HotelUser = {
   id: '00000000-0000-4000-8000-000000000001',
   nome_completo: 'Usuário de demonstração (mock)',
-  email: 'mock@hotelmind.com.br',
+  email: 'mock@suitesync.com.br',
 }
 
 /**

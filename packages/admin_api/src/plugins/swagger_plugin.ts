@@ -8,8 +8,8 @@ export function setSwagger(app: FastifyTypedInstance) {
   app.register(fastifySwagger, {
     openapi: {
       info: {
-        title: 'HotelMind Admin',
-        description: 'API de administração da plataforma HotelMind.',
+        title: 'SuiteSync Admin',
+        description: 'API de administração da plataforma SuiteSync.',
         version: '1.0.0',
       },
     },

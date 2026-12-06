@@ -54,7 +54,7 @@ export function LoginPage() {
                   <FormControl>
                     <Input
                       type="email"
-                      placeholder="admin@hotelmind.com.br"
+                      placeholder="admin@suitesync.com.br"
                       {...field}
                     />
                   </FormControl>
