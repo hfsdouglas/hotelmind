@@ -8,3 +8,10 @@ allowBuilds:
 packages:
   - "packages/*"
   - "packages/.contracts"
+
+# @hookform/resolvers imports zod types without declaring zod: without this peer
+# it picks the root zod (v4, back-ends) instead of the front-end app's zod.
+packageExtensions:
+  "@hookform/resolvers":
+    peerDependencies:
+      zod: "*"
