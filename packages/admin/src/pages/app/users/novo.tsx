@@ -6,12 +6,14 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { usersService } from '@/api/users.service'
 import { CrudFormLayout, SaveButton } from '@/components/forms/crud_form_layout'
-import { UserFields } from '@/components/forms/user_fields'
+import { UserAddressFields } from '@/components/users/user_address_fields'
+import { UserPersonalFields } from '@/components/users/user_personal_fields'
 import { usePageTitle } from '@/hooks/use_document_title'
 import {
-  type UserCreateFormData,
-  type UserUpdateFormData,
-  userCreateSchema,
+  EMPTY_USER,
+  toUserPayload,
+  type UserFormValues,
+  userSchema,
 } from '@/schemas/users/user_schema'
 
 export function UserNewPage() {
@@ -19,21 +21,14 @@ export function UserNewPage() {
   const navigate = useNavigate()
   const qc = useQueryClient()
 
-  const form = useForm<UserUpdateFormData>({
-    resolver: zodResolver(userCreateSchema),
-    defaultValues: {
-      nome_completo: '',
-      email: '',
-      senha: '',
-      nascimento: '',
-      genero: '',
-      celular: '',
-      cpf: '',
-    },
+  const form = useForm<UserFormValues>({
+    resolver: zodResolver(userSchema),
+    defaultValues: EMPTY_USER,
   })
 
   const { mutate, isPending } = useMutation({
-    mutationFn: (data: UserCreateFormData) => usersService.create(data),
+    mutationFn: (data: UserFormValues) =>
+      usersService.create(toUserPayload(data)),
     onSuccess: () => {
       toast.success('Usuário criado.')
       qc.invalidateQueries({ queryKey: ['admin:users'] })
@@ -49,7 +44,7 @@ export function UserNewPage() {
     <CrudFormLayout
       title="Novo Usuário"
       backTo="/usuarios"
-      onSubmit={form.handleSubmit(d => mutate(userCreateSchema.parse(d)))}
+      onSubmit={form.handleSubmit(d => mutate(d))}
       actions={
         <>
           <SaveButton isPending={isPending} />
@@ -64,7 +59,8 @@ export function UserNewPage() {
       }
     >
       <Form {...form}>
-        <UserFields control={form.control} />
+        <UserPersonalFields control={form.control} />
+        <UserAddressFields control={form.control} />
       </Form>
     </CrudFormLayout>
   )

@@ -7,11 +7,14 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { usersService } from '@/api/users.service'
 import { CrudFormLayout, SaveButton } from '@/components/forms/crud_form_layout'
-import { UserFields } from '@/components/forms/user_fields'
+import { UserAddressFields } from '@/components/users/user_address_fields'
+import { UserPersonalFields } from '@/components/users/user_personal_fields'
 import { usePageTitle } from '@/hooks/use_document_title'
 import {
-  type UserUpdateFormData,
-  userUpdateSchema,
+  EMPTY_USER,
+  toUserPayload,
+  type UserFormValues,
+  userSchema,
 } from '@/schemas/users/user_schema'
 
 export function UserEditPage() {
@@ -31,26 +34,18 @@ export function UserEditPage() {
       : 'Editar Usuário'
   )
 
-  const form = useForm<UserUpdateFormData>({
-    resolver: zodResolver(userUpdateSchema),
-    defaultValues: {
-      nome_completo: '',
-      email: '',
-      senha: '',
-      nascimento: '',
-      genero: '',
-      celular: '',
-      cpf: '',
-    },
+  const form = useForm<UserFormValues>({
+    resolver: zodResolver(userSchema),
+    defaultValues: EMPTY_USER,
   })
 
   useEffect(() => {
-    if (user) form.reset({ ...user, senha: '' })
+    if (user) form.reset({ ...EMPTY_USER, ...user })
   }, [user, form])
 
   const { mutate, isPending } = useMutation({
-    mutationFn: ({ senha, ...rest }: UserUpdateFormData) =>
-      usersService.update(id!, { ...rest, ...(senha ? { senha } : {}) }),
+    mutationFn: (data: UserFormValues) =>
+      usersService.update(id!, toUserPayload(data)),
     onSuccess: () => {
       toast.success('Usuário atualizado.')
       qc.invalidateQueries({ queryKey: ['admin:users'] })
@@ -79,10 +74,8 @@ export function UserEditPage() {
       }
     >
       <Form {...form}>
-        <UserFields
-          control={form.control}
-          passwordLabel="Nova senha (deixe em branco para manter)"
-        />
+        <UserPersonalFields control={form.control} />
+        <UserAddressFields control={form.control} />
       </Form>
     </CrudFormLayout>
   )
