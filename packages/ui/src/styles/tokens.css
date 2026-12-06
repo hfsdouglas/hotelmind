@@ -187,3 +187,16 @@
   --brand-accent-on-primary: #f0d08a;
   --brand-text-on-primary: #f0d08a;
 }
+
+/* Sun/moon icon of the theme toggle. */
+@keyframes themeToggle {
+  0% {
+    transform: rotate(0deg) scale(0.9);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.1);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}

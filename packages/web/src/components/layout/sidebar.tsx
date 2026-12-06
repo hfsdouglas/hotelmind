@@ -1,4 +1,10 @@
-import { Button, cn, Separator } from '@hotelmind/ui'
+import {
+  Button,
+  cn,
+  normalizeSearchTerm,
+  Separator,
+  SidebarSearch,
+} from '@hotelmind/ui'
 import { ChevronRight, Moon, Sun } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
@@ -6,12 +12,7 @@ import { useAuth } from '@/hooks/use_auth'
 import { useLogout } from '@/hooks/use_logout'
 import { useTheme } from '@/hooks/use_theme'
 import { SidebarAvatarLink } from './sidebar_avatar_link'
-import {
-  buildNavigation,
-  filterNavigation,
-  normalizeSearchTerm,
-} from './sidebar_navigation'
-import { SidebarSearch } from './sidebar_search'
+import { buildNavigation, filterNavigation } from './sidebar_navigation'
 
 interface SidebarProps {
   isOpen: boolean
