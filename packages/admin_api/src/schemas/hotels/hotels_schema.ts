@@ -1,4 +1,8 @@
 import { z } from 'zod'
+import {
+  address_response_schema,
+  address_schema,
+} from '@/schemas/addresses/address_schema'
 
 const hotel_shape = z.object({
   id: z.string(),
@@ -21,6 +25,7 @@ export const hotel_body_schema = z.object({
   telefone_comercial: z.string().min(10).max(11),
   website: z.string().nullable().optional(),
   status: z.enum(['S', 'N']).optional().default('S'),
+  endereco: address_schema.nullable().optional(),
 })
 
 export const hotel_update_schema = hotel_body_schema.partial()
@@ -35,7 +40,9 @@ export const hotels_list_schema = z.object({
   }),
 })
 
-export const hotel_response_schema = hotel_shape
+export const hotel_response_schema = hotel_shape.extend({
+  endereco: address_response_schema.nullable(),
+})
 export const error_schema = z.object({ message: z.string() })
 
 export const hotel_usuarios_response_schema = z.array(

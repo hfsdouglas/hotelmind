@@ -1,3 +1,4 @@
+import type { Prisma } from 'admin-prisma-client'
 import { Hotel } from '@/core/entities/hotel'
 import type {
   ICepAddressSource,
@@ -11,6 +12,18 @@ import type {
 } from '@/core/repositories/hotels/hotel.repository'
 import type { PaginatedResult } from '@/core/repositories/pagination'
 import type { DB } from '@/lib/prisma'
+
+/** The form edits a single address per hotel. */
+const WITH_ADDRESS = {
+  enderecos: { orderBy: { updated_at: 'desc' as const }, take: 1 },
+}
+
+function to_hotel({
+  enderecos,
+  ...row
+}: Prisma.HotelGetPayload<{ include: typeof WITH_ADDRESS }>): Hotel {
+  return new Hotel({ ...row, endereco: enderecos[0] ?? null })
+}
 
 export class PostgresHotelRepository
   implements IHotelRepository, ICepAddressSource
@@ -55,20 +68,41 @@ export class PostgresHotelRepository
   }
 
   async findById(id: string): Promise<Hotel | null> {
-    const row = await this.db.hotel.findUnique({ where: { id } })
-    return row ? new Hotel(row) : null
-  }
-
-  async create(data: CreateHotelData): Promise<Hotel> {
-    const row = await this.db.hotel.create({
-      data: { ...data, status: data.status ?? 'S' },
+    const row = await this.db.hotel.findUnique({
+      where: { id },
+      include: WITH_ADDRESS,
     })
-    return new Hotel(row)
+    return row ? to_hotel(row) : null
   }
 
-  async update(id: string, data: UpdateHotelData): Promise<Hotel> {
-    const row = await this.db.hotel.update({ where: { id }, data })
-    return new Hotel(row)
+  async create({ endereco, ...data }: CreateHotelData): Promise<Hotel> {
+    const row = await this.db.hotel.create({
+      data: {
+        ...data,
+        status: data.status ?? 'S',
+        enderecos: endereco ? { create: endereco } : undefined,
+      },
+      include: WITH_ADDRESS,
+    })
+    return to_hotel(row)
+  }
+
+  async update(
+    id: string,
+    { endereco, ...data }: UpdateHotelData
+  ): Promise<Hotel> {
+    const row = await this.db.hotel.update({
+      where: { id },
+      data: {
+        ...data,
+        enderecos:
+          endereco === undefined
+            ? undefined
+            : { deleteMany: {}, create: endereco ?? undefined },
+      },
+      include: WITH_ADDRESS,
+    })
+    return to_hotel(row)
   }
 
   async delete(id: string): Promise<void> {

@@ -1,15 +1,4 @@
-export interface UserAddress {
-  cep: string
-  logradouro: string
-  numero: string
-  complemento: string | null
-  bairro: string
-  cidade: string
-  estado: string
-  pais: string
-  estrangeiro: boolean
-  cmun: string | null
-}
+import type { Address } from './address'
 
 export interface UserProps {
   id: string
@@ -23,7 +12,7 @@ export interface UserProps {
   cpf: string
   avatar?: string | null
   /** Loaded for a single user only, never in lists. */
-  endereco?: UserAddress | null
+  endereco?: Address | null
   created_at?: Date
   updated_at?: Date
 }
@@ -39,7 +28,7 @@ export class User {
   readonly celular: string
   readonly cpf: string
   readonly avatar: string | null
-  readonly endereco: UserAddress | null
+  readonly endereco: Address | null
   readonly created_at: Date
   readonly updated_at: Date
 

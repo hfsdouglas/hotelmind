@@ -1,3 +1,4 @@
+import type { Address } from '@/core/entities/address'
 import type { Hotel } from '@/core/entities/hotel'
 import type {
   PaginatedResult,
@@ -17,6 +18,7 @@ export interface CreateHotelData {
   telefone_comercial: string
   website?: string | null
   status?: string
+  endereco?: Address | null
 }
 
 export interface UpdateHotelData {
@@ -28,6 +30,8 @@ export interface UpdateHotelData {
   telefone_comercial?: string
   website?: string | null
   status?: string
+  /** `undefined` keeps the saved address, `null` removes it. */
+  endereco?: Address | null
 }
 
 export interface IHotelRepository {

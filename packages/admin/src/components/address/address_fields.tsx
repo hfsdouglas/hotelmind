@@ -8,11 +8,11 @@ import {
   Input,
 } from '@hotelmind/ui'
 import { Fragment, useRef } from 'react'
-import { type UseFormReturn, useWatch } from 'react-hook-form'
+import { useFormContext, useWatch } from 'react-hook-form'
 import { lookup_cep } from '@/api/ceps.service'
 import { useCepLookup } from '@/hooks/use_cep_lookup'
 import { mask_cep, unmask_cep } from '@/hooks/use_cep_mask'
-import type { UserFormValues } from '@/schemas/users/user_schema'
+import type { AddressFormData } from '@/schemas/address/address_schema'
 
 // 12-column grid. The first row holds only the CEP and the "abroad" checkbox.
 const FIELDS = [
@@ -26,12 +26,11 @@ const FIELDS = [
   { name: 'pais', label: 'País', max: 50, span: 'md:col-span-4' },
 ] as const
 
-export function UserAddressFields({
-  form,
-}: {
-  form: UseFormReturn<UserFormValues>
-}) {
-  const { control, setValue, getValues } = form
+/** "Endereço" section of any `<Form>` whose values hold an `endereco`. */
+export function AddressFields() {
+  const { control, setValue, getValues } = useFormContext<{
+    endereco: AddressFormData
+  }>()
   const foreign = useWatch({ control, name: 'endereco.estrangeiro' })
   const { lookup, isLoading } = useCepLookup(lookup_cep)
   /** Latest CEP requested; answers for any other CEP are stale. */
