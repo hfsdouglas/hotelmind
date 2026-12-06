@@ -23,11 +23,23 @@ packages/
 ```
 
 ```text
-web   ──HTTP──▶ web_api   ──▶ PostgreSQL (hoteis)
-                   ▲
-                   │ RabbitMQ (hotel.created)
-                   │
-admin ──HTTP──▶ admin_api ──▶ PostgreSQL (hotelmind_admin)
+                 ┌─────────────────┐     ┌─────────────────┐
+                 │       web       │     │      admin      │
+                 │  (porta 5173)   │     │  (porta 5174)   │
+                 └────────┬────────┘     └────────┬────────┘
+                          │                       │
+┌──────────────┐ ┌────────▼────────┐     ┌────────▼────────┐ ┌──────────────┐
+│  PostgreSQL  │ │     web_api     │     │    admin_api    │ │  PostgreSQL  │
+│ (porta 5432) ◀─┤  (porta 3000)   │     │  (porta 3001)   ├─▶ (porta 5433) │
+└──────────────┘ └────────┬────────┘     └────────┬────────┘ └──────────────┘
+                          │                       │
+                          └───────────┬───────────┘
+                                      │
+                             ┌────────▼────────┐
+                             │    RabbitMQ     │
+                             │     (porta      │
+                             │   5672/15672)   │
+                             └─────────────────┘
 ```
 
 O `web` também consulta a `admin_api` para obter as rotas de navegação do hotel.
@@ -43,16 +55,6 @@ Prisma. Todo dado de negócio é isolado por hotel (multi-tenancy).
 A comunicação assíncrona entre os back-ends usa RabbitMQ. O código fica em
 `src/broker/`, com funções simples, fora das convenções acima.
 
-Hoje existe a fila `hotel.created`: ao cadastrar um hotel, a `admin_api` publica
-os dados e o endereço, e a `web_api` cria o hotel com o mesmo `id`. Mensagens
-que falham no consumo vão para `hotel.created.dead`.
-
-Limitações atuais:
-
-- configurações do hotel, tema, edições e exclusões não são sincronizados;
-- se a publicação falhar, o erro é apenas registrado no log;
-- as APIs não se reconectam sozinhas: se o RabbitMQ reiniciar, reinicie-as.
-
 ## Tecnologias
 
 - **Linguagem:** TypeScript
@@ -65,8 +67,7 @@ Limitações atuais:
 
 - Node.js 22+
 - pnpm
-- Docker com Docker Compose (bancos e RabbitMQ)
-- WSL com Windows Terminal ou VS Code, para abrir os servidores em abas
+- Docker
 
 ## Instalação
 
@@ -91,13 +92,15 @@ pnpm install
 2. Ajuste os valores:
    - `BROKER_URL`, nas duas APIs, com o usuário e a senha definidos em
      `packages/infra/.env`;
-   - `JWT_SECRET` igual nas duas APIs;
-   - `COOKIE_SECRET` em cada API.
+   - `JWT_SECRET` e `COOKIE_SECRET` em cada API (o `JWT_SECRET` deve ser o mesmo
+     nas duas).
 
 3. Suba os containers:
 
    ```bash
-   ./scripts/dev-start.sh db
+   cd scripts
+   sh dev-start.sh
+   cd ..
    ```
 
 4. Prepare os bancos:
@@ -117,36 +120,11 @@ pnpm install
 ### Subindo os servidores
 
 O `scripts/dev-start.sh` sobe o RabbitMQ e os dois bancos e depois os
-servidores.
+servidores, cada um em uma aba:
 
-- **Windows Terminal (WSL):**
-
-  ```bash
-  ./scripts/dev-start.sh
-  ```
-
-  Cada servidor abre em uma aba.
-
-- **VS Code:** `Ctrl+Shift+P` → `Tasks: Run Task` → `dev`. No terminal do VS Code
-  o script não abre abas; a task faz esse papel.
-
-- **Somente os containers:**
-
-  ```bash
-  ./scripts/dev-start.sh db
-  ```
-
-  Em outros terminais, inicie manualmente com `pnpm --filter <pacote> dev`.
-
-| Serviço | Endereço |
-|---|---|
-| `web` | http://localhost:5173 |
-| `web_api` | http://localhost:3000 |
-| `admin` | http://localhost:5174 |
-| `admin_api` | http://localhost:3001 |
-| Prisma Studio (`web_api`) | http://localhost:5555 |
-| Painel do RabbitMQ | http://localhost:15672 |
-| PostgreSQL (`web_api` / `admin_api`) | portas 5432 / 5433 |
+```bash
+sh scripts/dev-start.sh
+```
 
 ## Licença
 
