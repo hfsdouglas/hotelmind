@@ -1,0 +1,45 @@
+name: suitesync_infra
+
+services:
+  nginx:
+    build: ./nginx
+    container_name: suitesync_nginx
+    profiles: ['prod']
+    ports: 
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d
+      - ./certbot:/etc/letsencrypt
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - suitesync-network
+
+  broker:
+    container_name: suitesync_broker
+    # RabbitMQ stores its data under the hostname: keep it stable.
+    hostname: suitesync-broker
+    image: rabbitmq:4.3.8-management
+    env_file:
+      - .env
+    environment:
+      - RABBITMQ_DEFAULT_USER=${BROKER_USER}
+      - RABBITMQ_DEFAULT_PASS=${BROKER_PASS}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - suitesync-network
+
+volumes:
+  rabbitmq_data:
+    name: suitesync-broker
+
+networks:
+  suitesync-network:
+    name: suitesync-network
+    driver: bridge

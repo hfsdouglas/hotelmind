@@ -1,0 +1,6 @@
+# Env files
+!.env.example
+.env
+
+# Certificates and private keys written by certbot
+certbot/
