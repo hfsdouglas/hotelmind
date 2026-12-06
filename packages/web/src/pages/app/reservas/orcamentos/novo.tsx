@@ -175,7 +175,7 @@ export function NovoOrcamentoPage() {
     setValue,
     formState: { errors },
   } = useForm<OrcamentoFormData>({
-    resolver: zodResolver(orcamentoFormSchema as never),
+    resolver: zodResolver(orcamentoFormSchema),
     defaultValues: {
       check_in: '',
       check_out: '',

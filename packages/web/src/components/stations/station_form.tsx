@@ -71,7 +71,7 @@ export function StationForm({
     handleSubmit,
     formState: { errors },
   } = useForm<StationFormData>({
-    resolver: zodResolver(stationFormSchema as never),
+    resolver: zodResolver(stationFormSchema),
     defaultValues: to_station_form_values(defaultValues),
   })
 

@@ -253,7 +253,7 @@ export function EditarOrcamentoPage() {
     setError,
     formState: { errors },
   } = useForm<EditOrcamentoFormData>({
-    resolver: zodResolver(editOrcamentoSchema as never),
+    resolver: zodResolver(editOrcamentoSchema),
     values:
       orcamento && !convertido
         ? {

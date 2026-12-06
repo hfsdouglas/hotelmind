@@ -51,7 +51,7 @@ export function EditarCategoriaQuartoPage() {
     reset,
     formState: { errors },
   } = useForm<CategoriaQuartoFormData>({
-    resolver: zodResolver(categoriaQuartoSchema as never),
+    resolver: zodResolver(categoriaQuartoSchema),
     defaultValues: { nome: '', status: 'S' },
   })
 

@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { HotelRoute } from '@hotelmind/contracts'
 import {
-  Button,
   CheckboxGroupList,
   Input,
   Label,
@@ -79,7 +78,7 @@ export function EditarGrupoPage() {
     control,
     formState: { errors },
     reset,
-  } = useForm<FormData>({ resolver: zodResolver(grupoSchema as never) })
+  } = useForm<FormData>({ resolver: zodResolver(grupoSchema) })
 
   useEffect(() => {
     if (grupo) {

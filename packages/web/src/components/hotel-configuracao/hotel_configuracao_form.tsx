@@ -17,7 +17,10 @@ import { SecaoIdentidadeVisual } from './secao_identidade_visual'
 import { SecaoRegrasCasa } from './secao_regras_casa'
 
 interface HotelConfiguracaoFormProps {
-  initialData?: Partial<HotelConfiguracaoFormData>
+  /** Saved settings; `tema` is null while the hotel has no theme. */
+  initialData?: Partial<Omit<HotelConfiguracaoFormData, 'tema'>> & {
+    tema?: HotelConfiguracaoFormData['tema'] | null
+  }
   onSubmit: (data: HotelConfiguracaoFormData) => Promise<void>
   isSubmitting?: boolean
   title?: string

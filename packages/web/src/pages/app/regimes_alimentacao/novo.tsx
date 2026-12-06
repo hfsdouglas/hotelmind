@@ -24,7 +24,7 @@ export function NovoRegimeAlimentacaoPage() {
     control,
     formState: { errors },
   } = useForm<RegimeAlimentacaoFormData>({
-    resolver: zodResolver(regimeAlimentacaoSchema as never),
+    resolver: zodResolver(regimeAlimentacaoSchema),
     defaultValues: {
       titulo: '',
       descricao: '',

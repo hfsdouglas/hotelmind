@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Button, CheckboxGrid, Input, Label } from '@hotelmind/ui'
+import { CheckboxGrid, Input, Label } from '@hotelmind/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
@@ -47,7 +47,7 @@ export function EditarUsuarioPage() {
     watch,
     formState: { errors },
     reset,
-  } = useForm<FormData>({ resolver: zodResolver(usuarioUpdateSchema as never) })
+  } = useForm<FormData>({ resolver: zodResolver(usuarioUpdateSchema) })
 
   useEffect(() => {
     if (usuario) {

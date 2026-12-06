@@ -74,7 +74,7 @@ export function GuestForm({
     watch,
     formState: { errors },
   } = useForm<GuestFormData>({
-    resolver: zodResolver(guestFormSchema as never),
+    resolver: zodResolver(guestFormSchema),
     defaultValues: to_guest_form_values(defaultValues),
   })
 

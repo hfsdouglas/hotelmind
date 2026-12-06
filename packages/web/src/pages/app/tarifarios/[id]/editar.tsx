@@ -1,3 +1,4 @@
+import type { CategoriaQuartoResumo } from '@hotelmind/contracts'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -144,7 +145,7 @@ export function EditarTarifarioPage() {
     tarifario.categoria_quarto_ids ??
     (tarifario.categoria_quarto_id ? [tarifario.categoria_quarto_id] : [])
 
-  const selectable_categories = [
+  const selectable_categories: CategoriaQuartoResumo[] = [
     ...categories.data.filter(c => c.status === 'S'),
   ]
   const tarifario_cats =
