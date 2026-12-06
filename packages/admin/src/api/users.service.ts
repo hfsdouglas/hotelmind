@@ -10,7 +10,20 @@ export interface User {
   cpf: string
 }
 
-export type UserFormData = Omit<User, 'id'> & { senha: string }
+export interface UserAddress {
+  cep: string
+  logradouro: string
+  numero: string
+  complemento: string
+  bairro: string
+  cidade: string
+  estado: string
+  pais: string
+  estrangeiro: boolean
+}
+
+/** `endereco` is not persisted yet: admin_api ignores it. */
+export type UserFormData = Omit<User, 'id'> & { endereco?: UserAddress }
 
 export interface PaginatedUsers {
   data: User[]

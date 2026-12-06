@@ -1,12 +1,16 @@
 import { z } from 'zod'
+import {
+  EMPTY_USER_ADDRESS,
+  isBlankAddress,
+  userAddressSchema,
+} from '@/schemas/users/user_address_schema'
 
-export const userCreateSchema = z.object({
+export const userSchema = z.object({
   nome_completo: z
     .string()
     .trim()
     .min(2, 'Nome deve ter pelo menos 2 caracteres'),
   email: z.string().trim().email('E-mail inválido'),
-  senha: z.string().min(8, 'Senha deve ter pelo menos 8 caracteres'),
   nascimento: z.string().min(1, 'Data de nascimento obrigatória'),
   genero: z
     .string()
@@ -21,11 +25,22 @@ export const userCreateSchema = z.object({
     .string()
     .trim()
     .regex(/^\d{11}$/, 'CPF deve ter 11 dígitos'),
+  endereco: userAddressSchema,
 })
 
-export const userUpdateSchema = userCreateSchema.extend({
-  senha: userCreateSchema.shape.senha.optional().or(z.literal('')),
-})
+export type UserFormValues = z.infer<typeof userSchema>
 
-export type UserCreateFormData = z.infer<typeof userCreateSchema>
-export type UserUpdateFormData = z.infer<typeof userUpdateSchema>
+/** Request body: a blank address is left out. */
+export function toUserPayload({ endereco, ...user }: UserFormValues) {
+  return isBlankAddress(endereco) ? user : { ...user, endereco }
+}
+
+export const EMPTY_USER: UserFormValues = {
+  nome_completo: '',
+  email: '',
+  nascimento: '',
+  genero: '',
+  celular: '',
+  cpf: '',
+  endereco: EMPTY_USER_ADDRESS,
+}
