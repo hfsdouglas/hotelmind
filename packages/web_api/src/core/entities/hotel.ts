@@ -4,6 +4,7 @@ import type {
   TipoEstacionamento,
   TipoWifi,
 } from '@hotelmind/contracts'
+import type { HotelAddress } from './hotel_address'
 import type { HotelTema } from './hotel_tema'
 
 export interface HotelProps {
@@ -17,6 +18,8 @@ export interface HotelProps {
   celular?: string | null
   website?: string | null
   status?: string
+
+  endereco?: HotelAddress | null
 
   categoria?: CategoriaHotel
   classificacao_estrelas?: number
@@ -61,6 +64,7 @@ export class Hotel {
   readonly celular: string | null
   readonly website: string | null
   readonly status: string
+  readonly endereco: HotelAddress | null
 
   readonly categoria: CategoriaHotel
   readonly classificacao_estrelas: number
@@ -115,6 +119,7 @@ export class Hotel {
     this.celular = props.celular ?? null
     this.website = props.website ?? null
     this.status = props.status ?? 'S'
+    this.endereco = props.endereco ?? null
 
     this.categoria = props.categoria ?? 'HOTEL'
     this.classificacao_estrelas = props.classificacao_estrelas ?? 0

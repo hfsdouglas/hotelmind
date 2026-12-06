@@ -35,4 +35,22 @@ export class PostgresHotelRepository implements IHotelRepository {
     const row = await this.db.hotel.findUnique({ where: { id } })
     return row ? to_hotel(row) : null
   }
+
+  async create({ endereco, ...hotel }: Hotel): Promise<void> {
+    await this.db.hotel.create({
+      data: {
+        id: hotel.id,
+        nome_hotel: hotel.nome_hotel,
+        nome_fantasia: hotel.nome_fantasia,
+        razao_social: hotel.razao_social,
+        cnpj: hotel.cnpj,
+        email_comercial: hotel.email_comercial,
+        telefone_comercial: hotel.telefone_comercial,
+        celular: hotel.celular,
+        website: hotel.website,
+        status: hotel.status,
+        enderecos: endereco ? { create: { ...endereco } } : undefined,
+      },
+    })
+  }
 }
