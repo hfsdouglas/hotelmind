@@ -20,6 +20,7 @@ export class AdminLoginUseCase {
   async execute({ email, password }: AdminLoginInput): Promise<User> {
     const user = await this.repository.findByEmail(email)
     if (!user) throw new UserNotFoundError()
+    if (!user.senha) throw new InvalidCredentialsError()
 
     const valid = await this.password_hasher.compare(password, user.senha)
     if (!valid) throw new InvalidCredentialsError()

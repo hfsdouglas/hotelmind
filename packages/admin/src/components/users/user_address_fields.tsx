@@ -7,7 +7,10 @@ import {
   FormMessage,
   Input,
 } from '@hotelmind/ui'
-import type { Control } from 'react-hook-form'
+import { useRef } from 'react'
+import { type UseFormReturn, useWatch } from 'react-hook-form'
+import { lookup_cep } from '@/api/ceps.service'
+import { useCepLookup } from '@/hooks/use_cep_lookup'
 import type { UserFormValues } from '@/schemas/users/user_schema'
 
 const FIELDS = [
@@ -22,18 +25,30 @@ const FIELDS = [
 ] as const
 
 export function UserAddressFields({
-  control,
+  form,
 }: {
-  control: Control<UserFormValues>
+  form: UseFormReturn<UserFormValues>
 }) {
+  const { control, setValue, getValues } = form
+  const foreign = useWatch({ control, name: 'endereco.estrangeiro' })
+  const { lookup, isLoading } = useCepLookup(lookup_cep)
+  /** Latest CEP requested; answers for any other CEP are stale. */
+  const latest_cep = useRef('')
+
+  async function fill_address(cep: string) {
+    latest_cep.current = cep
+    if (cep.length !== 8 || getValues('endereco.estrangeiro')) return
+    const found = await lookup(cep)
+    if (!found || latest_cep.current !== cep) return
+    for (const name of ['logradouro', 'bairro', 'cidade', 'estado'] as const) {
+      const value = found[name]
+      if (value) setValue(`endereco.${name}`, value, { shouldDirty: true })
+    }
+  }
+
   return (
     <section className="mt-8 space-y-4 border-t pt-6">
-      <div className="space-y-1">
-        <h2 className="text-base font-semibold">Endereço</h2>
-        <p className="text-sm text-muted-foreground">
-          O endereço ainda não é salvo.
-        </p>
-      </div>
+      <h2 className="text-base font-semibold">Endereço</h2>
 
       <FormField
         control={control}
@@ -64,6 +79,16 @@ export function UserAddressFields({
                   <Input
                     {...field}
                     maxLength={'max' in item ? item.max : undefined}
+                    aria-busy={(item.name === 'cep' && isLoading) || undefined}
+                    onChange={event => {
+                      if (item.name !== 'cep' || foreign) {
+                        field.onChange(event)
+                        return
+                      }
+                      const digits = event.target.value.replace(/\D/g, '')
+                      field.onChange(digits)
+                      if (digits !== field.value) void fill_address(digits)
+                    }}
                   />
                 </FormControl>
                 <FormMessage />

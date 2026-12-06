@@ -4,6 +4,7 @@ import type {
   IUserRepository,
 } from '@/core/repositories/users/user.repository'
 import type { IPasswordHasher } from '@/core/services/password_hasher'
+import { normalize_user_address } from '@/core/utils/normalize_user_address'
 
 export class CreateUserUseCase {
   constructor(
@@ -12,7 +13,10 @@ export class CreateUserUseCase {
   ) {}
 
   async execute(data: CreateUserData): Promise<User> {
-    const senha = await this.password_hasher.hash(data.senha)
-    return this.repository.create({ ...data, senha })
+    const endereco = data.endereco && normalize_user_address(data.endereco)
+    const senha = data.senha
+      ? await this.password_hasher.hash(data.senha)
+      : undefined
+    return this.repository.create({ ...data, senha, endereco })
   }
 }

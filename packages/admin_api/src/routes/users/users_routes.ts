@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { User } from '@/core/entities/user'
+import { AddressValidationError } from '@/core/errors/address_errors'
 import { UserNotFoundError } from '@/core/errors/authentication_error'
 import { UserConflictError } from '@/core/errors/user_errors'
 import { UserRepository } from '@/core/repositories'
@@ -60,7 +61,11 @@ export async function admin_users_routes(app: FastifyTypedInstance) {
         tags: ['Admin - Usuários'],
         summary: 'Criar usuário',
         body: user_body_schema,
-        response: { 201: user_response_schema, 409: error_schema },
+        response: {
+          201: user_response_schema,
+          400: error_schema,
+          409: error_schema,
+        },
       },
     },
     async (request, reply) => {
@@ -68,6 +73,9 @@ export async function admin_users_routes(app: FastifyTypedInstance) {
         const user = await create_user_use_case.execute(request.body)
         return reply.status(201).send(to_response(user))
       } catch (error) {
+        if (error instanceof AddressValidationError) {
+          return reply.status(400).send({ message: error.message })
+        }
         if (error instanceof UserConflictError) {
           return reply.status(409).send({ message: error.message })
         }
@@ -106,6 +114,7 @@ export async function admin_users_routes(app: FastifyTypedInstance) {
         body: user_update_schema,
         response: {
           200: user_response_schema,
+          400: error_schema,
           404: error_schema,
           409: error_schema,
         },
@@ -119,6 +128,9 @@ export async function admin_users_routes(app: FastifyTypedInstance) {
         )
         return reply.status(200).send(to_response(user))
       } catch (error) {
+        if (error instanceof AddressValidationError) {
+          return reply.status(400).send({ message: error.message })
+        }
         if (error instanceof UserNotFoundError) {
           return reply.status(404).send({ message: error.message })
         }

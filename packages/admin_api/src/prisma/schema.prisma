@@ -59,7 +59,7 @@ model User {
   updated_at    DateTime @updatedAt
   nome_completo String   @db.VarChar(255)
   email         String   @unique @db.VarChar(255)
-  senha         String   @db.Text
+  senha         String?  @db.Text
   nascimento    DateTime @db.Date
   genero        String   @db.VarChar(20)
   celular       String   @unique @db.VarChar(20)

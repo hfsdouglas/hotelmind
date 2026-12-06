@@ -9,7 +9,7 @@ verification): `.claude/rules/back-end.md`.
 Single back-end of the `admin` front-end (platform operators). Domains
 (`src/routes/`): `auth` (admin login), `users` (admin system users), `hotels`
 (hotel management, hotel routes and users), `routes` (navigation/permission
-catalog), `suporte` (support access) and `cnpjs`. Routes have no `/admin`
+catalog), `suporte` (support access), `cnpjs` and `ceps`. Routes have no `/admin`
 prefix (`/hoteis`, `/usuarios`).
 
 ## Package-specific
@@ -17,7 +17,9 @@ prefix (`/hoteis`, `/usuarios`).
 - **Auth**: `admin_token` cookie, `app.authenticateAdmin`.
 - **Support access**: signs the hotel `token` cookie consumed by `web_api`, so
   both services need the same `JWT_SECRET` and a shared cookie domain.
-- **Users**: `users` holds the admin system's own users (platform operators),
+- **Users**: `users.senha` is nullable (the admin form sends none; e-mail
+  invitation is planned) and a user without password cannot sign in. `users`
+  holds the admin system's own users (platform operators),
   not hotel users. `hoteis` also exists in `web_api`, with
   different columns; no sync exists yet, so hotel ids must match.
 - **Routes**: `rotas` and `rotas_hoteis` live only here. `web` reads them from

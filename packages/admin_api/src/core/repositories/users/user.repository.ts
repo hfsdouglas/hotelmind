@@ -1,4 +1,4 @@
-import type { User } from '@/core/entities/user'
+import type { User, UserAddress } from '@/core/entities/user'
 import type {
   PaginatedResult,
   PaginationInput,
@@ -7,11 +7,13 @@ import type {
 export interface CreateUserData {
   nome_completo: string
   email: string
-  senha: string
+  senha?: string
   nascimento: Date
   genero: string
   celular: string
   cpf: string
+  /** `undefined` keeps the saved address, `null` removes it. */
+  endereco?: UserAddress | null
 }
 
 export type UpdateUserData = Partial<CreateUserData>
