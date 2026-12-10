@@ -20,6 +20,7 @@ import { PerfilPage } from '@/pages/app/perfil'
 import { QuartosPage } from '@/pages/app/quartos'
 import { EditarQuartoPage } from '@/pages/app/quartos/[id]/editar'
 import { NovoQuartoPage } from '@/pages/app/quartos/novo'
+import { CheckInPage } from '@/pages/app/recepcao/check_in'
 import { EditHospedePage } from '@/pages/app/recepcao/hospedes/[id]/editar'
 import { HospedesPage } from '@/pages/app/recepcao/hospedes/index'
 import { NewHospedePage } from '@/pages/app/recepcao/hospedes/novo'
@@ -121,6 +122,7 @@ export const router = createBrowserRouter([
         path: '/tarifarios/regimes_alimentacao/:id/editar',
         element: <EditarRegimeAlimentacaoPage />,
       },
+      { path: '/recepcao/check_in', element: <CheckInPage /> },
       { path: '/reservas', element: <ReservasPage /> },
       { path: '/reservas/nova', element: <NovaReservaPage /> },
       { path: '/reservas/novo', element: <NovaReservaPage /> },
