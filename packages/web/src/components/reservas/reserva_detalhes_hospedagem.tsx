@@ -119,9 +119,23 @@ export function ReservaDetalhesHospedagem({
                     {diaria.tarifario_nome}
                   </span>
                 </div>
-                <span className="font-semibold text-foreground">
-                  {formatarMoeda(diaria.valor_diaria)}
-                </span>
+                {diaria.pcdesconto ? (
+                  <div className="text-right">
+                    <span className="text-muted-foreground line-through text-[11px] block">
+                      {formatarMoeda(diaria.vlbruto ?? diaria.valor_diaria)}
+                    </span>
+                    <span className="font-semibold text-foreground">
+                      {formatarMoeda(diaria.vlliquido ?? diaria.valor_diaria)}
+                    </span>
+                    <span className="text-[11px] text-primary block">
+                      {diaria.pcdesconto}% de desconto
+                    </span>
+                  </div>
+                ) : (
+                  <span className="font-semibold text-foreground">
+                    {formatarMoeda(diaria.valor_diaria)}
+                  </span>
+                )}
               </div>
             ))}
           </div>
