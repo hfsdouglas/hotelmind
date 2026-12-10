@@ -1,14 +1,14 @@
-import type { Guest } from '@hotelmind/contracts'
+import type { Hospede } from '@hotelmind/contracts'
 import { Button, ListPageLayout, SearchBar } from '@hotelmind/ui'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { DeleteGuestDialog } from '@/components/guests/delete_guest_dialog'
-import { GuestsTable } from '@/components/guests/guests_table'
+import { DeleteHospedeDialog } from '@/components/hospedes/delete_hospede_dialog'
+import { HospedesTable } from '@/components/hospedes/hospedes_table'
 import { usePageTitle } from '@/hooks/use_document_title'
 import { usePaginacao } from '@/hooks/use_paginacao'
 
-export function GuestsPage() {
+export function HospedesPage() {
   usePageTitle('Hóspedes')
   const {
     pagina,
@@ -21,7 +21,9 @@ export function GuestsPage() {
     toggleSort,
     isPending,
   } = usePaginacao({ limite: 50 })
-  const [guest_to_delete, set_guest_to_delete] = useState<Guest | null>(null)
+  const [hospede_to_delete, set_hospede_to_delete] = useState<Hospede | null>(
+    null
+  )
 
   return (
     <ListPageLayout
@@ -42,7 +44,7 @@ export function GuestsPage() {
         />
       }
     >
-      <GuestsTable
+      <HospedesTable
         pagina={pagina}
         limite={limite}
         busca={busca}
@@ -52,12 +54,12 @@ export function GuestsPage() {
         onPageChange={setPagina}
         onLimitChange={v => setParam('limite', v)}
         onSort={toggleSort}
-        onDelete={set_guest_to_delete}
+        onDelete={set_hospede_to_delete}
       />
-      {guest_to_delete && (
-        <DeleteGuestDialog
-          guest={guest_to_delete}
-          onClose={() => set_guest_to_delete(null)}
+      {hospede_to_delete && (
+        <DeleteHospedeDialog
+          hospede={hospede_to_delete}
+          onClose={() => set_hospede_to_delete(null)}
         />
       )}
     </ListPageLayout>

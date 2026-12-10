@@ -46,7 +46,7 @@ export class GetDashboardOverviewUseCase {
       check_ins,
       check_outs,
       confirmed_reservations,
-      total_guests: occupying.reduce(
+      total_hospedes: occupying.reduce(
         (sum, r) => sum + r.quantidade_adultos + r.quantidade_criancas,
         0
       ),
@@ -61,7 +61,7 @@ export class GetDashboardOverviewUseCase {
         total_rooms === 0
           ? 0
           : Math.round((occupied_rooms / total_rooms) * 100),
-      guests_by_meal_plan: this.group_by_meal_plan(occupying),
+      hospedes_by_meal_plan: this.group_by_meal_plan(occupying),
       rooms_by_category: this.group_by_category(rooms, occupied_ids),
     }
   }

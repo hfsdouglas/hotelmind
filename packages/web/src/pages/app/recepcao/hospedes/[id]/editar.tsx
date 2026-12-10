@@ -1,22 +1,26 @@
-import type { GuestInput } from '@hotelmind/contracts'
+import type { HospedeInput } from '@hotelmind/contracts'
 import { Button } from '@hotelmind/ui'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { GuestForm } from '@/components/guests/guest_form'
+import { HospedeForm } from '@/components/hospedes/hospede_form'
 import { usePageTitle } from '@/hooks/use_document_title'
-import { api_error_message, useGuest, useUpdateGuest } from '@/hooks/use_guests'
+import {
+  api_error_message,
+  useHospede,
+  useUpdateHospede,
+} from '@/hooks/use_hospedes'
 
-export function EditGuestPage() {
+export function EditHospedePage() {
   const { id = '' } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const { data: guest, error, isLoading } = useGuest(id)
-  const mutation = useUpdateGuest(id)
+  const { data: hospede, error, isLoading } = useHospede(id)
+  const mutation = useUpdateHospede(id)
 
   usePageTitle(
-    guest ? `Editar hóspede - ${guest.nome_completo}` : 'Editar hóspede'
+    hospede ? `Editar hóspede - ${hospede.nome_completo}` : 'Editar hóspede'
   )
 
-  function submit(input: GuestInput) {
+  function submit(input: HospedeInput) {
     mutation.mutate(input, {
       onSuccess: () => {
         toast.success('Hóspede atualizado.')
@@ -35,7 +39,7 @@ export function EditGuestPage() {
     )
   }
 
-  if (error || !guest) {
+  if (error || !hospede) {
     return (
       <div className="flex flex-col items-start gap-4">
         <p role="alert" className="text-sm text-destructive">
@@ -49,9 +53,9 @@ export function EditGuestPage() {
   }
 
   return (
-    <GuestForm
+    <HospedeForm
       title="Editar hóspede"
-      defaultValues={guest}
+      defaultValues={hospede}
       onSubmit={submit}
       isPending={mutation.isPending}
     />

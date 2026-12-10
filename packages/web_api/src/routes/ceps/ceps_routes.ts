@@ -5,7 +5,7 @@ import {
 } from '@/core/errors/cep_errors'
 import {
   CepLookupRepository,
-  GuestAddressRepository,
+  HospedeEnderecoRepository,
   HotelAddressRepository,
   PartnerAddressRepository,
 } from '@/core/repositories'
@@ -22,7 +22,7 @@ import type { FastifyTypedInstance } from '@/types/fastify'
 export async function ceps_routes(app: FastifyTypedInstance) {
   const cep_lookup_repository = new CepLookupRepository(
     new CepFallbackService([
-      new GuestAddressRepository(db),
+      new HospedeEnderecoRepository(db),
       new PartnerAddressRepository(db),
       new HotelAddressRepository(db),
     ])

@@ -20,9 +20,9 @@ import { PerfilPage } from '@/pages/app/perfil'
 import { QuartosPage } from '@/pages/app/quartos'
 import { EditarQuartoPage } from '@/pages/app/quartos/[id]/editar'
 import { NovoQuartoPage } from '@/pages/app/quartos/novo'
-import { EditGuestPage } from '@/pages/app/recepcao/hospedes/[id]/editar'
-import { GuestsPage } from '@/pages/app/recepcao/hospedes/index'
-import { NewGuestPage } from '@/pages/app/recepcao/hospedes/novo'
+import { EditHospedePage } from '@/pages/app/recepcao/hospedes/[id]/editar'
+import { HospedesPage } from '@/pages/app/recepcao/hospedes/index'
+import { NewHospedePage } from '@/pages/app/recepcao/hospedes/novo'
 import { RegimesAlimentacaoPage } from '@/pages/app/regimes_alimentacao'
 import { EditarRegimeAlimentacaoPage } from '@/pages/app/regimes_alimentacao/[id]/editar'
 import { NovoRegimeAlimentacaoPage } from '@/pages/app/regimes_alimentacao/novo'
@@ -76,11 +76,11 @@ export const router = createBrowserRouter([
       { path: '/grupos', element: <GruposPage /> },
       { path: '/grupos/novo', element: <NovoGrupoPage /> },
       { path: '/grupos/:id/editar', element: <EditarGrupoPage /> },
-      { path: '/recepcao/hospedes', element: <GuestsPage /> },
-      { path: '/recepcao/hospedes/novo', element: <NewGuestPage /> },
+      { path: '/recepcao/hospedes', element: <HospedesPage /> },
+      { path: '/recepcao/hospedes/novo', element: <NewHospedePage /> },
       {
         path: '/recepcao/hospedes/:id/editar',
-        element: <EditGuestPage />,
+        element: <EditHospedePage />,
       },
       { path: '/usuarios', element: <UsuariosPage /> },
       { path: '/usuarios/novo', element: <NovoUsuarioPage /> },

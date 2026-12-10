@@ -1,6 +1,6 @@
 import type { CepLookupResult } from '@hotelmind/contracts'
 import { FnrhLinkInvalidoError } from '@/core/errors/reserva_errors'
-import type { ICepLookupRepository } from '@/core/repositories/guest_addresses/cep_lookup.repository'
+import type { ICepLookupRepository } from '@/core/repositories/hospede_enderecos/cep_lookup.repository'
 import type { IReservaRepository } from '@/core/repositories/reservas/reserva_repository'
 import { ReservaStatusService } from '@/core/services/reserva_status_service'
 import { LookupCepUseCase } from './lookup_cep_use_case'

@@ -82,7 +82,7 @@ export function reserva_to_response(r: Reserva) {
     regime_alimentacao: r.regime_alimentacao,
     parceiro: r.parceiro ?? r.parceiro_comercial,
     parceiro_comercial: r.parceiro ?? r.parceiro_comercial,
-    hospedes: r.guest_positions.map(hospede_to_response),
+    hospedes: r.posicoes_hospedes.map(hospede_to_response),
     criado_em: r.created_at.toISOString(),
     atualizado_em: r.updated_at.toISOString(),
   }

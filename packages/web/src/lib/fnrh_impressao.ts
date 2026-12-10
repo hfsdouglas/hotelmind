@@ -1,8 +1,8 @@
 import type {
   FichaFnrh,
-  Hospede,
   HotelConfiguracaoDTO,
   Reserva,
+  ReservaHospede,
 } from '@hotelmind/contracts'
 import type {
   EstadoImagem,
@@ -119,7 +119,7 @@ function resolver_opcao(
   )
 }
 
-function montar_residencia(hospede: Hospede): string {
+function montar_residencia(hospede: ReservaHospede): string {
   return [hospede.logradouro, hospede.complemento, hospede.bairro]
     .map(aparar)
     .filter(Boolean)

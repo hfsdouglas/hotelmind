@@ -1,4 +1,4 @@
-import type { SavedCepAddress } from '@/core/repositories/guest_addresses/cep_lookup.repository'
+import type { SavedCepAddress } from '@/core/repositories/hospede_enderecos/cep_lookup.repository'
 import type { IHotelAddressRepository } from '@/core/repositories/hotel_addresses/hotel_address.repository'
 import type { DB } from '@/lib/prisma'
 

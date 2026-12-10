@@ -223,7 +223,7 @@ export class Reserva {
    * Positions `1..total_hospedes`: stored pivot rows, with the missing ones
    * as virtual pending positions. Rows above the total are ignored.
    */
-  get guest_positions(): ReservaHospede[] {
+  get posicoes_hospedes(): ReservaHospede[] {
     const by_position = new Map(
       (this.hospedes ?? []).map(h => [h.posicao, h] as const)
     )
@@ -237,7 +237,7 @@ export class Reserva {
   }
 
   get fichas_preenchidas(): number {
-    return this.guest_positions.filter(h => h.ficha_status === 'preenchida')
+    return this.posicoes_hospedes.filter(h => h.ficha_status === 'preenchida')
       .length
   }
 }

@@ -87,7 +87,7 @@ provider changes only the outer ones (never entities, use cases or routes):
   aliases (with its fallback service when there is one); plugins never do.
 
 Reference: CEP lookup — `lib/brasil_api.ts` → `http/brasil_api/fetch_cep.ts`
-→ `core/repositories/guest_addresses/implementation/brasil_api_cep_lookup_repository.ts`
+→ `core/repositories/hospede_enderecos/implementation/brasil_api_cep_lookup_repository.ts`
 (interface `cep_lookup.repository.ts`, alias `CepLookupRepository`, fallback
 `core/services/cep_fallback_service.ts`).
 

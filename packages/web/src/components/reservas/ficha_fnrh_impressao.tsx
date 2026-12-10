@@ -218,7 +218,7 @@ export function FichaFnrhImpressao({ ficha, marca }: FichaFnrhImpressaoProps) {
 
       <div className="pt-8 text-center">
         <div className="mx-auto w-2/3 border-t border-black pt-0.5 text-[10px]">
-          Assinatura do Hóspede - Guest signature
+          Assinatura do Hóspede - Hospede signature
         </div>
       </div>
 

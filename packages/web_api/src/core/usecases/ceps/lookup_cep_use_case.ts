@@ -1,6 +1,6 @@
 import type { CepLookupResult } from '@hotelmind/contracts'
 import { CepInvalidError, CepNotFoundError } from '@/core/errors/cep_errors'
-import type { ICepLookupRepository } from '@/core/repositories/guest_addresses/cep_lookup.repository'
+import type { ICepLookupRepository } from '@/core/repositories/hospede_enderecos/cep_lookup.repository'
 
 const CEP_PATTERN = /^\d{5}-?\d{3}$/
 

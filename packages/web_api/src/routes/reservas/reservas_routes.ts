@@ -1,10 +1,10 @@
 import { z } from 'zod'
 import { AddressValidationError } from '@/core/errors/address_errors'
 import {
-  GuestDocumentConflictError,
-  GuestNotFoundError,
-  GuestValidationError,
-} from '@/core/errors/guest_errors'
+  HospedeDocumentConflictError,
+  HospedeNotFoundError,
+  HospedeValidationError,
+} from '@/core/errors/hospede_errors'
 import {
   ReservaConflitoError,
   ReservaHospedeDuplicadoError,
@@ -15,8 +15,8 @@ import {
 import { TarifarioSemCoberturaError } from '@/core/errors/tarifario_errors'
 import {
   GroupRepository,
-  GuestAddressRepository,
-  GuestRepository,
+  HospedeEnderecoRepository,
+  HospedeRepository,
   ParceiroComercialRepository,
   QuartoRepository,
   RegimeAlimentacaoRepository,
@@ -27,7 +27,7 @@ import {
 } from '@/core/repositories'
 import { PostgresHotelConfiguracaoRepository } from '@/core/repositories/hotels/implementation/postgres_hotel_configuracao_repository'
 import { DiscountAuthorizationService } from '@/core/services/discount_authorization_service'
-import { FichaGuestService } from '@/core/services/ficha_guest_service'
+import { FichaHospedeService } from '@/core/services/ficha_hospede_service'
 import { ResolveDiscountPolicyUseCase } from '@/core/usecases/auth/resolve_discount_policy_use_case'
 import { AlterarStatusReservaUseCase } from '@/core/usecases/reservas/alterar_status_reserva_use_case'
 import { BuscarReservaUseCase } from '@/core/usecases/reservas/buscar_reserva_use_case'
@@ -65,12 +65,12 @@ import type { FastifyTypedInstance } from '@/types/fastify'
 
 export async function reservas_routes(app: FastifyTypedInstance) {
   const reservas_repo = new ReservaRepository(db)
-  const hospedes_repo = new ReservaHospedeRepository(db)
+  const reserva_hospedes_repo = new ReservaHospedeRepository(db)
   const quartos_repo = new QuartoRepository(db)
   const regimes_repo = new RegimeAlimentacaoRepository(db)
   const tarifarios_repo = new TarifarioRepository(db)
   const parceiros_repo = new ParceiroComercialRepository(db)
-  const guests_repo = new GuestRepository(db)
+  const hospedes_repo = new HospedeRepository(db)
 
   const discounts = {
     hotel_configuration_repo: new PostgresHotelConfiguracaoRepository(db),
@@ -91,7 +91,7 @@ export async function reservas_routes(app: FastifyTypedInstance) {
 
   const criar_use_case = new CriarReservaUseCase(
     reservas_repo,
-    hospedes_repo,
+    reserva_hospedes_repo,
     quartos_repo,
     regimes_repo,
     tarifarios_repo,
@@ -99,14 +99,14 @@ export async function reservas_routes(app: FastifyTypedInstance) {
     undefined,
     disponibilidade_use_case,
     discounts,
-    guests_repo
+    hospedes_repo
   )
 
   const listar_use_case = new ListarReservasUseCase(reservas_repo)
   const buscar_use_case = new BuscarReservaUseCase(reservas_repo)
   const editar_use_case = new EditarReservaUseCase(
     reservas_repo,
-    hospedes_repo,
+    reserva_hospedes_repo,
     quartos_repo,
     regimes_repo,
     tarifarios_repo,
@@ -119,8 +119,8 @@ export async function reservas_routes(app: FastifyTypedInstance) {
   const alterar_status_use_case = new AlterarStatusReservaUseCase(reservas_repo)
   const salvar_ficha_use_case = new SalvarFichaHospedeUseCase(
     reservas_repo,
-    hospedes_repo,
-    new FichaGuestService(guests_repo, new GuestAddressRepository(db))
+    reserva_hospedes_repo,
+    new FichaHospedeService(hospedes_repo, new HospedeEnderecoRepository(db))
   )
   const link_fnrh_use_case = new GerenciarLinkFnrhUseCase(reservas_repo)
 
@@ -230,7 +230,7 @@ export async function reservas_routes(app: FastifyTypedInstance) {
             alternativas: err.alternativas,
           })
         }
-        if (err instanceof GuestNotFoundError) {
+        if (err instanceof HospedeNotFoundError) {
           return reply.status(404).send({ message: err.message })
         }
         if (err instanceof TarifarioSemCoberturaError) {
@@ -238,7 +238,7 @@ export async function reservas_routes(app: FastifyTypedInstance) {
         }
         if (
           err instanceof ReservaValidationError ||
-          err instanceof GuestValidationError
+          err instanceof HospedeValidationError
         ) {
           return reply.status(400).send({ message: err.message })
         }
@@ -411,7 +411,7 @@ export async function reservas_routes(app: FastifyTypedInstance) {
         }
         if (
           err instanceof ReservaHospedeDuplicadoError ||
-          err instanceof GuestDocumentConflictError
+          err instanceof HospedeDocumentConflictError
         ) {
           return reply.status(409).send({ message: err.message })
         }

@@ -21,7 +21,7 @@ export function DashboardMetrics({ overview }: DashboardMetricsProps) {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
         <DashboardMetricCard
           title="Total de Pessoas"
-          value={overview.total_guests}
+          value={overview.total_hospedes}
           description="Hóspedes no hotel hoje"
           icon={Users}
         />

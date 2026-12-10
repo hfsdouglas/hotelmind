@@ -53,7 +53,7 @@ export class BuscarFnrhPublicaUseCase {
       fnrh_enviada_em: reserva.fnrh_enviada_em
         ? reserva.fnrh_enviada_em.toISOString()
         : null,
-      hospedes: reserva.guest_positions.map(h => ({
+      hospedes: reserva.posicoes_hospedes.map(h => ({
         id: h.id,
         hospede_id: h.hospede_id,
         posicao: h.posicao,

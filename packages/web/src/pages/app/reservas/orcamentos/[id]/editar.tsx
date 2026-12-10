@@ -40,9 +40,9 @@ import { parceirosComerciaisService } from '@/api/parceiros_comerciais.service'
 import { regimesAlimentacaoService } from '@/api/regimes_alimentacao.service'
 import { tarifariosService } from '@/api/tarifarios.service'
 import { CrudFormLayout, SaveButton } from '@/components/forms/crud_form_layout'
-import { ContactLookupSpinner } from '@/components/guests/contact_lookup_spinner'
-import { GuestSearchButton } from '@/components/guests/guest_search_button'
-import { LinkedGuestIndicator } from '@/components/guests/linked_guest_indicator'
+import { ContactLookupSpinner } from '@/components/hospedes/contact_lookup_spinner'
+import { HospedeSearchButton } from '@/components/hospedes/hospede_search_button'
+import { HospedeVinculadoIndicator } from '@/components/hospedes/hospede_vinculado_indicator'
 import { ModalConverterOrcamento } from '@/components/orcamentos/modal_converter_orcamento'
 import { OrcamentoAcoesCompartilhamento } from '@/components/orcamentos/orcamento_acoes_compartilhamento'
 import { DailyDiscountSection } from '@/components/reservas/daily_discount_section'
@@ -50,7 +50,7 @@ import type { GrossNight } from '@/hooks/use_daily_discount'
 import { useDiscountControl } from '@/hooks/use_discount_control'
 import { usePageTitle } from '@/hooks/use_document_title'
 import { useEditDiscountNights } from '@/hooks/use_edit_discount_nights'
-import { useGuestLinkForm } from '@/hooks/use_guest_link_form'
+import { useVinculoHospedeForm } from '@/hooks/use_hospede_link_form'
 import { mask_phone, unmask_phone, usePhoneMask } from '@/hooks/use_phone_mask'
 
 const STATUS_EDITAVEIS = [
@@ -276,7 +276,7 @@ export function EditarOrcamentoPage() {
         : undefined,
   })
 
-  const guestLink = useGuestLinkForm({
+  const vinculoHospede = useVinculoHospedeForm({
     setValue,
     fields: {
       nome: 'lead_nome',
@@ -284,7 +284,7 @@ export function EditarOrcamentoPage() {
       email: 'lead_email',
       hospede_id: 'hospede_id',
     },
-    initial_guest: orcamento?.hospede ?? null,
+    initial_hospede: orcamento?.hospede ?? null,
   })
 
   const watch_check_in = watch('check_in')
@@ -588,7 +588,9 @@ export function EditarOrcamentoPage() {
                       {...register('lead_nome')}
                     />
                   </div>
-                  <GuestSearchButton onSelect={guestLink.select_guest} />
+                  <HospedeSearchButton
+                    onSelect={vinculoHospede.select_hospede}
+                  />
                 </div>
                 {errors.lead_nome && (
                   <span className="text-xs text-destructive">
@@ -615,12 +617,12 @@ export function EditarOrcamentoPage() {
                             shouldValidate: true,
                           }
                         )
-                        guestLink.phone_handlers.onChange(e)
+                        vinculoHospede.phone_handlers.onChange(e)
                       },
-                      onBlur: e => guestLink.phone_handlers.onBlur(e),
+                      onBlur: e => vinculoHospede.phone_handlers.onBlur(e),
                     })}
                   />
-                  {guestLink.is_phone_loading && <ContactLookupSpinner />}
+                  {vinculoHospede.is_phone_loading && <ContactLookupSpinner />}
                 </div>
                 {errors.lead_telefone && (
                   <span className="text-xs text-destructive">
@@ -639,10 +641,10 @@ export function EditarOrcamentoPage() {
                     className="pl-9 pr-9"
                     placeholder="contato@exemplo.com"
                     {...register('lead_email', {
-                      onChange: e => guestLink.email_handlers.onChange(e),
+                      onChange: e => vinculoHospede.email_handlers.onChange(e),
                     })}
                   />
-                  {guestLink.is_email_loading && <ContactLookupSpinner />}
+                  {vinculoHospede.is_email_loading && <ContactLookupSpinner />}
                 </div>
                 {errors.lead_email && (
                   <span className="text-xs text-destructive">
@@ -651,11 +653,11 @@ export function EditarOrcamentoPage() {
                 )}
               </div>
 
-              {guestLink.linked_guest && (
+              {vinculoHospede.hospede_vinculado && (
                 <div className="sm:col-span-3">
-                  <LinkedGuestIndicator
-                    guest={guestLink.linked_guest}
-                    onUnlink={guestLink.unlink}
+                  <HospedeVinculadoIndicator
+                    hospede={vinculoHospede.hospede_vinculado}
+                    onUnlink={vinculoHospede.unlink}
                   />
                 </div>
               )}

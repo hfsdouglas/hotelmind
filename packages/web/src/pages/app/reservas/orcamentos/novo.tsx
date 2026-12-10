@@ -38,14 +38,14 @@ import { parceirosComerciaisService } from '@/api/parceiros_comerciais.service'
 import { regimesAlimentacaoService } from '@/api/regimes_alimentacao.service'
 import { tarifariosService } from '@/api/tarifarios.service'
 import { CrudFormLayout } from '@/components/forms/crud_form_layout'
-import { ContactLookupSpinner } from '@/components/guests/contact_lookup_spinner'
-import { GuestSearchButton } from '@/components/guests/guest_search_button'
-import { LinkedGuestIndicator } from '@/components/guests/linked_guest_indicator'
+import { ContactLookupSpinner } from '@/components/hospedes/contact_lookup_spinner'
+import { HospedeSearchButton } from '@/components/hospedes/hospede_search_button'
+import { HospedeVinculadoIndicator } from '@/components/hospedes/hospede_vinculado_indicator'
 import { DailyDiscountSection } from '@/components/reservas/daily_discount_section'
 import type { GrossNight } from '@/hooks/use_daily_discount'
 import { useDiscountControl } from '@/hooks/use_discount_control'
 import { usePageTitle } from '@/hooks/use_document_title'
-import { useGuestLinkForm } from '@/hooks/use_guest_link_form'
+import { useVinculoHospedeForm } from '@/hooks/use_hospede_link_form'
 import { useHotelConfiguracao } from '@/hooks/use_hotel_configuracao'
 import { unmask_phone, usePhoneMask } from '@/hooks/use_phone_mask'
 import {
@@ -194,7 +194,7 @@ export function NovoOrcamentoPage() {
     },
   })
 
-  const guestLink = useGuestLinkForm({
+  const vinculoHospede = useVinculoHospedeForm({
     setValue,
     fields: {
       nome: 'lead_nome',
@@ -408,7 +408,7 @@ export function NovoOrcamentoPage() {
                     {...register('lead_nome')}
                   />
                 </div>
-                <GuestSearchButton onSelect={guestLink.select_guest} />
+                <HospedeSearchButton onSelect={vinculoHospede.select_hospede} />
               </div>
               {errors.lead_nome && (
                 <span className="text-xs text-destructive">
@@ -435,12 +435,12 @@ export function NovoOrcamentoPage() {
                           shouldValidate: true,
                         }
                       )
-                      guestLink.phone_handlers.onChange(e)
+                      vinculoHospede.phone_handlers.onChange(e)
                     },
-                    onBlur: e => guestLink.phone_handlers.onBlur(e),
+                    onBlur: e => vinculoHospede.phone_handlers.onBlur(e),
                   })}
                 />
-                {guestLink.is_phone_loading && <ContactLookupSpinner />}
+                {vinculoHospede.is_phone_loading && <ContactLookupSpinner />}
               </div>
               {errors.lead_telefone && (
                 <span className="text-xs text-destructive">
@@ -459,10 +459,10 @@ export function NovoOrcamentoPage() {
                   className="pl-9 pr-9"
                   placeholder="contato@exemplo.com"
                   {...register('lead_email', {
-                    onChange: e => guestLink.email_handlers.onChange(e),
+                    onChange: e => vinculoHospede.email_handlers.onChange(e),
                   })}
                 />
-                {guestLink.is_email_loading && <ContactLookupSpinner />}
+                {vinculoHospede.is_email_loading && <ContactLookupSpinner />}
               </div>
               {errors.lead_email && (
                 <span className="text-xs text-destructive">
@@ -471,11 +471,11 @@ export function NovoOrcamentoPage() {
               )}
             </div>
 
-            {guestLink.linked_guest && (
+            {vinculoHospede.hospede_vinculado && (
               <div className="sm:col-span-3">
-                <LinkedGuestIndicator
-                  guest={guestLink.linked_guest}
-                  onUnlink={guestLink.unlink}
+                <HospedeVinculadoIndicator
+                  hospede={vinculoHospede.hospede_vinculado}
+                  onUnlink={vinculoHospede.unlink}
                 />
               </div>
             )}

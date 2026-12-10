@@ -6,7 +6,7 @@ import {
   ReservaConflitoError,
   ReservaValidationError,
 } from '@/core/errors/reserva_errors'
-import type { IGuestRepository } from '@/core/repositories/guests/guest.repository'
+import type { IHospedeRepository } from '@/core/repositories/hospedes/hospede.repository'
 import type { IParceiroComercialRepository } from '@/core/repositories/parceiros_comerciais/parceiro_comercial_repository'
 import type { IQuartoRepository } from '@/core/repositories/quartos/quarto.repository'
 import type { IRegimeAlimentacaoRepository } from '@/core/repositories/regimes_alimentacao/regime_alimentacao.repository'
@@ -19,9 +19,9 @@ import {
   type DiscountDeps,
   DiscountRequestService,
 } from '@/core/services/discount_request_service'
-import { find_linked_guest } from '@/core/services/linked_guest_service'
+import { find_hospede_vinculado } from '@/core/services/hospede_vinculado_service'
 import { TarifarioPricingService } from '@/core/services/tarifario_pricing_service'
-import { TitularGuestService } from '@/core/services/titular_guest_service'
+import { TitularHospedeService } from '@/core/services/titular_hospede_service'
 import { ConsultarDisponibilidadeUseCase } from '@/core/usecases/reservas/consultar_disponibilidade_use_case'
 
 export interface CriarReservaInput extends CreateReservaPayload {
@@ -32,7 +32,7 @@ export interface CriarReservaInput extends CreateReservaPayload {
 export class CriarReservaUseCase {
   constructor(
     private readonly reservas_repo: IReservaRepository,
-    private readonly hospedes_repo: IReservaHospedeRepository,
+    private readonly reserva_hospedes_repo: IReservaHospedeRepository,
     private readonly quartos_repo: IQuartoRepository,
     private readonly regimes_repo: IRegimeAlimentacaoRepository,
     private readonly tarifarios_repo: ITarifarioRepository,
@@ -45,13 +45,16 @@ export class CriarReservaUseCase {
       pricing_service
     ),
     discounts?: DiscountDeps,
-    private readonly guests_repo?: IGuestRepository
+    private readonly hospedes_repo?: IHospedeRepository
   ) {
     this.discount_request = new DiscountRequestService(discounts)
-    this.titular_service = new TitularGuestService(guests_repo, hospedes_repo)
+    this.titular_service = new TitularHospedeService(
+      hospedes_repo,
+      reserva_hospedes_repo
+    )
   }
 
-  private readonly titular_service: TitularGuestService
+  private readonly titular_service: TitularHospedeService
 
   private readonly discount_request: DiscountRequestService
 
@@ -75,7 +78,11 @@ export class CriarReservaUseCase {
     // 0. Titular: hóspede vinculado do mesmo hotel e dados válidos para o
     // cadastro, antes de qualquer escrita (RF13, RF18)
     if (input.hospede_id) {
-      await find_linked_guest(this.guests_repo, hotel_id, input.hospede_id)
+      await find_hospede_vinculado(
+        this.hospedes_repo,
+        hotel_id,
+        input.hospede_id
+      )
     }
     const titular_input = {
       hospede_id: input.hospede_id,
@@ -243,7 +250,7 @@ export class CriarReservaUseCase {
       user_id
     )
 
-    const hospedes = await this.hospedes_repo.find_by_reserva_id(
+    const hospedes = await this.reserva_hospedes_repo.find_by_reserva_id(
       hotel_id,
       reserva.id
     )

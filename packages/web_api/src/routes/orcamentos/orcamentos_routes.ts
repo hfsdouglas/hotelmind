@@ -2,9 +2,9 @@ import { z } from 'zod'
 import type { Orcamento } from '@/core/entities/orcamento'
 import { CategoriaQuartoNotFoundError } from '@/core/errors/categoria_quarto_errors'
 import {
-  GuestNotFoundError,
-  GuestValidationError,
-} from '@/core/errors/guest_errors'
+  HospedeNotFoundError,
+  HospedeValidationError,
+} from '@/core/errors/hospede_errors'
 import {
   LeadNotFoundError,
   LeadValidationError,
@@ -25,7 +25,7 @@ import { TarifarioSemCoberturaError } from '@/core/errors/tarifario_errors'
 import {
   CategoriaQuartoRepository,
   GroupRepository,
-  GuestRepository,
+  HospedeRepository,
   LeadRepository,
   OrcamentoRepository,
   ParceiroComercialRepository,
@@ -116,7 +116,7 @@ export async function orcamentos_routes(app: FastifyTypedInstance) {
   const categorias_repo = new CategoriaQuartoRepository(db)
   const tarifarios_repo = new TarifarioRepository(db)
   const parceiros_repo = new ParceiroComercialRepository(db)
-  const guests_repo = new GuestRepository(db)
+  const hospedes_repo = new HospedeRepository(db)
 
   const discounts = {
     hotel_configuration_repo: new PostgresHotelConfiguracaoRepository(db),
@@ -139,7 +139,7 @@ export async function orcamentos_routes(app: FastifyTypedInstance) {
     undefined,
     undefined,
     discounts,
-    guests_repo
+    hospedes_repo
   )
   const buscar_use_case = new BuscarOrcamentoUseCase(orcamentos_repo)
   const buscar_publico_use_case = new BuscarOrcamentoPublicoUseCase(
@@ -155,17 +155,17 @@ export async function orcamentos_routes(app: FastifyTypedInstance) {
     parceiros_repo,
     undefined,
     discounts,
-    guests_repo
+    hospedes_repo
   )
   const excluir_use_case = new ExcluirOrcamentoUseCase(orcamentos_repo)
 
   const reservas_repo = new ReservaRepository(db)
-  const hospedes_repo = new ReservaHospedeRepository(db)
+  const reserva_hospedes_repo = new ReservaHospedeRepository(db)
   const quartos_repo = new QuartoRepository(db)
   const converter_use_case = new ConverterOrcamentoEmReservaUseCase(
     orcamentos_repo,
     reservas_repo,
-    hospedes_repo,
+    reserva_hospedes_repo,
     quartos_repo,
     regimes_repo,
     parceiros_repo,
@@ -175,7 +175,7 @@ export async function orcamentos_routes(app: FastifyTypedInstance) {
       tarifarios_repo
     ),
     () => new Date().toISOString().slice(0, 10),
-    guests_repo
+    hospedes_repo
   )
 
   // ROTA PÚBLICA (Sem middleware de autenticação)
@@ -271,7 +271,7 @@ export async function orcamentos_routes(app: FastifyTypedInstance) {
         }
         if (
           error instanceof LeadNotFoundError ||
-          error instanceof GuestNotFoundError ||
+          error instanceof HospedeNotFoundError ||
           error instanceof RegimeAlimentacaoNotFoundError ||
           error instanceof CategoriaQuartoNotFoundError
         ) {
@@ -355,7 +355,7 @@ export async function orcamentos_routes(app: FastifyTypedInstance) {
         }
         if (
           error instanceof OrcamentoNotFoundError ||
-          error instanceof GuestNotFoundError ||
+          error instanceof HospedeNotFoundError ||
           error instanceof RegimeAlimentacaoNotFoundError ||
           error instanceof CategoriaQuartoNotFoundError
         ) {
@@ -442,13 +442,13 @@ export async function orcamentos_routes(app: FastifyTypedInstance) {
         if (
           error instanceof OrcamentoValidationError ||
           error instanceof ReservaValidationError ||
-          error instanceof GuestValidationError
+          error instanceof HospedeValidationError
         ) {
           return reply.status(400).send({ message: error.message })
         }
         if (
           error instanceof OrcamentoNotFoundError ||
-          error instanceof GuestNotFoundError
+          error instanceof HospedeNotFoundError
         ) {
           return reply.status(404).send({ message: error.message })
         }

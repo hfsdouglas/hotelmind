@@ -1,16 +1,16 @@
-import type { GuestInput } from '@hotelmind/contracts'
+import type { HospedeInput } from '@hotelmind/contracts'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { GuestForm } from '@/components/guests/guest_form'
+import { HospedeForm } from '@/components/hospedes/hospede_form'
 import { usePageTitle } from '@/hooks/use_document_title'
-import { api_error_message, useCreateGuest } from '@/hooks/use_guests'
+import { api_error_message, useCreateHospede } from '@/hooks/use_hospedes'
 
-export function NewGuestPage() {
+export function NewHospedePage() {
   usePageTitle('Novo hóspede')
   const navigate = useNavigate()
-  const mutation = useCreateGuest()
+  const mutation = useCreateHospede()
 
-  function submit(input: GuestInput) {
+  function submit(input: HospedeInput) {
     mutation.mutate(input, {
       onSuccess: () => {
         toast.success('Hóspede cadastrado.')
@@ -22,7 +22,7 @@ export function NewGuestPage() {
   }
 
   return (
-    <GuestForm
+    <HospedeForm
       title="Novo hóspede"
       onSubmit={submit}
       isPending={mutation.isPending}

@@ -39,7 +39,7 @@ export interface EditarReservaInput {
 export class EditarReservaUseCase {
   constructor(
     private readonly reservas_repo: IReservaRepository,
-    private readonly hospedes_repo: IReservaHospedeRepository,
+    private readonly reserva_hospedes_repo: IReservaHospedeRepository,
     private readonly quartos_repo: IQuartoRepository,
     private readonly regimes_repo: IRegimeAlimentacaoRepository,
     private readonly tarifarios_repo: ITarifarioRepository,
@@ -240,7 +240,7 @@ export class EditarReservaUseCase {
     // Reduzir pessoas remove as linhas da pivô acima do novo total, exceto
     // fichas preenchidas (RF23); aumentar não grava linhas (posições virtuais).
     if (total_pessoas < reserva.total_hospedes) {
-      const rows = await this.hospedes_repo.find_by_reserva_id(
+      const rows = await this.reserva_hospedes_repo.find_by_reserva_id(
         hotel_id,
         reserva.id
       )
@@ -252,7 +252,11 @@ export class EditarReservaUseCase {
           `Não é possível reduzir a quantidade de pessoas pois as posições (${preenchidas.map(h => h.posicao).join(', ')}) contêm fichas já preenchidas.`
         )
       }
-      await this.hospedes_repo.remove_above(hotel_id, reserva.id, total_pessoas)
+      await this.reserva_hospedes_repo.remove_above(
+        hotel_id,
+        reserva.id,
+        total_pessoas
+      )
     }
 
     let status_final: ReservaStatus = reserva.status
@@ -314,7 +318,7 @@ export class EditarReservaUseCase {
       throw new ReservaNotFoundError()
     }
 
-    const hospedes = await this.hospedes_repo.find_by_reserva_id(
+    const hospedes = await this.reserva_hospedes_repo.find_by_reserva_id(
       hotel_id,
       reserva.id
     )
