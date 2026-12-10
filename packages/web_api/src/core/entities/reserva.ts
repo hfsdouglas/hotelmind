@@ -28,6 +28,7 @@ export interface ReservaProps {
   check_out: string
   quantidade_adultos: number
   quantidade_criancas?: number
+  quantidade_pets?: number
   valor_total: string
   valor_bruto_total?: string | null
   desconto_tipo?: DescontoTipo | null
@@ -83,6 +84,7 @@ export class Reserva {
   readonly check_out: string
   readonly quantidade_adultos: number
   readonly quantidade_criancas: number
+  readonly quantidade_pets: number
   readonly valor_total: string
   readonly valor_bruto_total: string
   readonly desconto_tipo: DescontoTipo | null
@@ -155,6 +157,13 @@ export class Reserva {
       )
     }
 
+    const pets = props.quantidade_pets ?? 0
+    if (pets < 0) {
+      throw new ReservaValidationError(
+        'A quantidade de pets não pode ser negativa.'
+      )
+    }
+
     if (!props.token_fnrh) {
       throw new ReservaValidationError(
         'O token exclusivo da FNRH é obrigatório.'
@@ -187,6 +196,7 @@ export class Reserva {
     this.check_out = props.check_out
     this.quantidade_adultos = props.quantidade_adultos
     this.quantidade_criancas = criancas
+    this.quantidade_pets = pets
     this.valor_total = totals.valor_total
     this.valor_bruto_total = totals.valor_bruto_total
     this.valor_desconto_total = totals.valor_desconto_total
