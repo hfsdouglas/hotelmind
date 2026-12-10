@@ -246,7 +246,10 @@ export function CheckInPage() {
                 value={situacao ?? 'all'}
                 onValueChange={v => setParam('situacao', v === 'all' ? '' : v)}
               >
-                <SelectTrigger id="filtro-situacao" className="h-9 text-xs">
+                <SelectTrigger
+                  id="filtro-situacao"
+                  className="h-9 text-xs dark:hover:bg-neutral-700 dark:data-[state=open]:bg-neutral-700"
+                >
                   <SelectValue placeholder="Todos" />
                 </SelectTrigger>
                 <SelectContent>
@@ -262,7 +265,10 @@ export function CheckInPage() {
                 value={fichas_pendentes ? 'pendentes' : 'all'}
                 onValueChange={v => setParam('fichas', v === 'all' ? '' : v)}
               >
-                <SelectTrigger id="filtro-fichas" className="h-9 text-xs">
+                <SelectTrigger
+                  id="filtro-fichas"
+                  className="h-9 text-xs dark:hover:bg-neutral-700 dark:data-[state=open]:bg-neutral-700"
+                >
                   <SelectValue placeholder="Todas" />
                 </SelectTrigger>
                 <SelectContent>
