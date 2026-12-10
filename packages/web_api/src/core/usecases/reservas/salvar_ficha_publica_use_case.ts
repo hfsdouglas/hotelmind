@@ -9,7 +9,7 @@ import type {
   IReservaHospedeRepository,
   IReservaRepository,
 } from '@/core/repositories/reservas/reserva_repository'
-import type { FichaGuestService } from '@/core/services/ficha_guest_service'
+import type { FichaHospedeService } from '@/core/services/ficha_hospede_service'
 import { FnrhValidationService } from '@/core/services/fnrh_validation_service'
 import { ReservaStatusService } from '@/core/services/reserva_status_service'
 
@@ -22,8 +22,8 @@ export interface SalvarFichaPublicaInput {
 export class SalvarFichaPublicaUseCase {
   constructor(
     private readonly reservas_repo: IReservaRepository,
-    private readonly hospedes_repo: IReservaHospedeRepository,
-    private readonly ficha_guest_service: FichaGuestService,
+    private readonly reserva_hospedes_repo: IReservaHospedeRepository,
+    private readonly ficha_hospede_service: FichaHospedeService,
     private readonly validation_service: FnrhValidationService = new FnrhValidationService(),
     private readonly status_service: ReservaStatusService = new ReservaStatusService()
   ) {}
@@ -51,35 +51,36 @@ export class SalvarFichaPublicaUseCase {
       )
     }
 
-    const current = await this.hospedes_repo.find_by_reserva_and_posicao(
-      reserva.hotel_id,
-      reserva.id,
-      posicao
-    )
+    const current =
+      await this.reserva_hospedes_repo.find_by_reserva_and_posicao(
+        reserva.hotel_id,
+        reserva.id,
+        posicao
+      )
 
     // Resolve o cadastro e valida a ficha completa (cadastro atual + payload)
     // antes de qualquer escrita (RF21, RF28).
-    const plan = await this.ficha_guest_service.plan(
+    const plan = await this.ficha_hospede_service.plan(
       reserva.hotel_id,
       current,
       dados
     )
     this.validation_service.validar_e_lancar(plan.merged)
 
-    if (plan.guest_id) {
-      const rows = await this.hospedes_repo.find_by_reserva_id(
+    if (plan.hospede_id) {
+      const rows = await this.reserva_hospedes_repo.find_by_reserva_id(
         reserva.hotel_id,
         reserva.id
       )
       const occupied = rows.some(
-        row => row.posicao !== posicao && row.hospede_id === plan.guest_id
+        row => row.posicao !== posicao && row.hospede_id === plan.hospede_id
       )
       if (occupied) throw new ReservaHospedeDuplicadoError()
     }
 
-    const hospede_id = await this.ficha_guest_service.apply(plan)
+    const hospede_id = await this.ficha_hospede_service.apply(plan)
 
-    return this.hospedes_repo.upsert_ficha(
+    return this.reserva_hospedes_repo.upsert_ficha(
       reserva.hotel_id,
       reserva.id,
       posicao,

@@ -1,7 +1,7 @@
 import type {
   CepAddress,
   ICepAddressSource,
-} from '@/core/repositories/guest_addresses/cep_lookup.repository'
+} from '@/core/repositories/hospede_enderecos/cep_lookup.repository'
 
 /**
  * Fallback used when the CEP provider is unavailable: asks every address

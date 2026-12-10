@@ -13,7 +13,7 @@ import { OrcamentoValidationError } from '@/core/errors/orcamento_errors'
 import { CategoriaQuartoInativaError } from '@/core/errors/quarto_errors'
 import { RegimeAlimentacaoNotFoundError } from '@/core/errors/regime_alimentacao_errors'
 import type { ICategoriaQuartoRepository } from '@/core/repositories/categorias_quartos/categoria_quarto.repository'
-import type { IGuestRepository } from '@/core/repositories/guests/guest.repository'
+import type { IHospedeRepository } from '@/core/repositories/hospedes/hospede.repository'
 import type { ILeadRepository } from '@/core/repositories/leads/lead_repository'
 import type { IOrcamentoRepository } from '@/core/repositories/orcamentos/orcamento_repository'
 import type { IParceiroComercialRepository } from '@/core/repositories/parceiros_comerciais/parceiro_comercial_repository'
@@ -23,7 +23,7 @@ import {
   type DiscountDeps,
   DiscountRequestService,
 } from '@/core/services/discount_request_service'
-import { find_linked_guest } from '@/core/services/linked_guest_service'
+import { find_hospede_vinculado } from '@/core/services/hospede_vinculado_service'
 import { TarifarioPricingService } from '@/core/services/tarifario_pricing_service'
 import { CriarLeadUseCase } from '@/core/usecases/leads/criar_lead_use_case'
 
@@ -66,7 +66,7 @@ export class CriarOrcamentoUseCase {
       leads
     ),
     discounts?: DiscountDeps,
-    private readonly guests?: IGuestRepository
+    private readonly hospedes?: IHospedeRepository
   ) {
     this.discount_request = new DiscountRequestService(discounts)
   }
@@ -82,7 +82,7 @@ export class CriarOrcamentoUseCase {
     // 0. Validar hóspede vinculado (mesmo hotel) antes de gravar qualquer dado
     const hospede_id = input.hospede_id || null
     if (hospede_id) {
-      await find_linked_guest(this.guests, input.hotel_id, hospede_id)
+      await find_hospede_vinculado(this.hospedes, input.hotel_id, hospede_id)
     }
 
     // 1. Validar ou criar lead

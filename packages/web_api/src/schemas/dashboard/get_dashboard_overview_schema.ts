@@ -31,13 +31,13 @@ export const dashboard_overview_response_schema = z.object({
   check_ins: z.number(),
   check_outs: z.number(),
   confirmed_reservations: z.number(),
-  total_guests: z.number(),
+  total_hospedes: z.number(),
   total_children: z.number(),
   occupied_rooms: z.number(),
   available_rooms: z.number(),
   total_rooms: z.number(),
   occupancy_rate: z.number(),
-  guests_by_meal_plan: z.array(meal_plan_item_schema),
+  hospedes_by_meal_plan: z.array(meal_plan_item_schema),
   rooms_by_category: z.array(room_category_item_schema),
 })
 

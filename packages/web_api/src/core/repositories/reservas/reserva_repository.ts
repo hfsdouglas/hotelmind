@@ -152,7 +152,7 @@ export interface UpsertFichaData {
  */
 export interface IReservaHospedeRepository {
   create(data: CreateReservaHospedeData): Promise<ReservaHospede>
-  /** Only the stored rows (virtual positions come from `Reserva.guest_positions`). */
+  /** Only the stored rows (virtual positions come from `Reserva.posicoes_hospedes`). */
   find_by_reserva_id(
     hotel_id: string,
     reserva_id: string
@@ -175,7 +175,7 @@ export interface IReservaHospedeRepository {
     total: number
   ): Promise<void>
   /** Personal + address fields of a guest of the hotel, as a ficha (or null). */
-  find_guest_ficha(
+  find_hospede_ficha(
     hotel_id: string,
     hospede_id: string
   ): Promise<Partial<FichaFnrh> | null>

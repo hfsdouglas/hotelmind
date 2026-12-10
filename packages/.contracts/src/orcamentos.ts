@@ -4,7 +4,7 @@ import type {
   GeneralDiscountInput,
 } from './discount.js'
 import type { PaginacaoMeta } from './grupos.js'
-import type { GuestSummary } from './guests.js'
+import type { HospedeSummary } from './hospedes.js'
 import type { HotelTemaPublico } from './hotel_configuracao.js'
 import type { CreateLeadPayload } from './leads.js'
 import type { ParceiroResumo } from './parceiros_comerciais.js'
@@ -57,7 +57,7 @@ export interface Orcamento {
     telefone: string
     email: string
   }
-  hospede?: GuestSummary | null
+  hospede?: HospedeSummary | null
   parceiro?: ParceiroResumo | null
   regime_alimentacao?: {
     id: string

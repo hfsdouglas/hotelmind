@@ -36,8 +36,8 @@ export function VisaoGeral() {
             <DashboardMetrics overview={overview} />
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <MealPlanDistributionCard
-                items={overview.guests_by_meal_plan}
-                total={overview.total_guests}
+                items={overview.hospedes_by_meal_plan}
+                total={overview.total_hospedes}
               />
               <RoomCategoryDistributionCard
                 items={overview.rooms_by_category}

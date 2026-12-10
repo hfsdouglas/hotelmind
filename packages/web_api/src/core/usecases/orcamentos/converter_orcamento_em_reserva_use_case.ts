@@ -11,7 +11,7 @@ import {
   ReservaConflitoError,
   ReservaValidationError,
 } from '@/core/errors/reserva_errors'
-import type { IGuestRepository } from '@/core/repositories/guests/guest.repository'
+import type { IHospedeRepository } from '@/core/repositories/hospedes/hospede.repository'
 import type { IOrcamentoRepository } from '@/core/repositories/orcamentos/orcamento_repository'
 import type { IParceiroComercialRepository } from '@/core/repositories/parceiros_comerciais/parceiro_comercial_repository'
 import type { IQuartoRepository } from '@/core/repositories/quartos/quarto.repository'
@@ -20,9 +20,9 @@ import type {
   IReservaHospedeRepository,
   IReservaRepository,
 } from '@/core/repositories/reservas/reserva_repository'
-import { find_linked_guest } from '@/core/services/linked_guest_service'
+import { find_hospede_vinculado } from '@/core/services/hospede_vinculado_service'
 import { montar_observacoes_conversao } from '@/core/services/observacoes_conversao_service'
-import { TitularGuestService } from '@/core/services/titular_guest_service'
+import { TitularHospedeService } from '@/core/services/titular_hospede_service'
 import type { ConsultarDisponibilidadeUseCase } from '@/core/usecases/reservas/consultar_disponibilidade_use_case'
 
 const MAX_ALTERNATIVAS = 5
@@ -38,18 +38,18 @@ export class ConverterOrcamentoEmReservaUseCase {
   constructor(
     private readonly orcamentos: IOrcamentoRepository,
     private readonly reservas: IReservaRepository,
-    private readonly hospedes: IReservaHospedeRepository,
+    private readonly reserva_hospedes: IReservaHospedeRepository,
     private readonly quartos: IQuartoRepository,
     private readonly regimes: IRegimeAlimentacaoRepository,
     private readonly parceiros: IParceiroComercialRepository,
     private readonly disponibilidade: ConsultarDisponibilidadeUseCase,
     private readonly obter_data_hoje: () => string,
-    private readonly guests?: IGuestRepository
+    private readonly hospedes?: IHospedeRepository
   ) {
-    this.titular_service = new TitularGuestService(guests, hospedes)
+    this.titular_service = new TitularHospedeService(hospedes, reserva_hospedes)
   }
 
-  private readonly titular_service: TitularGuestService
+  private readonly titular_service: TitularHospedeService
 
   async execute(input: ConverterOrcamentoEmReservaInput): Promise<Reserva> {
     const { hotel_id, quarto_id, user_id } = input
@@ -70,7 +70,11 @@ export class ConverterOrcamentoEmReservaUseCase {
     }
 
     if (orcamento.hospede_id) {
-      await find_linked_guest(this.guests, hotel_id, orcamento.hospede_id)
+      await find_hospede_vinculado(
+        this.hospedes,
+        hotel_id,
+        orcamento.hospede_id
+      )
     }
     const titular_input = {
       hospede_id: orcamento.hospede_id,
@@ -205,7 +209,7 @@ export class ConverterOrcamentoEmReservaUseCase {
       codigo: reserva.codigo,
     })
 
-    const hospedes = await this.hospedes.find_by_reserva_id(
+    const hospedes = await this.reserva_hospedes.find_by_reserva_id(
       hotel_id,
       reserva.id
     )

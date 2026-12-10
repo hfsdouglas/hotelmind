@@ -20,12 +20,12 @@ export interface DashboardOverview {
   check_ins: number
   check_outs: number
   confirmed_reservations: number
-  total_guests: number
+  total_hospedes: number
   total_children: number
   occupied_rooms: number
   available_rooms: number
   total_rooms: number
   occupancy_rate: number
-  guests_by_meal_plan: DashboardMealPlanItem[]
+  hospedes_by_meal_plan: DashboardMealPlanItem[]
   rooms_by_category: DashboardRoomCategoryItem[]
 }

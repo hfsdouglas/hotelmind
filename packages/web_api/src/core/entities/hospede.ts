@@ -1,0 +1,188 @@
+import type {
+  HospedeEndereco,
+  HospedeEnderecoInput,
+  HospedeInput,
+  Hospede as HospedeView,
+  TipoDocumento,
+} from '@hotelmind/contracts'
+import { normalize_hospede_endereco } from '@/core/entities/hospede_endereco'
+import { validar_cpf } from '@/core/entities/parceiro_comercial'
+import { HospedeValidationError } from '@/core/errors/hospede_errors'
+
+export const DOCUMENT_TYPES: readonly TipoDocumento[] = [
+  'cpf',
+  'rg',
+  'passaporte',
+  'outro',
+]
+
+export type HospedeProps = Omit<
+  HospedeView,
+  'endereco' | 'created_at' | 'updated_at'
+> & {
+  endereco: HospedeEnderecoInput | null
+  hotel_id: string
+  created_at: Date
+  updated_at: Date
+}
+
+/** Normalized guest data, every field present (null when absent). */
+export type HospedeData = Omit<HospedeView, 'id' | 'created_at' | 'updated_at'>
+
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+function clean(value: string | null | undefined): string | null {
+  if (value === null || value === undefined) return null
+  const trimmed = value.trim()
+  return trimmed === '' ? null : trimmed
+}
+
+function today_iso(): string {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
+}
+
+function normalize_name(value: string): string {
+  const name = (value ?? '').trim()
+  if (name.length < 3 || name.length > 150) {
+    throw new HospedeValidationError(
+      'Nome completo deve ter entre 3 e 150 caracteres.'
+    )
+  }
+  return name
+}
+
+function normalize_document(
+  tipo: TipoDocumento | null | undefined,
+  numero: string | null | undefined
+): Pick<HospedeData, 'tipo_documento' | 'numero_documento'> {
+  const tipo_documento = tipo ?? null
+  const raw_number = clean(numero)
+
+  if (tipo_documento === null && raw_number === null) {
+    return { tipo_documento: null, numero_documento: null }
+  }
+  if (tipo_documento === null || raw_number === null) {
+    throw new HospedeValidationError(
+      'Tipo e número do documento devem ser informados juntos.'
+    )
+  }
+  if (!DOCUMENT_TYPES.includes(tipo_documento)) {
+    throw new HospedeValidationError('Tipo de documento inválido.')
+  }
+  if (tipo_documento === 'cpf') {
+    const digits = raw_number.replace(/\D/g, '')
+    if (!validar_cpf(digits)) {
+      throw new HospedeValidationError('CPF inválido.')
+    }
+    return { tipo_documento, numero_documento: digits }
+  }
+  if (raw_number.length > 30) {
+    throw new HospedeValidationError(
+      'Número do documento deve ter no máximo 30 caracteres.'
+    )
+  }
+  return { tipo_documento, numero_documento: raw_number }
+}
+
+function normalize_birth_date(value: string | null | undefined): string | null {
+  const date = clean(value)
+  if (date === null) return null
+  if (!DATE_PATTERN.test(date)) {
+    throw new HospedeValidationError(
+      'Data de nascimento deve estar no formato AAAA-MM-DD.'
+    )
+  }
+  const parsed = new Date(`${date}T00:00:00.000Z`)
+  if (
+    Number.isNaN(parsed.getTime()) ||
+    parsed.toISOString().slice(0, 10) !== date
+  ) {
+    throw new HospedeValidationError('Data de nascimento inválida.')
+  }
+  if (date > today_iso()) {
+    throw new HospedeValidationError('Data de nascimento não pode ser futura.')
+  }
+  return date
+}
+
+function normalize_email(value: string | null | undefined): string | null {
+  const email = clean(value)
+  if (email === null) return null
+  if (email.length > 150 || !EMAIL_PATTERN.test(email)) {
+    throw new HospedeValidationError('E-mail inválido.')
+  }
+  return email
+}
+
+/** Brazilian phone → digits (10 or 11); international (`+`) → `+` and 8-15 digits. */
+function normalize_phone(value: string | null | undefined): string | null {
+  const phone = clean(value)
+  if (phone === null) return null
+  const digits = phone.replace(/\D/g, '')
+  if (phone.startsWith('+')) {
+    if (digits.length < 8 || digits.length > 15) {
+      throw new HospedeValidationError('Telefone internacional inválido.')
+    }
+    return `+${digits}`
+  }
+  if (digits.length !== 10 && digits.length !== 11) {
+    throw new HospedeValidationError('Telefone deve ter 10 ou 11 dígitos.')
+  }
+  return digits
+}
+
+/**
+ * Validates and normalizes guest input. Throws HospedeValidationError.
+ */
+export function normalize_hospede_input(input: HospedeInput): HospedeData {
+  return {
+    nome_completo: normalize_name(input.nome_completo),
+    ...normalize_document(input.tipo_documento, input.numero_documento),
+    data_nascimento: normalize_birth_date(input.data_nascimento),
+    nacionalidade: clean(input.nacionalidade),
+    sexo: clean(input.sexo),
+    profissao: clean(input.profissao),
+    telefone: normalize_phone(input.telefone),
+    email: normalize_email(input.email),
+    endereco: normalize_hospede_endereco(input.endereco),
+  }
+}
+
+export class Hospede {
+  readonly id: string
+  readonly hotel_id: string
+  readonly nome_completo: string
+  readonly tipo_documento: TipoDocumento | null
+  readonly numero_documento: string | null
+  readonly data_nascimento: string | null
+  readonly nacionalidade: string | null
+  readonly sexo: string | null
+  readonly profissao: string | null
+  readonly telefone: string | null
+  readonly email: string | null
+  readonly endereco: HospedeEndereco | null
+  readonly created_at: Date
+  readonly updated_at: Date
+
+  constructor(props: HospedeProps) {
+    const data = normalize_hospede_input(props)
+    this.id = props.id
+    this.hotel_id = props.hotel_id
+    this.nome_completo = data.nome_completo
+    this.tipo_documento = data.tipo_documento
+    this.numero_documento = data.numero_documento
+    this.data_nascimento = data.data_nascimento
+    this.nacionalidade = data.nacionalidade
+    this.sexo = data.sexo
+    this.profissao = data.profissao
+    this.telefone = data.telefone
+    this.email = data.email
+    this.endereco = data.endereco
+    this.created_at = props.created_at
+    this.updated_at = props.updated_at
+  }
+}

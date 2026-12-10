@@ -11,7 +11,7 @@ import {
 } from '@tanstack/react-query'
 import { stationsService } from '@/api/stations.service'
 
-export { api_error_message } from '@/hooks/use_guests'
+export { api_error_message } from '@/hooks/use_hospedes'
 
 export const STATIONS_QUERY_KEY = 'stations'
 

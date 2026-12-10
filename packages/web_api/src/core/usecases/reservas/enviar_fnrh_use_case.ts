@@ -12,7 +12,7 @@ import { ReservaStatusService } from '@/core/services/reserva_status_service'
 export class EnviarFnrhUseCase {
   constructor(
     private readonly reservas_repo: IReservaRepository,
-    private readonly hospedes_repo: IReservaHospedeRepository,
+    private readonly reserva_hospedes_repo: IReservaHospedeRepository,
     private readonly status_service: ReservaStatusService = new ReservaStatusService()
   ) {}
 
@@ -31,12 +31,12 @@ export class EnviarFnrhUseCase {
       throw new FnrhLinkInvalidoError()
     }
 
-    const hospedes = await this.hospedes_repo.find_by_reserva_id(
+    const hospedes = await this.reserva_hospedes_repo.find_by_reserva_id(
       reserva.hotel_id,
       reserva.id
     )
     // Positions without a pivot row are virtual and count as pending (RF17).
-    const positions = new Reserva({ ...reserva, hospedes }).guest_positions
+    const positions = new Reserva({ ...reserva, hospedes }).posicoes_hospedes
     const pendentes = positions.filter(h => h.ficha_status !== 'preenchida')
 
     if (pendentes.length > 0) {

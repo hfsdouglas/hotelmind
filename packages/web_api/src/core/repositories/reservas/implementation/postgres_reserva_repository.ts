@@ -35,7 +35,7 @@ function to_iso_date(d: Date | string | null | undefined): string | null {
 }
 
 /** Personal + address fields of a guest row (with `endereco`), as a ficha. */
-function guest_ficha(
+function hospede_ficha(
   // biome-ignore lint/suspicious/noExplicitAny: Prisma mapping
   hospede: any
 ): Partial<FichaFnrh> {
@@ -75,7 +75,7 @@ function map_hospede_row(row: any): ReservaHospede {
     preenchido_por: row.preenchido_por as FichaPreenchidaPor | null,
     preenchido_em: row.preenchido_em,
     // Personal data and address come from the linked guest record (RF16).
-    ...guest_ficha(row.hospede),
+    ...hospede_ficha(row.hospede),
     motivo_viagem: row.motivo_viagem,
     meio_transporte: row.meio_transporte,
     responsavel_posicao: row.responsavel_posicao,
@@ -619,7 +619,7 @@ export class PostgresReservaHospedeRepository
     })
   }
 
-  async find_guest_ficha(
+  async find_hospede_ficha(
     hotel_id: string,
     hospede_id: string
   ): Promise<Partial<FichaFnrh> | null> {
@@ -627,6 +627,6 @@ export class PostgresReservaHospedeRepository
       where: { id: hospede_id, hotel_id },
       include: { endereco: true },
     })
-    return hospede ? guest_ficha(hospede) : null
+    return hospede ? hospede_ficha(hospede) : null
   }
 }

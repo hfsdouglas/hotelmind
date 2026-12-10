@@ -27,12 +27,12 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Controller } from 'react-hook-form'
-import { ContactLookupSpinner } from '@/components/guests/contact_lookup_spinner'
-import { GuestSearchButton } from '@/components/guests/guest_search_button'
-import { LinkedGuestIndicator } from '@/components/guests/linked_guest_indicator'
+import { ContactLookupSpinner } from '@/components/hospedes/contact_lookup_spinner'
+import { HospedeSearchButton } from '@/components/hospedes/hospede_search_button'
+import { HospedeVinculadoIndicator } from '@/components/hospedes/hospede_vinculado_indicator'
 import { DailyDiscountSection } from '@/components/reservas/daily_discount_section'
 import { ModalConflitoReserva } from '@/components/reservas/modal_conflito_reserva'
-import { useGuestLinkForm } from '@/hooks/use_guest_link_form'
+import { useVinculoHospedeForm } from '@/hooks/use_hospede_link_form'
 import { useHotelConfiguracao } from '@/hooks/use_hotel_configuracao'
 import type { useNovaReservaForm } from '@/hooks/use_nova_reserva_form'
 import { useNovaReservaOpcoes } from '@/hooks/use_nova_reserva_opcoes'
@@ -104,7 +104,7 @@ export function NovaReservaFormFields({
     formState: { errors },
   } = form
 
-  const guestLink = useGuestLinkForm({
+  const vinculoHospede = useVinculoHospedeForm({
     setValue,
     fields: {
       nome: 'titular_nome',
@@ -766,7 +766,7 @@ export function NovaReservaFormFields({
                     {...register('titular_nome')}
                   />
                 </div>
-                <GuestSearchButton onSelect={guestLink.select_guest} />
+                <HospedeSearchButton onSelect={vinculoHospede.select_hospede} />
               </div>
               {errors.titular_nome && (
                 <span className="text-xs text-destructive">
@@ -784,7 +784,7 @@ export function NovaReservaFormFields({
                   className="pl-9 pr-9 h-9"
                   placeholder="(00) 00000-0000"
                   inputMode="tel"
-                  aria-busy={guestLink.is_phone_loading || undefined}
+                  aria-busy={vinculoHospede.is_phone_loading || undefined}
                   {...register('titular_telefone', {
                     onChange: e => {
                       setValue(
@@ -794,12 +794,12 @@ export function NovaReservaFormFields({
                           shouldValidate: true,
                         }
                       )
-                      guestLink.phone_handlers.onChange(e)
+                      vinculoHospede.phone_handlers.onChange(e)
                     },
-                    onBlur: e => guestLink.phone_handlers.onBlur(e),
+                    onBlur: e => vinculoHospede.phone_handlers.onBlur(e),
                   })}
                 />
-                {guestLink.is_phone_loading && <ContactLookupSpinner />}
+                {vinculoHospede.is_phone_loading && <ContactLookupSpinner />}
               </div>
               {errors.titular_telefone && (
                 <span className="text-xs text-destructive">
@@ -817,12 +817,12 @@ export function NovaReservaFormFields({
                   type="email"
                   className="pl-9 pr-9 h-9"
                   placeholder="cliente@exemplo.com"
-                  aria-busy={guestLink.is_email_loading || undefined}
+                  aria-busy={vinculoHospede.is_email_loading || undefined}
                   {...register('titular_email', {
-                    onChange: e => guestLink.email_handlers.onChange(e),
+                    onChange: e => vinculoHospede.email_handlers.onChange(e),
                   })}
                 />
-                {guestLink.is_email_loading && <ContactLookupSpinner />}
+                {vinculoHospede.is_email_loading && <ContactLookupSpinner />}
               </div>
               {errors.titular_email && (
                 <span className="text-xs text-destructive">
@@ -831,11 +831,11 @@ export function NovaReservaFormFields({
               )}
             </div>
 
-            {guestLink.linked_guest && (
+            {vinculoHospede.hospede_vinculado && (
               <div className="sm:col-span-3">
-                <LinkedGuestIndicator
-                  guest={guestLink.linked_guest}
-                  onUnlink={guestLink.unlink}
+                <HospedeVinculadoIndicator
+                  hospede={vinculoHospede.hospede_vinculado}
+                  onUnlink={vinculoHospede.unlink}
                 />
               </div>
             )}

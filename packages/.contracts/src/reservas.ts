@@ -46,7 +46,7 @@ export interface FichaFnrh {
  * with the guest record and address. Empty positions are virtual
  * (`id` and `hospede_id` null, `pendente`).
  */
-export interface Hospede extends FichaFnrh {
+export interface ReservaHospede extends FichaFnrh {
   id: string | null
   hospede_id: string | null
   posicao: number
@@ -54,8 +54,6 @@ export interface Hospede extends FichaFnrh {
   preenchido_por: FichaPreenchidaPor | null
   preenchido_em: string | null
 }
-
-export type ReservaHospede = Hospede
 
 export interface DiariaReserva {
   data: string
@@ -117,7 +115,7 @@ export interface Reserva {
   regime_alimentacao?: { id: string; titulo: string; cor_pulseira: string }
   parceiro?: { id: string; razao_social: string } | null
   parceiro_comercial?: { id: string; razao_social: string } | null
-  hospedes?: Hospede[]
+  hospedes?: ReservaHospede[]
   logs?: ReservaLog[]
   criado_em: string
   atualizado_em: string
@@ -235,7 +233,7 @@ export interface FnrhPublicaView {
   quarto_identificacao: string
   total_hospedes: number
   fnrh_enviada_em: string | null
-  hospedes: Hospede[]
+  hospedes: ReservaHospede[]
   tema: FnrhTemaPublico | null
 }
 

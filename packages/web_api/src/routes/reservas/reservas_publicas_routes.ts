@@ -5,7 +5,7 @@ import {
   CepNotFoundError,
   CepServiceUnavailableError,
 } from '@/core/errors/cep_errors'
-import { GuestDocumentConflictError } from '@/core/errors/guest_errors'
+import { HospedeDocumentConflictError } from '@/core/errors/hospede_errors'
 import {
   FnrhLinkInvalidoError,
   ReservaHospedeDuplicadoError,
@@ -13,8 +13,8 @@ import {
 } from '@/core/errors/reserva_errors'
 import {
   CepLookupRepository,
-  GuestAddressRepository,
-  GuestRepository,
+  HospedeEnderecoRepository,
+  HospedeRepository,
   HotelAddressRepository,
   HotelRepository,
   HotelTemaRepository,
@@ -23,7 +23,7 @@ import {
   ReservaRepository,
 } from '@/core/repositories'
 import { CepFallbackService } from '@/core/services/cep_fallback_service'
-import { FichaGuestService } from '@/core/services/ficha_guest_service'
+import { FichaHospedeService } from '@/core/services/ficha_hospede_service'
 import { LookupFnrhCepUseCase } from '@/core/usecases/ceps/lookup_fnrh_cep_use_case'
 import { BuscarFnrhPublicaUseCase } from '@/core/usecases/reservas/buscar_fnrh_publica_use_case'
 import { EnviarFnrhUseCase } from '@/core/usecases/reservas/enviar_fnrh_use_case'
@@ -47,20 +47,20 @@ import type { FastifyTypedInstance } from '@/types/fastify'
 
 export async function reservas_publicas_routes(app: FastifyTypedInstance) {
   const reservas_repo = new ReservaRepository(db)
-  const hospedes_repo = new ReservaHospedeRepository(db)
+  const reserva_hospedes_repo = new ReservaHospedeRepository(db)
   const hotels_repo = new HotelRepository(db)
   const temas_repo = new HotelTemaRepository(db)
-  const guest_address_repo = new GuestAddressRepository(db)
+  const hospede_endereco_repo = new HospedeEnderecoRepository(db)
   const cep_lookup_repo = new CepLookupRepository(
     new CepFallbackService([
-      guest_address_repo,
+      hospede_endereco_repo,
       new PartnerAddressRepository(db),
       new HotelAddressRepository(db),
     ])
   )
-  const ficha_guest_service = new FichaGuestService(
-    new GuestRepository(db),
-    guest_address_repo
+  const ficha_hospede_service = new FichaHospedeService(
+    new HospedeRepository(db),
+    hospede_endereco_repo
   )
 
   const buscar_fnrh_use_case = new BuscarFnrhPublicaUseCase(
@@ -70,12 +70,12 @@ export async function reservas_publicas_routes(app: FastifyTypedInstance) {
   )
   const salvar_ficha_publica_use_case = new SalvarFichaPublicaUseCase(
     reservas_repo,
-    hospedes_repo,
-    ficha_guest_service
+    reserva_hospedes_repo,
+    ficha_hospede_service
   )
   const enviar_fnrh_use_case = new EnviarFnrhUseCase(
     reservas_repo,
-    hospedes_repo
+    reserva_hospedes_repo
   )
   const lookup_fnrh_cep_use_case = new LookupFnrhCepUseCase(
     reservas_repo,
@@ -156,7 +156,7 @@ export async function reservas_publicas_routes(app: FastifyTypedInstance) {
         }
         if (
           err instanceof ReservaHospedeDuplicadoError ||
-          err instanceof GuestDocumentConflictError
+          err instanceof HospedeDocumentConflictError
         ) {
           return reply.status(409).send({ message: err.message })
         }

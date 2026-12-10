@@ -5,8 +5,8 @@ import { cnpjs_routes } from '@/routes/cnpjs/cnpjs_routes'
 import { parceiros_comerciais_routes } from '@/routes/comercial/parceiros_routes'
 import { dashboard_routes } from '@/routes/dashboard/dashboard_routes'
 import { groups_routes } from '@/routes/groups/groups_routes'
-import { guests_routes } from '@/routes/guests/guests_routes'
 import { holidays_routes } from '@/routes/holidays/holidays_routes'
+import { hospedes_routes } from '@/routes/hospedes/hospedes_routes'
 import { hotel_configuracao_routes } from '@/routes/hotels/hotel_configuracao_routes'
 import { leads_routes } from '@/routes/leads/leads_routes'
 import { orcamentos_routes } from '@/routes/orcamentos/orcamentos_routes'
@@ -35,7 +35,7 @@ export function setRoutes(app: FastifyTypedInstance) {
   app.register(parceiros_comerciais_routes)
   app.register(reservas_routes)
   app.register(reservas_publicas_routes)
-  app.register(guests_routes)
+  app.register(hospedes_routes)
   app.register(ceps_routes)
   app.register(cnpjs_routes)
   app.register(dashboard_routes)

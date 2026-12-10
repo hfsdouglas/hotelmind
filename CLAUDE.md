@@ -42,17 +42,22 @@ Response: `{ data: T[], meta: { pagina, limite, total, ultima_pagina } }`.
 
 ## Conventions
 
-- **Language**: the database is in Portuguese (pt-BR): Prisma models, fields,
-  tables (`@@map`), columns and enums. Everything else in the code is in
-  **English**: identifiers (variables, functions, methods, hooks, types,
-  props, classes, errors), file and folder names, comments, routes, API
-  payloads and error codes. Domain nouns follow the same rule
-  (`discount`, `reservation`, `group`), so a Portuguese name appears only
-  where it maps a database field. UI copy (labels, messages) stays in
-  pt-BR, as the product is for Brazilian hotels.
-- **snake_case** for files, folders, routes, schemas, repositories, use cases
-  and services (`create_user_use_case.ts`, `users_routes.ts`), never
-  PascalCase/camelCase file names.
+- **Language**: business vocabulary is in **Portuguese** (pt-BR), matching the
+  database: domain nouns and their attributes in types, variables, props,
+  class, function, file and folder names, routes and API payloads (`hospede`,
+  `hospede_endereco`, `contato`), written without accents.
+- **Architecture vocabulary stays in English** (Clean Architecture + SOLID
+  naming does not change): layer folders (`core`, `entities`, `repositories`,
+  `usecases`, `services`, `routes`, `schemas`), verbs and method names
+  (`create`, `find_by_id`, `lookup`, `execute`), pattern suffixes and prefixes
+  (`Repository`, `UseCase`, `Service`, `Schema`, `Error`, `I` for interfaces,
+  `use` for hooks), library and external API names, comments, docs and the
+  generic `ui` package. UI copy (labels, messages) stays in pt-BR.
+  Examples: `create_hospede_use_case.ts`, `IHospedeRepository`,
+  `HospedeNotFoundError`, `useCreateHospede`, `POST /hospedes`.
+- **Migration in progress**: the code is moving to this rule one domain at a
+  time (done: `hospede`). New code follows it; in a domain not migrated yet,
+  rename the whole domain or keep its current names, never mix both.
 - **Biome** (`biome.json`) handles lint and format; run it instead of
   formatting by hand.
 - **Dependencies**: root `package.json` only holds shared tooling (Biome,

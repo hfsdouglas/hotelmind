@@ -1,5 +1,5 @@
 import { CepServiceUnavailableError } from '@/core/errors/cep_errors'
-import type { CepAddress } from '@/core/repositories/guest_addresses/cep_lookup.repository'
+import type { CepAddress } from '@/core/repositories/hospede_enderecos/cep_lookup.repository'
 import {
   BrasilApiError,
   type BrasilApiProvider,
