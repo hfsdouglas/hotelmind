@@ -52,6 +52,7 @@ export async function admin_cnpjs_routes(app: FastifyTypedInstance) {
           return reply.status(404).send({ message: err.message })
         }
         if (err instanceof CnpjServiceUnavailableError) {
+          console.error('CNPJ lookup failed:', err.cause)
           return reply.status(503).send({ message: err.message })
         }
         throw err

@@ -39,7 +39,7 @@ export async function fetch_cnpj(
     ) {
       return null
     }
-    throw new CnpjServiceUnavailableError()
+    throw new CnpjServiceUnavailableError({ cause: error })
   }
   return map_company(cnpj, company)
 }
