@@ -51,6 +51,7 @@ export function reserva_to_response(r: Reserva) {
     check_out: r.check_out,
     quantidade_adultos: r.quantidade_adultos,
     quantidade_criancas: r.quantidade_criancas,
+    quantidade_pets: r.quantidade_pets,
     valor_total: r.valor_total,
     valor_bruto_total: r.valor_bruto_total,
     desconto_tipo: r.desconto_tipo,

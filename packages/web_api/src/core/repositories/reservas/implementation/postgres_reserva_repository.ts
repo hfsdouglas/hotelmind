@@ -118,6 +118,7 @@ function map_reserva_row(row: any): Reserva {
     check_out: to_iso_date(row.check_out) ?? '',
     quantidade_adultos: row.qtd_adultos,
     quantidade_criancas: row.qtd_criancas,
+    quantidade_pets: row.qtd_pets ?? 0,
     valor_total: row.vl_liquido.toString(),
     valor_bruto_total: row.vl_bruto.toString(),
     desconto_tipo: row.desconto_tipo ?? null,
