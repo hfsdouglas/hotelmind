@@ -1,10 +1,6 @@
-import { formatar_camas } from '@/lib/camas'
-import {
-  formatar_brl,
-  formatar_data,
-  formatar_diarias,
-  formatar_pessoas,
-} from '@/lib/reserva_format'
+import { ReservaCabecalho } from '@/components/reservas/reserva_cabecalho'
+import { ReservaStatusBadge } from '@/components/reservas/reserva_status_badge'
+import { formatar_brl } from '@/lib/reserva_format'
 import type { Reservation } from '@/types/calendario_reserva'
 
 interface ReservaResumoCardProps {
@@ -28,28 +24,21 @@ function Linha({
 
 export function ReservaResumoCard({ reservation }: ReservaResumoCardProps) {
   return (
-    <div className="space-y-2 text-xs">
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-semibold text-sm">{reservation.codigo}</span>
-        <span className="rounded-full border px-2 py-0.5 text-[11px]">
-          {reservation.status_label}
+    <div className="space-y-3 text-xs">
+      <ReservaCabecalho reservation={reservation} compacto />
+
+      <div className="flex items-center justify-between gap-2 border-t pt-2">
+        <span className="font-mono text-sm font-semibold">
+          {reservation.codigo}
         </span>
+        <ReservaStatusBadge status={reservation.status} />
       </div>
+
       <dl className="space-y-1">
         <Linha label="Titular">{reservation.titular.nome}</Linha>
-        <Linha label="Camas">{formatar_camas(reservation.camas)}</Linha>
-        <Linha label="Pessoas">{formatar_pessoas(reservation)}</Linha>
         {reservation.regime_titulo && (
           <Linha label="Regime">{reservation.regime_titulo}</Linha>
         )}
-        <Linha label="Período">
-          <span>{formatar_data(reservation.checkIn)}</span>
-          {' - '}
-          <span>{formatar_data(reservation.checkOut)}</span>
-          {' ('}
-          <span>{formatar_diarias(reservation.diarias)}</span>
-          {')'}
-        </Linha>
         <Linha label="Valor total">
           {formatar_brl(reservation.valor_total)}
         </Linha>

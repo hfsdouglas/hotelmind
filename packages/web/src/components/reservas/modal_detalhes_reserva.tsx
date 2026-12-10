@@ -7,14 +7,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@hotelmind/ui'
+import { ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import {
-  formatar_brl,
-  formatar_data,
-  formatar_diarias,
-  formatar_pessoas,
-} from '@/lib/reserva_format'
+import { ReservaCabecalho } from '@/components/reservas/reserva_cabecalho'
+import { ReservaStatusBadge } from '@/components/reservas/reserva_status_badge'
+import { format_hospede_phone } from '@/lib/contato_hospede_format'
 import type { Reservation } from '@/types/calendario_reserva'
+import { DiariasReservaTabela } from './diarias_reserva_tabela'
 
 const ORIGEM_DIRETA = 'Balcão / Reserva Direta'
 const SEM_VALOR = '-'
@@ -33,10 +32,27 @@ function Campo({
   children: React.ReactNode
 }) {
   return (
-    <div>
-      <span className="text-muted-foreground">{label}</span>
-      <p className="font-medium">{children}</p>
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 text-sm font-medium text-foreground">{children}</dd>
     </div>
+  )
+}
+
+function Secao({
+  titulo,
+  children,
+}: {
+  titulo: string
+  children: React.ReactNode
+}) {
+  return (
+    <section className="space-y-3 border-t pt-5">
+      <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        {titulo}
+      </h3>
+      {children}
+    </section>
   )
 }
 
@@ -47,77 +63,79 @@ export function ModalDetalhesReserva({
 }: ModalDetalhesReservaProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto scrollbar-none">
         <DialogHeader>
-          <DialogTitle>Detalhes da Reserva</DialogTitle>
-          <DialogDescription>
-            Informações completas sobre a hospedagem
+          <div className="flex items-center gap-3 pr-8">
+            <DialogTitle>Detalhes da reserva</DialogTitle>
+            {reservation && <ReservaStatusBadge status={reservation.status} />}
+          </div>
+          <DialogDescription className="font-mono text-xs">
+            {reservation?.codigo}
           </DialogDescription>
         </DialogHeader>
-
         {reservation && (
-          <div className="space-y-6 mt-4 text-sm">
-            <section className="space-y-2">
-              <h3 className="font-semibold text-lg">Reserva</h3>
-              <div className="grid grid-cols-2 gap-4">
-                <Campo label="Código">{reservation.codigo}</Campo>
-                <Campo label="Status">{reservation.status_label}</Campo>
-                <Campo label="Suíte">
-                  <span>{reservation.quarto_identificacao}</span>
-                  {' - '}
-                  <span>{reservation.categoria_nome}</span>
-                </Campo>
-                <Campo label="Período">
-                  <span>{formatar_data(reservation.checkIn)}</span>
-                  {' - '}
-                  <span>{formatar_data(reservation.checkOut)}</span>
-                  {' ('}
-                  <span>{formatar_diarias(reservation.diarias)}</span>
-                  {')'}
-                </Campo>
-                <Campo label="Pessoas">{formatar_pessoas(reservation)}</Campo>
-                <Campo label="Regime">
-                  {reservation.regime_titulo ?? SEM_VALOR}
-                </Campo>
-              </div>
+          <div className="space-y-5 text-sm">
+            <section>
+              <ReservaCabecalho reservation={reservation} />
             </section>
 
-            <section className="space-y-2">
-              <h3 className="font-semibold text-lg">Titular</h3>
-              <div className="grid grid-cols-2 gap-4">
+            <Secao titulo="Titular">
+              <dl className="grid gap-3">
                 <Campo label="Nome">{reservation.titular.nome}</Campo>
                 <Campo label="E-mail">
                   {reservation.titular.email ?? SEM_VALOR}
                 </Campo>
                 <Campo label="Telefone">
-                  {reservation.titular.telefone ?? SEM_VALOR}
+                  {format_hospede_phone(reservation.titular.telefone) ||
+                    SEM_VALOR}
                 </Campo>
-              </div>
-            </section>
+              </dl>
+            </Secao>
 
-            <section className="space-y-2">
-              <h3 className="font-semibold text-lg">Comercial</h3>
-              <div className="grid grid-cols-2 gap-4">
+            <Secao titulo="Regime de alimentação">
+              {reservation.regime_titulo ? (
+                <p className="inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1 font-medium">
+                  <span
+                    className="size-2.5 shrink-0 rounded-full border border-foreground/10"
+                    style={{
+                      backgroundColor:
+                        reservation.regime_cor ?? 'var(--muted-foreground)',
+                    }}
+                  />
+                  {reservation.regime_titulo}
+                </p>
+              ) : (
+                <p className="text-muted-foreground">{SEM_VALOR}</p>
+              )}
+            </Secao>
+
+            {reservation.observacoes && (
+              <Secao titulo="Observações">
+                <p className="whitespace-pre-wrap border-l-2 border-warning pl-3 text-foreground/90">
+                  {reservation.observacoes}
+                </p>
+              </Secao>
+            )}
+
+            <Secao titulo="Diárias">
+              <DiariasReservaTabela
+                diarias={reservation.diarias_detalhadas}
+                valor_desconto_total={reservation.valor_desconto_total}
+                desconto_geral={reservation.desconto_geral}
+                valor_total={reservation.valor_total}
+              />
+            </Secao>
+
+            <Secao titulo="Dados adicionais">
+              <dl className="grid gap-3">
                 <Campo label="Origem">
                   {reservation.parceiro_nome ?? ORIGEM_DIRETA}
                 </Campo>
-                <Campo label="Valor total">
-                  {formatar_brl(reservation.valor_total)}
-                </Campo>
                 <Campo label="FNRH">
-                  {`${reservation.fichas_preenchidas} de ${reservation.total_hospedes} fichas FNRH preenchidas`}
+                  {`${reservation.fichas_preenchidas} de ${reservation.total_hospedes} fichas preenchidas`}
                 </Campo>
-              </div>
-            </section>
-
-            {reservation.observacoes && (
-              <section className="space-y-2">
-                <h3 className="font-semibold text-lg">Observações</h3>
-                <p className="whitespace-pre-wrap text-muted-foreground">
-                  {reservation.observacoes}
-                </p>
-              </section>
-            )}
+              </dl>
+            </Secao>
           </div>
         )}
 
@@ -130,6 +148,7 @@ export function ModalDetalhesReserva({
                 rel="noopener noreferrer"
               >
                 Abrir reserva
+                <ArrowUpRight className="size-4" aria-hidden />
               </Link>
             </Button>
           )}
