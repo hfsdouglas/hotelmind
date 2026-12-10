@@ -48,7 +48,7 @@
   --border: #e0e0e0;
   --input: #7a7a7a;
   --ring: #00468c;
-  --input-background: #f0f0f0;
+  --input-background: #ebebeb;
   --input-hover: #595959;
   --surface-inset: #f5f5f5;
   --surface-inset-border: #e5e5e5;
@@ -116,7 +116,7 @@
   --foreground: #ededed;
   --card: #1c1c1c;
   --card-foreground: #ededed;
-  --popover: #262626;
+  --popover: #303030;
   --popover-foreground: #ededed;
   --primary: #1a73d5;
   --primary-foreground: #fcfcfc;
@@ -139,7 +139,7 @@
   --border: #333333;
   --input: #737373;
   --ring: #1a73d5;
-  --input-background: #1c1c1c;
+  --input-background: #262626;
   --input-hover: #a3a3a3;
   --surface-inset: #242424;
   --surface-inset-border: #333333;
