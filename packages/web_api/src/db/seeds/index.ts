@@ -1,40 +1,26 @@
 import 'dotenv/config'
 import { db } from '@/lib/prisma'
 import { seedAcomodacoes } from './desenvolvimento/acomodacoes_seed'
-import { seedHotel } from './desenvolvimento/hotel_seed'
+import { DEV_HOTEL_ID, seedHotel } from './desenvolvimento/hotel_seed'
 import { seedParceiros } from './desenvolvimento/parceiros_seed'
 import { seedRegimes } from './desenvolvimento/regimes_seed'
 import { seedTarifarios } from './desenvolvimento/tarifarios_seed'
 
-async function clean() {
-  console.log('Limpando dados do banco de dados...')
-  await db.reservaLog.deleteMany()
-  await db.reservaHospede.deleteMany()
-  await db.hospedeEndereco.deleteMany()
-  await db.hospede.deleteMany()
-  await db.reserva.deleteMany()
-  await db.orcamento.deleteMany()
-  await db.lead.deleteMany()
-  await db.tarifarioData.deleteMany()
-  await db.tarifario.deleteMany()
-  await db.parceiroContato.deleteMany()
-  await db.parceiroEndereco.deleteMany()
-  await db.parceiro.deleteMany()
-  await db.configuracaoCama.deleteMany()
-  await db.quarto.deleteMany()
-  await db.categoriaQuarto.deleteMany()
-  await db.regimeAlimentacao.deleteMany()
-  await db.grupoRota.deleteMany()
-  await db.grupo.deleteMany()
-  await db.user.deleteMany()
-  await db.hotelEndereco.deleteMany()
-  await db.hotel.deleteMany()
-  console.log('Banco de dados limpo com sucesso.')
-}
-
+/**
+ * Non-destructive: the seed only creates the base data when the development
+ * hotel does not exist yet. It never deletes or overwrites existing rows. To
+ * rebuild the base, drop the database and run the migrations first.
+ */
 async function seed() {
-  console.log('=== INICIANDO SEED COMPLETO DE DESENVOLVIMENTO ===')
-  await clean()
+  console.log('=== INICIANDO SEED DE DESENVOLVIMENTO ===')
+
+  const existente = await db.hotel.findUnique({ where: { id: DEV_HOTEL_ID } })
+  if (existente) {
+    console.log(
+      `Hotel de desenvolvimento já existe (${DEV_HOTEL_ID}). Nada foi alterado.`
+    )
+    return
+  }
 
   // 1. Hotel, Grupos e Usuários
   const { hotel, grupo, user } = await seedHotel(db)

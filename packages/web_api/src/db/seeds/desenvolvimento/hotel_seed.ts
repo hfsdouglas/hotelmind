@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs'
 import { type DB, db } from '@/lib/prisma'
 
 /** Same id as the admin_api development seed: the databases are not synced. */
-const DEV_HOTEL_ID = '2934dc36-d32c-458c-95c7-83de17b982cf'
+export const DEV_HOTEL_ID = '2934dc36-d32c-458c-95c7-83de17b982cf'
 
 /** Route ids of the admin_api catalog, granted to the "Administrador" group. */
 const DEV_ROUTE_IDS = [
@@ -10,6 +10,7 @@ const DEV_ROUTE_IDS = [
   'a08e5d8a-9997-43c2-ba51-0b9b80a1d18a', // /reservas/calendario
   '9cfd4619-4970-4e90-8617-6427f210cc12', // /reservas
   '5bce669c-dbc6-4335-b14a-8e4be31c4969', // /recepcao/hospedes
+  '1971ff12-625f-427d-ba76-93738d80eaab', // /recepcao/check_in
   '46ae6e7e-2538-42d6-a1d4-38835d543be4', // /comercial/parceiros
   '634ba631-30ae-49bc-b725-f3c66629daff', // /tarifarios
   '9dce8831-c81e-4588-944b-87afd2fbe26f', // /reservas/orcamentos
