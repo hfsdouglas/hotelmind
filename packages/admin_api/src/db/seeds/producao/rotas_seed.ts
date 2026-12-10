@@ -46,6 +46,14 @@ export const BASE_ROUTES: RouteSeedItem[] = [
     ordem: 15,
   },
   {
+    modulo: 'Recepção',
+    recurso: 'Check-in',
+    id: '1971ff12-625f-427d-ba76-93738d80eaab',
+    rota: '/recepcao/check_in',
+    icone: 'Contact',
+    ordem: 16,
+  },
+  {
     modulo: 'Comercial',
     recurso: 'Parceiros',
     id: '46ae6e7e-2538-42d6-a1d4-38835d543be4',
