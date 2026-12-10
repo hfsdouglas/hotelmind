@@ -181,9 +181,13 @@ export class PostgresHospedeRepository implements IHospedeRepository {
   }
 
   async count_reservation_links(hotel_id: string, id: string): Promise<number> {
-    return this.db.reservaHospede.count({
-      where: { hospede_id: id, hospede: { hotel_id } },
-    })
+    const [posicoes, titulares] = await Promise.all([
+      this.db.reservaHospede.count({
+        where: { hospede_id: id, hospede: { hotel_id } },
+      }),
+      this.db.reserva.count({ where: { hotel_id, titular_id: id } }),
+    ])
+    return posicoes + titulares
   }
 
   async find_by_contact(

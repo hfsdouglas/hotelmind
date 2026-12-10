@@ -5,11 +5,13 @@ import type {
 } from '@hotelmind/contracts'
 import { build_diarias } from '@/core/entities/diarias_with_desconto'
 import { Reserva } from '@/core/entities/reserva'
+import { HospedeNotFoundError } from '@/core/errors/hospede_errors'
 import {
   ReservaConflitoError,
   ReservaNotFoundError,
   ReservaValidationError,
 } from '@/core/errors/reserva_errors'
+import type { IHospedeRepository } from '@/core/repositories/hospedes/hospede.repository'
 import type { IParceiroComercialRepository } from '@/core/repositories/parceiros_comerciais/parceiro_comercial_repository'
 import type { IQuartoRepository } from '@/core/repositories/quartos/quarto.repository'
 import type { IRegimeAlimentacaoRepository } from '@/core/repositories/regimes_alimentacao/regime_alimentacao.repository'
@@ -53,12 +55,57 @@ export class EditarReservaUseCase {
       pricing_service
     ),
     descontos?: DescontoDeps,
-    private readonly now: () => Date = () => new Date()
+    private readonly now: () => Date = () => new Date(),
+    private readonly hospedes_repo?: IHospedeRepository
   ) {
     this.desconto_request = new DescontoRequestService(descontos)
   }
 
   private readonly desconto_request: DescontoRequestService
+
+  private async atualizar_titular(
+    hotel_id: string,
+    reserva: Reserva,
+    dados: UpdateReservaPayload
+  ): Promise<void> {
+    const nome = dados.titular_nome ?? reserva.titular_nome
+    const telefone =
+      dados.titular_telefone !== undefined
+        ? dados.titular_telefone
+        : reserva.titular_telefone
+    const email =
+      dados.titular_email !== undefined
+        ? dados.titular_email
+        : reserva.titular_email
+    if (
+      nome === reserva.titular_nome &&
+      telefone === reserva.titular_telefone &&
+      email === reserva.titular_email
+    ) {
+      return
+    }
+    if (!this.hospedes_repo || !reserva.titular_id) {
+      throw new HospedeNotFoundError()
+    }
+    const current = await this.hospedes_repo.find_by_id(
+      hotel_id,
+      reserva.titular_id
+    )
+    if (!current) throw new HospedeNotFoundError()
+
+    const {
+      id: _id,
+      created_at: _created,
+      updated_at: _updated,
+      ...dados_hospede
+    } = current
+    await this.hospedes_repo.update(hotel_id, reserva.titular_id, {
+      ...dados_hospede,
+      nome_completo: nome,
+      telefone,
+      email,
+    })
+  }
 
   async execute(input: EditarReservaInput): Promise<Reserva> {
     const { reserva_id, hotel_id, dados } = input
@@ -274,16 +321,12 @@ export class EditarReservaUseCase {
       )
     }
 
+    // Titular: os dados são do cadastro do hóspede (titular_id), atualizados
+    // antes da reserva para que a resposta já venha com eles.
+    await this.atualizar_titular(hotel_id, reserva, dados)
+
     const updated = await this.reservas_repo.update(reserva.id, hotel_id, {
-      titular_nome: dados.titular_nome ?? reserva.titular_nome,
-      titular_telefone:
-        dados.titular_telefone !== undefined
-          ? dados.titular_telefone
-          : reserva.titular_telefone,
-      titular_email:
-        dados.titular_email !== undefined
-          ? dados.titular_email
-          : reserva.titular_email,
+      quantidade_pets: dados.quantidade_pets,
       quarto_id,
       regime_alimentacao_id,
       parceiro_id,

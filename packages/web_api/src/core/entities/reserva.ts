@@ -15,6 +15,8 @@ export interface ReservaProps {
   id: string
   hotel_id: string
   codigo: string
+  /** Hóspede cadastrado que é o titular (dados vêm dele). */
+  titular_id?: string | null
   titular_nome: string
   titular_telefone?: string | null
   titular_email?: string | null
@@ -69,6 +71,7 @@ export class Reserva {
   readonly id: string
   readonly hotel_id: string
   readonly codigo: string
+  readonly titular_id: string | null
   readonly titular_nome: string
   readonly titular_telefone: string | null
   readonly titular_email: string | null
@@ -171,6 +174,7 @@ export class Reserva {
     this.id = props.id
     this.hotel_id = props.hotel_id
     this.codigo = props.codigo
+    this.titular_id = props.titular_id ?? null
     this.titular_nome = nome
     this.titular_telefone = props.titular_telefone?.trim() || null
     this.titular_email = props.titular_email?.trim() || null
