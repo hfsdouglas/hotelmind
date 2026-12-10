@@ -74,6 +74,7 @@ export class GetDashboardOverviewUseCase {
       const item = plans.get(r.regime_id) ?? {
         meal_plan_id: r.regime_id,
         title: r.regime_titulo,
+        cor_pulseira: r.regime_cor_pulseira,
         quantity: 0,
       }
       item.quantity += r.quantidade_adultos + r.quantidade_criancas

@@ -6,6 +6,7 @@ export interface OccupyingReservationRow {
   quarto_id: string
   regime_id: string
   regime_titulo: string
+  regime_cor_pulseira: string
   quantidade_adultos: number
   quantidade_criancas: number
 }

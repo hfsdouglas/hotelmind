@@ -6,6 +6,7 @@ export interface DashboardOverviewParams {
 export interface DashboardMealPlanItem {
   meal_plan_id: string
   title: string
+  cor_pulseira: string
   quantity: number
 }
 

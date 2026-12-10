@@ -17,6 +17,7 @@ export type GetDashboardOverviewQuery = z.infer<
 const meal_plan_item_schema = z.object({
   meal_plan_id: z.string(),
   title: z.string(),
+  cor_pulseira: z.string(),
   quantity: z.number(),
 })
 
