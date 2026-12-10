@@ -90,7 +90,8 @@ export class BrasilApiProvider {
     try {
       response = await fetch(url, {
         method: 'GET',
-        headers: { accept: 'application/json' },
+        // BrasilAPI answers 403 to the default Node user agent on some endpoints
+        headers: { accept: 'application/json', 'user-agent': 'SuiteSync/1.0' },
         signal: AbortSignal.timeout(timeout_ms),
       })
     } catch (error) {

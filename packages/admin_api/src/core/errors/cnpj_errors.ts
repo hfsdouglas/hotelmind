@@ -13,8 +13,8 @@ export class CnpjNotFoundError extends Error {
 }
 
 export class CnpjServiceUnavailableError extends Error {
-  constructor() {
-    super('Serviço de consulta de CNPJ indisponível no momento.')
+  constructor(options?: ErrorOptions) {
+    super('Serviço de consulta de CNPJ indisponível no momento.', options)
     this.name = 'CnpjServiceUnavailableError'
   }
 }
