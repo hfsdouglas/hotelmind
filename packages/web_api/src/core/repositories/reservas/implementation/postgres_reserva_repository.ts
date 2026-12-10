@@ -10,6 +10,11 @@ import { Reserva } from '@/core/entities/reserva'
 import { ReservaHospede } from '@/core/entities/reserva_hospede'
 import { OrcamentoNaoConversivelError } from '@/core/errors/orcamento_errors'
 import { ReservaConflitoError } from '@/core/errors/reserva_errors'
+import {
+  type DiariaRecord,
+  from_diaria_record,
+  to_diaria_record,
+} from '@/core/repositories/diaria_record'
 import type { PaginatedResult } from '@/core/repositories/pagination'
 import { computeObjectSha256 } from '@/core/utils/canonical_hash'
 import { extract_hotel_prefix } from '@/core/utils/hotel_code'
@@ -22,11 +27,6 @@ import type {
   UpdateReservaData,
   UpsertFichaData,
 } from '../reserva_repository'
-import {
-  type DailyRateRecord,
-  from_daily_rate_record,
-  to_daily_rate_record,
-} from './daily_rate_record'
 
 function to_iso_date(d: Date | string | null | undefined): string | null {
   if (!d) return null
@@ -103,14 +103,14 @@ function map_reserva_row(row: any): Reserva {
     quantidade_adultos: row.quantidade_adultos,
     quantidade_criancas: row.quantidade_criancas,
     valor_total: row.valor_total.toString(),
-    gross_total: row.valor_bruto_total?.toString() ?? null,
-    discount_type: row.desconto_tipo ?? null,
-    discount_value: row.desconto_valor ?? null,
-    discount_total: row.valor_desconto_total?.toString() ?? null,
-    coupon_code: row.cupom_desconto ?? null,
-    discount_authorized_by_id: row.desconto_autorizado_por_id ?? null,
-    detalhamento_diarias: (row.detalhamento_diarias as DailyRateRecord[]).map(
-      from_daily_rate_record
+    valor_bruto_total: row.valor_bruto_total?.toString() ?? null,
+    desconto_tipo: row.desconto_tipo ?? null,
+    desconto_valor: row.desconto_valor ?? null,
+    valor_desconto_total: row.valor_desconto_total?.toString() ?? null,
+    cupom_desconto: row.cupom_desconto ?? null,
+    desconto_autorizado_por_id: row.desconto_autorizado_por_id ?? null,
+    detalhamento_diarias: (row.detalhamento_diarias as DiariaRecord[]).map(
+      from_diaria_record
     ),
     status: row.status as ReservaStatus,
     token_fnrh: row.token_fnrh,
@@ -222,14 +222,14 @@ export class PostgresReservaRepository implements IReservaRepository {
           quantidade_adultos: data.quantidade_adultos,
           quantidade_criancas: data.quantidade_criancas ?? 0,
           valor_total: data.valor_total,
-          valor_bruto_total: data.gross_total ?? data.valor_total,
-          desconto_tipo: data.discount_type ?? null,
-          desconto_valor: data.discount_value ?? null,
-          valor_desconto_total: data.discount_total ?? '0.00',
-          cupom_desconto: data.coupon_code ?? null,
-          desconto_autorizado_por_id: data.discount_authorized_by_id ?? null,
+          valor_bruto_total: data.valor_bruto_total ?? data.valor_total,
+          desconto_tipo: data.desconto_tipo ?? null,
+          desconto_valor: data.desconto_valor ?? null,
+          valor_desconto_total: data.valor_desconto_total ?? '0.00',
+          cupom_desconto: data.cupom_desconto ?? null,
+          desconto_autorizado_por_id: data.desconto_autorizado_por_id ?? null,
           detalhamento_diarias: data.detalhamento_diarias.map(
-            to_daily_rate_record
+            to_diaria_record
           ) as unknown as Prisma.InputJsonValue,
           status: data.status ?? 'a_confirmar',
           token_fnrh: data.token_fnrh,
@@ -298,15 +298,15 @@ export class PostgresReservaRepository implements IReservaRepository {
           quantidade_adultos: data.quantidade_adultos,
           quantidade_criancas: data.quantidade_criancas,
           valor_total: data.valor_total,
-          valor_bruto_total: data.gross_total,
-          desconto_tipo: data.discount_type,
-          desconto_valor: data.discount_value,
-          valor_desconto_total: data.discount_total,
-          cupom_desconto: data.coupon_code,
-          desconto_autorizado_por_id: data.discount_authorized_by_id,
+          valor_bruto_total: data.valor_bruto_total,
+          desconto_tipo: data.desconto_tipo,
+          desconto_valor: data.desconto_valor,
+          valor_desconto_total: data.valor_desconto_total,
+          cupom_desconto: data.cupom_desconto,
+          desconto_autorizado_por_id: data.desconto_autorizado_por_id,
           detalhamento_diarias: data.detalhamento_diarias
             ? (data.detalhamento_diarias.map(
-                to_daily_rate_record
+                to_diaria_record
               ) as unknown as Prisma.InputJsonValue)
             : undefined,
           status: data.status,

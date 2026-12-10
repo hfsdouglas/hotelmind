@@ -5,7 +5,7 @@ export const grupoSchema = z.object({
   descricao: z.string().optional(),
   status: z.enum(['S', 'N']).default('S'),
   master: z.enum(['S', 'N']).default('N'),
-  discount_limit: z
+  limite_desconto: z
     .number({ message: 'O limite deve estar entre 0 e 100.' })
     .min(0, 'O limite deve estar entre 0 e 100.')
     .max(100, 'O limite deve estar entre 0 e 100.')
@@ -14,7 +14,7 @@ export const grupoSchema = z.object({
       'Informe no máximo 2 casas decimais.'
     )
     .default(0),
-  unlimited_discount_allowed: z.boolean().default(false),
+  permite_desconto_ilimitado: z.boolean().default(false),
 })
 
 export type GrupoFormData = z.infer<typeof grupoSchema>

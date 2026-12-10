@@ -1,13 +1,13 @@
 import type {
-  DiscountType,
+  DescontoTipo,
   HotelTemaPublico,
   NoiteCalculadaOrcamento,
   OrcamentoStatus,
 } from '@hotelmind/contracts'
 import {
-  normalize_discount_value,
-  resolve_discount_totals,
-} from '@/core/entities/discount_totals'
+  normalize_desconto_valor,
+  resolve_desconto_totals,
+} from '@/core/entities/desconto_totals'
 import { is_valid_iso_date } from '@/core/entities/tarifario'
 import { OrcamentoValidationError } from '@/core/errors/orcamento_errors'
 
@@ -27,11 +27,11 @@ export interface OrcamentoProps {
   quantidade_criancas: number
   quantidade_pets: number
   valor_total: string
-  gross_total?: string | null
-  discount_type?: DiscountType | null
-  discount_value?: number | string | { toString(): string } | null
-  discount_total?: string | null
-  discount_authorized_by_id?: string | null
+  valor_bruto_total?: string | null
+  desconto_tipo?: DescontoTipo | null
+  desconto_valor?: number | string | { toString(): string } | null
+  valor_desconto_total?: string | null
+  desconto_autorizado_por_id?: string | null
   detalhamento_noites: NoiteCalculadaOrcamento[]
   token_publico: string
   status: OrcamentoStatus
@@ -96,11 +96,11 @@ export class Orcamento {
   readonly quantidade_criancas: number
   readonly quantidade_pets: number
   readonly valor_total: string
-  readonly gross_total: string
-  readonly discount_type: DiscountType | null
-  readonly discount_value: number | null
-  readonly discount_total: string
-  readonly discount_authorized_by_id: string | null
+  readonly valor_bruto_total: string
+  readonly desconto_tipo: DescontoTipo | null
+  readonly desconto_valor: number | null
+  readonly valor_desconto_total: string
+  readonly desconto_autorizado_por_id: string | null
   readonly detalhamento_noites: NoiteCalculadaOrcamento[]
   readonly token_publico: string
   readonly status: OrcamentoStatus
@@ -160,12 +160,12 @@ export class Orcamento {
       )
     }
 
-    const totals = resolve_discount_totals(
+    const totals = resolve_desconto_totals(
       {
         valor_total: props.valor_total,
-        gross_total: props.gross_total,
-        discount_total: props.discount_total,
-        nights: props.detalhamento_noites ?? [],
+        valor_bruto_total: props.valor_bruto_total,
+        valor_desconto_total: props.valor_desconto_total,
+        noites: props.detalhamento_noites ?? [],
       },
       message => new OrcamentoValidationError(message)
     )
@@ -183,11 +183,11 @@ export class Orcamento {
     this.quantidade_criancas = props.quantidade_criancas ?? 0
     this.quantidade_pets = props.quantidade_pets ?? 0
     this.valor_total = totals.valor_total
-    this.gross_total = totals.gross_total
-    this.discount_total = totals.discount_total
-    this.discount_type = props.discount_type ?? null
-    this.discount_value = normalize_discount_value(props.discount_value)
-    this.discount_authorized_by_id = props.discount_authorized_by_id ?? null
+    this.valor_bruto_total = totals.valor_bruto_total
+    this.valor_desconto_total = totals.valor_desconto_total
+    this.desconto_tipo = props.desconto_tipo ?? null
+    this.desconto_valor = normalize_desconto_valor(props.desconto_valor)
+    this.desconto_autorizado_por_id = props.desconto_autorizado_por_id ?? null
     this.detalhamento_noites = props.detalhamento_noites
     this.token_publico = props.token_publico
     this.status = props.status

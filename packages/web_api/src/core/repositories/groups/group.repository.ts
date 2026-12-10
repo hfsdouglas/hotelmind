@@ -14,8 +14,8 @@ export interface CreateGroupData {
   descricao?: string | null
   status?: string
   master?: string
-  discount_limit?: number
-  unlimited_discount_allowed?: boolean
+  limite_desconto?: number
+  permite_desconto_ilimitado?: boolean
 }
 
 export interface UpdateGroupData {
@@ -23,8 +23,8 @@ export interface UpdateGroupData {
   descricao?: string | null
   status?: string
   master?: string
-  discount_limit?: number
-  unlimited_discount_allowed?: boolean
+  limite_desconto?: number
+  permite_desconto_ilimitado?: boolean
 }
 
 export interface IGroupRepository {

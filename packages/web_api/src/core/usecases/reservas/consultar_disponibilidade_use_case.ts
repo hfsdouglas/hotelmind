@@ -1,4 +1,4 @@
-import type { AvailableRoomNight, QuartoDisponivel } from '@hotelmind/contracts'
+import type { AvailableRoomNoite, QuartoDisponivel } from '@hotelmind/contracts'
 import type { IQuartoRepository } from '@/core/repositories/quartos/quarto.repository'
 import type { IReservaRepository } from '@/core/repositories/reservas/reserva_repository'
 import type { ITarifarioRepository } from '@/core/repositories/tarifarios/tarifario.repository'
@@ -57,7 +57,7 @@ export class ConsultarDisponibilidadeUseCase {
     // 4. Calcular tarifas por categoria de quarto
     const categorias_calculo = new Map<
       string,
-      { valor_total: string; nights: AvailableRoomNight[] } | null
+      { valor_total: string; noites: AvailableRoomNoite[] } | null
     >()
     const categorias_ids = Array.from(new Set(livres.map(q => q.categoria_id)))
 
@@ -87,7 +87,7 @@ export class ConsultarDisponibilidadeUseCase {
 
         categorias_calculo.set(cat_id, {
           valor_total: calculo.valor_total,
-          nights: calculo.noites,
+          noites: calculo.noites,
         })
       } catch {
         // Sem cobertura de tarifa para o período ou regime
@@ -108,7 +108,7 @@ export class ConsultarDisponibilidadeUseCase {
           categoria_nome: quarto.categoria?.nome ?? '',
           limite_hospedes: quarto.limite_hospedes,
           valor_total: calculo.valor_total,
-          nights: calculo.nights,
+          noites: calculo.noites,
         })
       }
     }

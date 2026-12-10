@@ -56,7 +56,7 @@ Response: `{ data: T[], meta: { pagina, limite, total, ultima_pagina } }`.
   Examples: `create_hospede_use_case.ts`, `IHospedeRepository`,
   `HospedeNotFoundError`, `useCreateHospede`, `POST /hospedes`.
 - **Migration in progress**: the code is moving to this rule one domain at a
-  time (done: `hospede`). New code follows it; in a domain not migrated yet,
+  time (done: `hospede`, `desconto`/`diaria`). New code follows it; in a domain not migrated yet,
   rename the whole domain or keep its current names, never mix both.
 - **Biome** (`biome.json`) handles lint and format; run it instead of
   formatting by hand.

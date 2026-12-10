@@ -1,9 +1,9 @@
 import { z } from 'zod'
 import {
-  daily_rate_response_schema,
-  discount_body_fields,
-  discount_totals_response_fields,
-} from '@/schemas/discount/discount_schema'
+  desconto_body_fields,
+  desconto_totals_response_fields,
+  diaria_response_schema,
+} from '@/schemas/desconto/desconto_schema'
 
 export const reserva_params_schema = z.object({
   id: z.string().uuid(),
@@ -99,7 +99,7 @@ export const create_reserva_body_schema = z.object({
   quantidade_criancas: z.coerce.number().int().min(0).default(0),
   quantidade_pets: z.coerce.number().int().min(0).optional(),
   cupom_desconto: z.string().trim().max(50).nullable().optional(),
-  ...discount_body_fields,
+  ...desconto_body_fields,
   observacoes: z.string().trim().max(2000).nullable().optional(),
   // Vincula a posição 1 a um hóspede cadastrado do mesmo hotel.
   hospede_id: z.string().uuid().nullable().optional(),
@@ -132,7 +132,7 @@ export const update_reserva_body_schema = z.object({
   quantidade_criancas: z.coerce.number().int().min(0).optional(),
   quantidade_pets: z.coerce.number().int().min(0).optional(),
   cupom_desconto: z.string().trim().max(50).nullable().optional(),
-  ...discount_body_fields,
+  ...desconto_body_fields,
   status: z
     .enum([
       'a_confirmar',
@@ -250,9 +250,9 @@ export const reserva_response_schema = z.object({
   quantidade_adultos: z.number(),
   quantidade_criancas: z.number(),
   valor_total: z.string(),
-  ...discount_totals_response_fields,
+  ...desconto_totals_response_fields,
   cupom_desconto: z.string().nullable(),
-  detalhamento_diarias: z.array(daily_rate_response_schema),
+  detalhamento_diarias: z.array(diaria_response_schema),
   status: z.enum([
     'a_confirmar',
     'confirmada',
@@ -321,7 +321,7 @@ export const quarto_disponivel_schema = z.object({
   categoria_nome: z.string(),
   limite_hospedes: z.number(),
   valor_total: z.string(),
-  nights: z
+  noites: z
     .array(
       z.object({
         data: z.string(),

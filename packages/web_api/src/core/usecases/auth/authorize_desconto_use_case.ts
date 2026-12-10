@@ -1,39 +1,42 @@
-import type { DiscountAuthorizationResponse } from '@hotelmind/contracts'
+import type { DescontoAuthorizationResponse } from '@hotelmind/contracts'
 import { InvalidCredentialsError } from '@/core/errors/authentication_error'
-import { DiscountAttemptsExceededError } from '@/core/errors/discount_errors'
+import { DescontoAttemptsExceededError } from '@/core/errors/desconto_errors'
 import { UsuarioNotFoundError } from '@/core/errors/usuario_errors'
 import type { IUserRepository } from '@/core/repositories/users/user.repository'
-import type { DiscountAuthorizationService } from '@/core/services/discount_authorization_service'
+import type { DescontoAuthorizationService } from '@/core/services/desconto_authorization_service'
 import type { IPasswordHasher } from '@/core/services/password_hasher'
-import type { ResolveDiscountPolicyUseCase } from '@/core/usecases/auth/resolve_discount_policy_use_case'
+import type { ResolveDescontoPolicyUseCase } from '@/core/usecases/auth/resolve_desconto_policy_use_case'
 
 const MAX_FAILURES = 5
 const WINDOW_MS = 15 * 60 * 1000
 
-export interface AuthorizeDiscountInput {
+export interface AuthorizeDescontoInput {
   hotel_id: string
   requester_id: string
-  master_user_id: string
-  password: string
+  usuario_master_id: string
+  senha: string
 }
 
-export class AuthorizeDiscountUseCase {
+export class AuthorizeDescontoUseCase {
   /** Failed attempts (epoch ms) per hotel + master user. */
   private readonly failures = new Map<string, number[]>()
 
   constructor(
     private readonly user_repository: IUserRepository,
-    private readonly resolve_policy: ResolveDiscountPolicyUseCase,
+    private readonly resolve_policy: ResolveDescontoPolicyUseCase,
     private readonly password_hasher: IPasswordHasher,
-    private readonly authorization_service: DiscountAuthorizationService
+    private readonly authorization_service: DescontoAuthorizationService
   ) {}
 
   async execute(
-    input: AuthorizeDiscountInput
-  ): Promise<DiscountAuthorizationResponse> {
-    const { hotel_id, requester_id, master_user_id, password } = input
+    input: AuthorizeDescontoInput
+  ): Promise<DescontoAuthorizationResponse> {
+    const { hotel_id, requester_id, usuario_master_id, senha } = input
 
-    const master = await this.user_repository.findById(master_user_id, hotel_id)
+    const master = await this.user_repository.findById(
+      usuario_master_id,
+      hotel_id
+    )
     if (!master) throw new UsuarioNotFoundError()
 
     const policy = await this.resolve_policy.execute({
@@ -44,11 +47,11 @@ export class AuthorizeDiscountUseCase {
 
     const key = `${hotel_id}:${master.id}`
     if (this.recent_failures(key).length >= MAX_FAILURES) {
-      throw new DiscountAttemptsExceededError()
+      throw new DescontoAttemptsExceededError()
     }
 
     const valid_password = await this.password_hasher.compare(
-      password,
+      senha,
       master.senha
     )
     if (!valid_password) {

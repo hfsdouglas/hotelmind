@@ -1,37 +1,37 @@
 import { Input, Label, SegmentedButton } from '@hotelmind/ui'
 import { Tag } from 'lucide-react'
-import type { GeneralDiscountType } from '@/hooks/use_daily_discount'
+import type { DescontoTipo } from '@/hooks/use_desconto_diario'
 import { useNumericField } from '@/hooks/use_numeric_field'
 
-interface GeneralDiscountFieldProps {
-  type: GeneralDiscountType
+interface DescontoGeralFieldProps {
+  type: DescontoTipo
   value: number
-  onChangeType: (type: GeneralDiscountType) => void
+  onChangeType: (type: DescontoTipo) => void
   onChangeValue: (value: number) => void
-  coupon: string
-  onChangeCoupon: (coupon: string) => void
+  cupom: string
+  onChangeCupom: (cupom: string) => void
   disabled?: boolean
   error?: string | null
 }
 
-export function GeneralDiscountField({
+export function DescontoGeralField({
   type,
   value,
   onChangeType,
   onChangeValue,
-  coupon,
-  onChangeCoupon,
+  cupom,
+  onChangeCupom,
   disabled,
   error,
-}: GeneralDiscountFieldProps) {
+}: DescontoGeralFieldProps) {
   const field = useNumericField(value, onChangeValue)
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="space-y-1.5">
-        <Label htmlFor="general_discount">Desconto geral</Label>
+        <Label htmlFor="desconto_geral">Desconto geral</Label>
         <div className="flex items-center gap-2">
-          <SegmentedButton<GeneralDiscountType>
+          <SegmentedButton<DescontoTipo>
             aria-label="Tipo do desconto geral"
             className="w-auto shrink-0"
             variant="primary"
@@ -44,7 +44,7 @@ export function GeneralDiscountField({
             ]}
           />
           <Input
-            id="general_discount"
+            id="desconto_geral"
             type="number"
             step="any"
             inputMode="decimal"
@@ -67,8 +67,8 @@ export function GeneralDiscountField({
             maxLength={50}
             placeholder="Ex.: PROMO10"
             className="h-9 pl-9 uppercase"
-            value={coupon}
-            onChange={event => onChangeCoupon(event.target.value)}
+            value={cupom}
+            onChange={event => onChangeCupom(event.target.value)}
           />
         </div>
       </div>

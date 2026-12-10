@@ -7,12 +7,12 @@ import {
   TableHeader,
   TableRow,
 } from '@hotelmind/ui'
-import type { DailyRow } from '@/hooks/use_daily_discount'
+import type { DailyRow } from '@/hooks/use_desconto_diario'
 import { useNumericField } from '@/hooks/use_numeric_field'
 
-interface DailyRatesGridProps {
+interface DiariasGridProps {
   rows: DailyRow[]
-  onChangeDiscount: (index: number, percentage: number) => void
+  onChangeDesconto: (index: number, percentual: number) => void
   disabled?: boolean
 }
 
@@ -36,11 +36,11 @@ function next_day(iso: string) {
   return data.toISOString().slice(0, 10)
 }
 
-function invalid_percentage(value: number) {
+function percentual_invalido(value: number) {
   return !Number.isFinite(value) || value < 0 || value > 100
 }
 
-function DiscountField({
+function DescontoField({
   row,
   invalid,
   disabled,
@@ -51,7 +51,7 @@ function DiscountField({
   disabled?: boolean
   onChange: (value: number) => void
 }) {
-  const field = useNumericField(row.discount_percentage, onChange)
+  const field = useNumericField(row.pcdesconto, onChange)
   return (
     <Input
       type="number"
@@ -67,11 +67,11 @@ function DiscountField({
   )
 }
 
-export function DailyRatesGrid({
+export function DiariasGrid({
   rows,
-  onChangeDiscount,
+  onChangeDesconto,
   disabled,
-}: DailyRatesGridProps) {
+}: DiariasGridProps) {
   if (rows.length === 0) {
     return (
       <p className="rounded-lg border border-dashed border-muted-foreground/30 bg-muted/30 p-4 text-sm text-muted-foreground">
@@ -94,21 +94,21 @@ export function DailyRatesGrid({
       </TableHeader>
       <TableBody>
         {rows.map((row, index) => {
-          const invalid = invalid_percentage(row.discount_percentage)
+          const invalid = percentual_invalido(row.pcdesconto)
           return (
             <TableRow key={row.data}>
               <TableCell>{row.tarifario_nome}</TableCell>
               <TableCell>{format_date(row.data)}</TableCell>
               <TableCell>{format_date(next_day(row.data))}</TableCell>
               <TableCell className="text-right">
-                {format_currency(row.gross_value)}
+                {format_currency(row.vlbruto)}
               </TableCell>
               <TableCell>
-                <DiscountField
+                <DescontoField
                   row={row}
                   invalid={invalid}
                   disabled={disabled}
-                  onChange={value => onChangeDiscount(index, value)}
+                  onChange={value => onChangeDesconto(index, value)}
                 />
                 {invalid && (
                   <span className="block text-xs text-destructive">
@@ -117,7 +117,7 @@ export function DailyRatesGrid({
                 )}
               </TableCell>
               <TableCell className="text-right">
-                {format_currency(row.net_value)}
+                {format_currency(row.vlliquido)}
               </TableCell>
             </TableRow>
           )

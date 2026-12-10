@@ -18,8 +18,8 @@ export const login_response_schema = z.object({
     grupos_ids: z.string().nullable().optional(),
     funcao: z.string().nullable().optional(),
     master: z.boolean(),
-    unlimited_discount: z.boolean(),
-    discount_limit: z.number(),
+    desconto_ilimitado: z.boolean(),
+    limite_desconto: z.number(),
   }),
   hotel: z.object({
     id: z.string(),
@@ -45,8 +45,8 @@ export const me_response_schema = z.object({
     grupos_ids: z.string().nullable().optional(),
     funcao: z.string().nullable().optional(),
     master: z.boolean(),
-    unlimited_discount: z.boolean(),
-    discount_limit: z.number(),
+    desconto_ilimitado: z.boolean(),
+    limite_desconto: z.number(),
   }),
   hotel: z.object({
     id: z.string(),

@@ -7,8 +7,8 @@ export interface Grupo {
   descricao: string | null
   status: string
   master: GrupoMaster
-  discount_limit: number
-  unlimited_discount_allowed: boolean
+  limite_desconto: number
+  permite_desconto_ilimitado: boolean
   created_at: string
   updated_at: string
 }

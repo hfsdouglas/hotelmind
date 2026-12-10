@@ -1,9 +1,9 @@
 import type {
-  DiscountType,
+  DescontoTipo,
   ReservaStatus,
   UpdateReservaPayload,
 } from '@hotelmind/contracts'
-import { build_daily_rates } from '@/core/entities/daily_rates_with_discount'
+import { build_diarias } from '@/core/entities/diarias_with_desconto'
 import { Reserva } from '@/core/entities/reserva'
 import {
   ReservaConflitoError,
@@ -19,9 +19,9 @@ import type {
 } from '@/core/repositories/reservas/reserva_repository'
 import type { ITarifarioRepository } from '@/core/repositories/tarifarios/tarifario.repository'
 import {
-  type DiscountDeps,
-  DiscountRequestService,
-} from '@/core/services/discount_request_service'
+  type DescontoDeps,
+  DescontoRequestService,
+} from '@/core/services/desconto_request_service'
 import {
   type RealizationTimestamps,
   ReservaStatusService,
@@ -52,13 +52,13 @@ export class EditarReservaUseCase {
       tarifarios_repo,
       pricing_service
     ),
-    discounts?: DiscountDeps,
+    descontos?: DescontoDeps,
     private readonly now: () => Date = () => new Date()
   ) {
-    this.discount_request = new DiscountRequestService(discounts)
+    this.desconto_request = new DescontoRequestService(descontos)
   }
 
-  private readonly discount_request: DiscountRequestService
+  private readonly desconto_request: DescontoRequestService
 
   async execute(input: EditarReservaInput): Promise<Reserva> {
     const { reserva_id, hotel_id, dados } = input
@@ -74,7 +74,7 @@ export class EditarReservaUseCase {
       )
     }
 
-    await this.discount_request.validate_pets(hotel_id, dados.quantidade_pets)
+    await this.desconto_request.validate_pets(hotel_id, dados.quantidade_pets)
 
     const check_in = dados.check_in ?? reserva.check_in
     const check_out = dados.check_out ?? reserva.check_out
@@ -185,29 +185,29 @@ export class EditarReservaUseCase {
       quarto_mudou ||
       regime_alimentacao_id !== reserva.regime_alimentacao_id ||
       parceiro_mudou
-    const discounts_provided =
-      dados.general_discount !== undefined ||
-      dados.daily_discounts !== undefined
+    const descontos_provided =
+      dados.desconto_geral !== undefined ||
+      dados.descontos_diarios !== undefined
 
     let valor_total = reserva.valor_total
-    let gross_total = reserva.gross_total
-    let discount_total = reserva.discount_total
-    let discount_type: DiscountType | null = reserva.discount_type
-    let discount_value: number | null = reserva.discount_value
-    let discount_authorized_by_id: string | null =
-      reserva.discount_authorized_by_id
+    let valor_bruto_total = reserva.valor_bruto_total
+    let valor_desconto_total = reserva.valor_desconto_total
+    let desconto_tipo: DescontoTipo | null = reserva.desconto_tipo
+    let desconto_valor: number | null = reserva.desconto_valor
+    let desconto_autorizado_por_id: string | null =
+      reserva.desconto_autorizado_por_id
     let detalhamento_diarias = reserva.detalhamento_diarias
 
-    if (needs_repricing || discounts_provided) {
-      const gross_nights =
+    if (needs_repricing || descontos_provided) {
+      const noites_brutas =
         !needs_repricing && reserva.detalhamento_diarias.length > 0
           ? reserva.detalhamento_diarias.map(n => ({
               data: n.data,
               tarifario_id: n.tarifario_id,
               tarifario_nome: n.tarifario_nome,
-              valor_diaria: n.gross_value ?? n.valor_diaria,
+              valor_diaria: n.vlbruto ?? n.valor_diaria,
             }))
-          : await this.calculate_gross_nights({
+          : await this.calculate_noites_brutas({
               hotel_id,
               categoria_quarto_id: quarto.categoria_id,
               parceiro_id,
@@ -216,25 +216,22 @@ export class EditarReservaUseCase {
               regime_alimentacao_id,
             })
 
-      const discount = await this.discount_request.apply({
+      const desconto = await this.desconto_request.apply({
         hotel_id,
         user_id: input.user_id,
-        nights: gross_nights,
-        daily_discounts: dados.daily_discounts,
-        general_discount: dados.general_discount,
-        discount_authorization_token: dados.discount_authorization_token,
+        noites: noites_brutas,
+        descontos_diarios: dados.descontos_diarios,
+        desconto_geral: dados.desconto_geral,
+        token_autorizacao_desconto: dados.token_autorizacao_desconto,
       })
 
-      valor_total = discount.calculation.valor_total
-      gross_total = discount.calculation.gross_total
-      discount_total = discount.calculation.discount_total
-      discount_type = discount.discount_type
-      discount_value = discount.discount_value
-      discount_authorized_by_id = discount.discount_authorized_by_id
-      detalhamento_diarias = build_daily_rates(
-        gross_nights,
-        discount.calculation
-      )
+      valor_total = desconto.calculation.valor_total
+      valor_bruto_total = desconto.calculation.valor_bruto_total
+      valor_desconto_total = desconto.calculation.valor_desconto_total
+      desconto_tipo = desconto.desconto_tipo
+      desconto_valor = desconto.desconto_valor
+      desconto_autorizado_por_id = desconto.desconto_autorizado_por_id
+      detalhamento_diarias = build_diarias(noites_brutas, desconto.calculation)
     }
 
     // Reduzir pessoas remove as linhas da pivô acima do novo total, exceto
@@ -296,15 +293,15 @@ export class EditarReservaUseCase {
       quantidade_adultos,
       quantidade_criancas,
       valor_total,
-      gross_total,
-      discount_type,
-      discount_value,
-      discount_total,
-      coupon_code:
+      valor_bruto_total,
+      desconto_tipo,
+      desconto_valor,
+      valor_desconto_total,
+      cupom_desconto:
         dados.cupom_desconto !== undefined
           ? dados.cupom_desconto
-          : reserva.coupon_code,
-      discount_authorized_by_id,
+          : reserva.cupom_desconto,
+      desconto_autorizado_por_id,
       detalhamento_diarias,
       status: status_final,
       ...realization_timestamps,
@@ -338,7 +335,7 @@ export class EditarReservaUseCase {
     })
   }
 
-  private async calculate_gross_nights(params: {
+  private async calculate_noites_brutas(params: {
     hotel_id: string
     categoria_quarto_id: string
     parceiro_id: string | null | undefined

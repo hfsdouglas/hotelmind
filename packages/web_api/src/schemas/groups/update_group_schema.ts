@@ -1,13 +1,13 @@
 import { z } from 'zod'
-import { discount_limit_schema } from '@/schemas/groups/discount_limit_schema'
+import { limite_desconto_schema } from '@/schemas/groups/limite_desconto_schema'
 
 export const update_group_body_schema = z.object({
   grupo: z.string().min(1).max(100).optional(),
   descricao: z.string().nullable().optional(),
   status: z.enum(['S', 'N']).optional(),
   master: z.enum(['S', 'N']).optional(),
-  discount_limit: discount_limit_schema.optional(),
-  unlimited_discount_allowed: z.boolean().optional(),
+  limite_desconto: limite_desconto_schema.optional(),
+  permite_desconto_ilimitado: z.boolean().optional(),
 })
 
 export const sync_routes_body_schema = z.object({

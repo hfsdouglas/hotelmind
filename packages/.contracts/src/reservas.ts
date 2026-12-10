@@ -1,8 +1,8 @@
 import type {
-  DailyDiscountInput,
-  DiscountType,
-  GeneralDiscountInput,
-} from './discount.js'
+  DescontoDiarioInput,
+  DescontoGeralInput,
+  DescontoTipo,
+} from './desconto.js'
 
 export type ReservaStatus =
   | 'a_confirmar'
@@ -60,9 +60,9 @@ export interface DiariaReserva {
   tarifario_id: string
   tarifario_nome: string
   valor_diaria: string
-  gross_value?: string
-  discount_percentage?: number
-  net_value?: string
+  vlbruto?: string
+  pcdesconto?: number
+  vlliquido?: string
 }
 
 export interface ReservaLog {
@@ -91,11 +91,11 @@ export interface Reserva {
   quantidade_adultos: number
   quantidade_criancas: number
   valor_total: string
-  gross_total: string
-  discount_type: DiscountType | null
-  discount_value: number | null
-  discount_total: string
-  discount_authorized_by_id: string | null
+  valor_bruto_total: string
+  desconto_tipo: DescontoTipo | null
+  desconto_valor: number | null
+  valor_desconto_total: string
+  desconto_autorizado_por_id: string | null
   detalhamento_diarias: DiariaReserva[]
   status: ReservaStatus
   token_fnrh: string
@@ -135,9 +135,9 @@ export interface CreateReservaPayload {
   quantidade_criancas?: number
   quantidade_pets?: number
   cupom_desconto?: string | null
-  general_discount?: GeneralDiscountInput | null
-  daily_discounts?: DailyDiscountInput[]
-  discount_authorization_token?: string | null
+  desconto_geral?: DescontoGeralInput | null
+  descontos_diarios?: DescontoDiarioInput[]
+  token_autorizacao_desconto?: string | null
   observacoes?: string | null
   /** Links position 1 to an existing guest (create only). */
   hospede_id?: string | null
@@ -187,7 +187,7 @@ export interface ConsultarDisponibilidadeParams {
   ignorar_reserva_id?: string
 }
 
-export interface AvailableRoomNight {
+export interface AvailableRoomNoite {
   data: string
   tarifario_id: string
   tarifario_nome: string
@@ -201,7 +201,7 @@ export interface QuartoDisponivel {
   categoria_nome: string
   limite_hospedes: number
   valor_total: string
-  nights?: AvailableRoomNight[]
+  noites?: AvailableRoomNoite[]
 }
 
 export interface ReservaConflitoErro {

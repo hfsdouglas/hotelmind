@@ -16,13 +16,13 @@ export function GroupPermissionsSection({
       <h2 className="mb-4 text-base font-semibold">Permissões</h2>
       <div className="flex items-center gap-2">
         <Checkbox
-          id="unlimited_discount_allowed"
+          id="permite_desconto_ilimitado"
           checked={value}
           disabled={disabled}
           onCheckedChange={checked => onChange(checked === true)}
         />
         <Label
-          htmlFor="unlimited_discount_allowed"
+          htmlFor="permite_desconto_ilimitado"
           className="cursor-pointer font-normal"
         >
           Os usuários podem conceder desconto ilimitado no orçamento e na

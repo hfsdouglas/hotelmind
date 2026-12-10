@@ -45,11 +45,11 @@ import { HospedeSearchButton } from '@/components/hospedes/hospede_search_button
 import { HospedeVinculadoIndicator } from '@/components/hospedes/hospede_vinculado_indicator'
 import { ModalConverterOrcamento } from '@/components/orcamentos/modal_converter_orcamento'
 import { OrcamentoAcoesCompartilhamento } from '@/components/orcamentos/orcamento_acoes_compartilhamento'
-import { DailyDiscountSection } from '@/components/reservas/daily_discount_section'
-import type { GrossNight } from '@/hooks/use_daily_discount'
-import { useDiscountControl } from '@/hooks/use_discount_control'
+import { DescontoDiarioSection } from '@/components/reservas/desconto_diario_section'
+import { useDescontoControl } from '@/hooks/use_desconto_control'
+import type { NoiteBruta } from '@/hooks/use_desconto_diario'
 import { usePageTitle } from '@/hooks/use_document_title'
-import { useEditDiscountNights } from '@/hooks/use_edit_discount_nights'
+import { useEditDescontoNoites } from '@/hooks/use_edit_desconto_noites'
 import { useVinculoHospedeForm } from '@/hooks/use_hospede_link_form'
 import { mask_phone, unmask_phone, usePhoneMask } from '@/hooks/use_phone_mask'
 
@@ -84,42 +84,42 @@ const editOrcamentoSchema = z.object({
 
 type EditOrcamentoFormData = z.infer<typeof editOrcamentoSchema>
 
-function enumerateNights(checkIn: string, checkOut: string): string[] {
+function enumerateNoites(checkIn: string, checkOut: string): string[] {
   if (!checkIn || !checkOut || checkIn >= checkOut) return []
-  const nights: string[] = []
+  const noites: string[] = []
   const [sy, sm, sd] = checkIn.split('-').map(Number)
   const current = new Date(Date.UTC(sy, sm - 1, sd))
   while (true) {
     const iso = current.toISOString().slice(0, 10)
     if (iso >= checkOut) break
-    nights.push(iso)
+    noites.push(iso)
     current.setUTCDate(current.getUTCDate() + 1)
   }
-  return nights
+  return noites
 }
 
 function calculateCategoryTariff(
   categoriaId: string,
   regimeId: string,
-  nights: string[],
+  noites: string[],
   tarifarios: Tarifario[]
 ): {
   coberto: boolean
   valorTotal: number
   menorDiaria: number
   motivoIncoberto?: string
-  nights: GrossNight[]
+  noites: NoiteBruta[]
 } {
-  if (nights.length === 0 || !regimeId || !categoriaId) {
-    return { coberto: false, valorTotal: 0, menorDiaria: 0, nights: [] }
+  if (noites.length === 0 || !regimeId || !categoriaId) {
+    return { coberto: false, valorTotal: 0, menorDiaria: 0, noites: [] }
   }
-  const priced_nights: GrossNight[] = []
+  const priced_noites: NoiteBruta[] = []
 
   let total = 0
   let menorDiaria = Infinity
   let minStayRequired = 0
 
-  for (const night of nights) {
+  for (const noite of noites) {
     const matchingTarifarios = tarifarios.filter(t => {
       if (!t.ativo) return false
       const matchesCategory =
@@ -128,23 +128,23 @@ function calculateCategoryTariff(
           : t.categoria_quarto_id === categoriaId
       if (!matchesCategory) return false
       if (t.regime_alimentacao_id !== regimeId) return false
-      return t.datas?.includes(night)
+      return t.datas?.includes(noite)
     })
 
     for (const t of matchingTarifarios) {
-      const minNights = t.minimo_diarias ?? 1
-      if (minNights > minStayRequired) {
-        minStayRequired = minNights
+      const minNoites = t.minimo_diarias ?? 1
+      if (minNoites > minStayRequired) {
+        minStayRequired = minNoites
       }
     }
 
     const elegiveis = matchingTarifarios.filter(
-      t => nights.length >= (t.minimo_diarias ?? 1)
+      t => noites.length >= (t.minimo_diarias ?? 1)
     )
 
     if (elegiveis.length === 0) {
       const motivo =
-        matchingTarifarios.length > 0 && minStayRequired > nights.length
+        matchingTarifarios.length > 0 && minStayRequired > noites.length
           ? `Mínimo ${minStayRequired} ${minStayRequired === 1 ? 'diária' : 'diárias'}`
           : undefined
       return {
@@ -152,7 +152,7 @@ function calculateCategoryTariff(
         valorTotal: 0,
         menorDiaria: 0,
         motivoIncoberto: motivo,
-        nights: [],
+        noites: [],
       }
     }
 
@@ -160,9 +160,9 @@ function calculateCategoryTariff(
       Number(t.valor_diaria) < Number(min.valor_diaria) ? t : min
     )
     const menor = Number(cheapest_tariff.valor_diaria)
-    priced_nights.push({
-      data: night,
-      gross_value: menor,
+    priced_noites.push({
+      data: noite,
+      vlbruto: menor,
       tarifario_nome: cheapest_tariff.nome,
     })
 
@@ -174,7 +174,7 @@ function calculateCategoryTariff(
     coberto: true,
     valorTotal: total,
     menorDiaria: menorDiaria === Infinity ? 0 : menorDiaria,
-    nights: priced_nights,
+    noites: priced_noites,
   }
 }
 
@@ -293,8 +293,8 @@ export function EditarOrcamentoPage() {
   const watch_categoria_id = watch('categoria_quarto_id')
   const watch_parceiro_id = watch('parceiro_id')
 
-  const nights = useMemo(
-    () => enumerateNights(watch_check_in, watch_check_out),
+  const noites = useMemo(
+    () => enumerateNoites(watch_check_in, watch_check_out),
     [watch_check_in, watch_check_out]
   )
 
@@ -305,14 +305,14 @@ export function EditarOrcamentoPage() {
 
   const regimesWithStatus = useMemo(() => {
     return regimes.map(regime => {
-      if (nights.length === 0) {
+      if (noites.length === 0) {
         return { ...regime, temCobertura: false, suitesDisponiveis: 0 }
       }
       const suites = categorias.filter(cat => {
         const calc = calculateCategoryTariff(
           cat.id,
           regime.id,
-          nights,
+          noites,
           tarifariosFiltrados
         )
         return calc.coberto
@@ -323,16 +323,16 @@ export function EditarOrcamentoPage() {
         suitesDisponiveis: suites.length,
       }
     })
-  }, [regimes, categorias, nights, tarifariosFiltrados])
+  }, [regimes, categorias, noites, tarifariosFiltrados])
 
   const suitesCalculadas = useMemo(() => {
-    if (nights.length === 0 || !watch_regime_id) return []
+    if (noites.length === 0 || !watch_regime_id) return []
 
     const list = categorias.map(cat => {
       const calc = calculateCategoryTariff(
         cat.id,
         watch_regime_id,
-        nights,
+        noites,
         tarifariosFiltrados
       )
       return {
@@ -348,7 +348,7 @@ export function EditarOrcamentoPage() {
     return list
   }, [
     categorias,
-    nights,
+    noites,
     watch_regime_id,
     tarifariosFiltrados,
     watch_parceiro_id,
@@ -369,26 +369,26 @@ export function EditarOrcamentoPage() {
         watch_categoria_id !== orcamento.categoria_quarto_id ||
         (watch_parceiro_id || null) !== (orcamento.parceiro_id ?? null))
   )
-  const recalculated_nights = useMemo(
-    () => selectedSuite?.nights ?? [],
+  const recalculated_noites = useMemo(
+    () => selectedSuite?.noites ?? [],
     [selectedSuite]
   )
-  const saved_nights = useMemo(
+  const saved_noites = useMemo(
     () => orcamento?.detalhamento_noites ?? [],
     [orcamento]
   )
-  const { nights: discount_nights, initial } = useEditDiscountNights({
-    saved_nights,
-    discount_type: orcamento?.discount_type ?? null,
-    discount_value:
-      orcamento?.discount_value != null
-        ? Number(orcamento.discount_value)
+  const { noites: desconto_noites, initial } = useEditDescontoNoites({
+    saved_noites,
+    desconto_tipo: orcamento?.desconto_tipo ?? null,
+    desconto_valor:
+      orcamento?.desconto_valor != null
+        ? Number(orcamento.desconto_valor)
         : null,
     pricing_changed,
-    recalculated_nights,
+    recalculated_noites,
   })
-  const discountControl = useDiscountControl(discount_nights, { initial })
-  const coupon = watch('cupom_desconto') ?? ''
+  const descontoControl = useDescontoControl(desconto_noites, { initial })
+  const cupom = watch('cupom_desconto') ?? ''
 
   const mutation = useMutation({
     mutationFn: (data: EditOrcamentoFormData) => {
@@ -412,7 +412,7 @@ export function EditarOrcamentoPage() {
         // (legado aprovado inalterado omite a situação).
         ...(status_put && { status: status_put }),
         observacoes: data.observacoes,
-        ...discountControl.buildPayload(),
+        ...descontoControl.buildPayload(),
         lead: {
           nome: data.lead_nome,
           telefone: unmask_phone(data.lead_telefone),
@@ -439,9 +439,9 @@ export function EditarOrcamentoPage() {
     }) => {
       if (
         error.response?.status === 403 &&
-        error.response?.data?.code === 'DISCOUNT_LIMIT_EXCEEDED'
+        error.response?.data?.code === 'LIMITE_DESCONTO_EXCEEDED'
       ) {
-        discountControl.reopenOnApiRefusal()
+        descontoControl.reopenOnApiRefusal()
         return
       }
       const msg =
@@ -451,7 +451,7 @@ export function EditarOrcamentoPage() {
   })
 
   const onSubmit = handleSubmit(data => {
-    if (!discountControl.discount.valid) return
+    if (!descontoControl.desconto.valid) return
     if (
       data.status === 'aprovado' &&
       (orcamento?.status === 'cancelado' || orcamento?.status === 'expirado')
@@ -529,7 +529,7 @@ export function EditarOrcamentoPage() {
                   : formatarMoeda(orcamento.valor_total)}
               </p>
               <p className="text-xs text-muted-foreground">
-                {nights.length} {nights.length === 1 ? 'diária' : 'diárias'}
+                {noites.length} {noites.length === 1 ? 'diária' : 'diárias'}
               </p>
             </div>
 
@@ -767,12 +767,12 @@ export function EditarOrcamentoPage() {
               </div>
             </div>
 
-            {nights.length > 0 && (
+            {noites.length > 0 && (
               <div className="flex items-center gap-2 rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-xs font-medium text-primary">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
                 <span>
-                  Período selecionado: {nights.length}{' '}
-                  {nights.length === 1 ? 'diária' : 'diárias'} (
+                  Período selecionado: {noites.length}{' '}
+                  {noites.length === 1 ? 'diária' : 'diárias'} (
                   {formatarDataBR(watch_check_in)} até{' '}
                   {formatarDataBR(watch_check_out)})
                 </span>
@@ -832,7 +832,7 @@ export function EditarOrcamentoPage() {
                 Regime de Alimentação
               </h2>
             </div>
-            {nights.length === 0 ? (
+            {noites.length === 0 ? (
               <div className="flex items-center gap-2.5 rounded-lg border border-dashed border-muted-foreground/30 bg-muted/30 p-4 text-sm text-muted-foreground">
                 <Info className="h-5 w-5 shrink-0 text-muted-foreground" />
                 <p>
@@ -934,7 +934,7 @@ export function EditarOrcamentoPage() {
                 Acomodação
               </h2>
             </div>
-            {nights.length === 0 || !watch_regime_id ? (
+            {noites.length === 0 || !watch_regime_id ? (
               <div className="flex items-center gap-2.5 rounded-lg border border-dashed border-muted-foreground/30 bg-muted/30 p-4 text-sm text-muted-foreground">
                 <Info className="h-5 w-5 shrink-0 text-muted-foreground" />
                 <p>
@@ -1014,13 +1014,13 @@ export function EditarOrcamentoPage() {
                                 {formatarMoeda(suite.valorTotal)}
                               </span>
                               <span className="text-xs text-muted-foreground">
-                                / total ({nights.length}{' '}
-                                {nights.length === 1 ? 'diária' : 'diárias'})
+                                / total ({noites.length}{' '}
+                                {noites.length === 1 ? 'diária' : 'diárias'})
                               </span>
                             </div>
                             <p className="text-xs text-muted-foreground">
                               Média de{' '}
-                              {formatarMoeda(suite.valorTotal / nights.length)}{' '}
+                              {formatarMoeda(suite.valorTotal / noites.length)}{' '}
                               / noite
                             </p>
                           </div>
@@ -1053,7 +1053,7 @@ export function EditarOrcamentoPage() {
           </section>
 
           {/* RESUMO PROVISÓRIO SE SELECIONADO */}
-          {selectedSuite && selectedRegime && nights.length > 0 && (
+          {selectedSuite && selectedRegime && noites.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm">
               <div className="flex items-center gap-2">
                 <DollarSign className="h-5 w-5 text-primary" />
@@ -1063,7 +1063,7 @@ export function EditarOrcamentoPage() {
                     {selectedRegime.titulo}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {nights.length} {nights.length === 1 ? 'noite' : 'noites'} (
+                    {noites.length} {noites.length === 1 ? 'noite' : 'noites'} (
                     {formatarDataBR(watch_check_in)} a{' '}
                     {formatarDataBR(watch_check_out)})
                   </p>
@@ -1080,11 +1080,11 @@ export function EditarOrcamentoPage() {
             </div>
           )}
 
-          {/* DAILY RATES AND DISCOUNTS */}
-          <DailyDiscountSection
-            control={discountControl}
-            coupon={coupon}
-            onChangeCoupon={value =>
+          {/* DAILY RATES AND DESCONTOS */}
+          <DescontoDiarioSection
+            control={descontoControl}
+            cupom={cupom}
+            onChangeCupom={value =>
               setValue('cupom_desconto', value, { shouldValidate: true })
             }
           />

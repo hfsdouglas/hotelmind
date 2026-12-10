@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import type { CreateReservaPayload } from '@hotelmind/contracts'
-import { build_daily_rates } from '@/core/entities/daily_rates_with_discount'
+import { build_diarias } from '@/core/entities/diarias_with_desconto'
 import { Reserva } from '@/core/entities/reserva'
 import {
   ReservaConflitoError,
@@ -16,9 +16,9 @@ import type {
 } from '@/core/repositories/reservas/reserva_repository'
 import type { ITarifarioRepository } from '@/core/repositories/tarifarios/tarifario.repository'
 import {
-  type DiscountDeps,
-  DiscountRequestService,
-} from '@/core/services/discount_request_service'
+  type DescontoDeps,
+  DescontoRequestService,
+} from '@/core/services/desconto_request_service'
 import { find_hospede_vinculado } from '@/core/services/hospede_vinculado_service'
 import { TarifarioPricingService } from '@/core/services/tarifario_pricing_service'
 import { TitularHospedeService } from '@/core/services/titular_hospede_service'
@@ -44,10 +44,10 @@ export class CriarReservaUseCase {
       tarifarios_repo,
       pricing_service
     ),
-    discounts?: DiscountDeps,
+    descontos?: DescontoDeps,
     private readonly hospedes_repo?: IHospedeRepository
   ) {
-    this.discount_request = new DiscountRequestService(discounts)
+    this.desconto_request = new DescontoRequestService(descontos)
     this.titular_service = new TitularHospedeService(
       hospedes_repo,
       reserva_hospedes_repo
@@ -56,7 +56,7 @@ export class CriarReservaUseCase {
 
   private readonly titular_service: TitularHospedeService
 
-  private readonly discount_request: DiscountRequestService
+  private readonly desconto_request: DescontoRequestService
 
   async execute(input: CriarReservaInput): Promise<Reserva> {
     const final_parceiro_id = input.parceiro_id ?? input.parceiro_comercial_id
@@ -92,7 +92,7 @@ export class CriarReservaUseCase {
     }
     this.titular_service.validate(titular_input)
 
-    await this.discount_request.validate_pets(hotel_id, input.quantidade_pets)
+    await this.desconto_request.validate_pets(hotel_id, input.quantidade_pets)
 
     // 1. Validar datas
     if (check_in >= check_out) {
@@ -169,13 +169,13 @@ export class CriarReservaUseCase {
       tarifarios: do_regime,
     })
 
-    const discount = await this.discount_request.apply({
+    const desconto = await this.desconto_request.apply({
       hotel_id,
       user_id,
-      nights: calculo.noites,
-      daily_discounts: input.daily_discounts,
-      general_discount: input.general_discount,
-      discount_authorization_token: input.discount_authorization_token,
+      noites: calculo.noites,
+      descontos_diarios: input.descontos_diarios,
+      desconto_geral: input.desconto_geral,
+      token_autorizacao_desconto: input.token_autorizacao_desconto,
     })
 
     // 5. Verificar conflito da suíte
@@ -224,17 +224,14 @@ export class CriarReservaUseCase {
       check_out,
       quantidade_adultos,
       quantidade_criancas,
-      valor_total: discount.calculation.valor_total,
-      gross_total: discount.calculation.gross_total,
-      discount_type: discount.discount_type,
-      discount_value: discount.discount_value,
-      discount_total: discount.calculation.discount_total,
-      coupon_code: input.cupom_desconto,
-      discount_authorized_by_id: discount.discount_authorized_by_id,
-      detalhamento_diarias: build_daily_rates(
-        calculo.noites,
-        discount.calculation
-      ),
+      valor_total: desconto.calculation.valor_total,
+      valor_bruto_total: desconto.calculation.valor_bruto_total,
+      desconto_tipo: desconto.desconto_tipo,
+      desconto_valor: desconto.desconto_valor,
+      valor_desconto_total: desconto.calculation.valor_desconto_total,
+      cupom_desconto: input.cupom_desconto,
+      desconto_autorizado_por_id: desconto.desconto_autorizado_por_id,
+      detalhamento_diarias: build_diarias(calculo.noites, desconto.calculation),
       status: 'a_confirmar',
       token_fnrh,
       token_fnrh_ativo: true,

@@ -1,49 +1,49 @@
 import { useState } from 'react'
 import {
-  type DailyDiscountOptions,
-  type DiscountsPayload,
-  type GrossNight,
-  useDailyDiscount,
-} from '@/hooks/use_daily_discount'
-import { useDiscountPolicy } from '@/hooks/use_discount_policy'
+  type DescontoDiarioOptions,
+  type DescontosPayload,
+  type NoiteBruta,
+  useDescontoDiario,
+} from '@/hooks/use_desconto_diario'
+import { useDescontoPolicy } from '@/hooks/use_desconto_policy'
 
 interface LimitModalState {
   open: boolean
   limit: number
-  discount: number
+  desconto: number
 }
 
-const MODAL_CLOSED: LimitModalState = { open: false, limit: 0, discount: 0 }
+const MODAL_CLOSED: LimitModalState = { open: false, limit: 0, desconto: 0 }
 
 /**
  * Per-night / general discount state plus the limit enforcement flow: blur out
  * of the discount inputs above the user's limit opens the master authorization
  * modal; the resulting token travels with the submit payload.
  */
-export function useDiscountControl(
-  nights: GrossNight[],
-  options?: DailyDiscountOptions
+export function useDescontoControl(
+  noites: NoiteBruta[],
+  options?: DescontoDiarioOptions
 ) {
-  const policy = useDiscountPolicy()
-  const discount = useDailyDiscount(nights, options)
+  const policy = useDescontoPolicy()
+  const desconto = useDescontoDiario(noites, options)
   const [token, setToken] = useState<string | null>(null)
   const [authorizedUntil, setAuthorizedUntil] = useState(0)
   const [modal, setModal] = useState<LimitModalState>(MODAL_CLOSED)
 
-  const effective = discount.effective_percentage
+  const effective = desconto.percentual_efetivo
   const needsAuthorization = policy.exceedsLimit(effective)
 
-  function openModal(percentage: number) {
+  function openModal(percentual: number) {
     setModal({
       open: true,
-      limit: policy.discount_limit,
-      discount: percentage,
+      limit: policy.limite_desconto,
+      desconto: percentual,
     })
   }
 
   /** Called when focus leaves every discount input. */
   function checkLimit() {
-    if (!discount.valid || !discount.dirty) return
+    if (!desconto.valid || !desconto.dirty) return
     if (!policy.exceedsLimit(effective)) return
     if (token && effective <= authorizedUntil) return
     openModal(effective)
@@ -51,12 +51,12 @@ export function useDiscountControl(
 
   function confirmAuthorization(new_token: string) {
     setToken(new_token)
-    setAuthorizedUntil(modal.discount)
+    setAuthorizedUntil(modal.desconto)
     setModal(MODAL_CLOSED)
   }
 
   function cancelAuthorization() {
-    discount.clampToPercentage(policy.discount_limit)
+    desconto.clampToPercentual(policy.limite_desconto)
     setModal(MODAL_CLOSED)
   }
 
@@ -67,20 +67,20 @@ export function useDiscountControl(
     openModal(effective)
   }
 
-  function buildPayload(): DiscountsPayload & {
-    discount_authorization_token?: string
+  function buildPayload(): DescontosPayload & {
+    token_autorizacao_desconto?: string
   } {
-    const payload: DiscountsPayload & {
-      discount_authorization_token?: string
-    } = { ...discount.buildPayload() }
-    if (token && discount.dirty && needsAuthorization) {
-      payload.discount_authorization_token = token
+    const payload: DescontosPayload & {
+      token_autorizacao_desconto?: string
+    } = { ...desconto.buildPayload() }
+    if (token && desconto.dirty && needsAuthorization) {
+      payload.token_autorizacao_desconto = token
     }
     return payload
   }
 
   return {
-    discount,
+    desconto,
     modal,
     checkLimit,
     confirmAuthorization,

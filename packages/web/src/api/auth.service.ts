@@ -1,6 +1,6 @@
 import type {
-  DiscountAuthorizationPayload,
-  DiscountAuthorizationResponse,
+  DescontoAuthorizationPayload,
+  DescontoAuthorizationResponse,
 } from '@hotelmind/contracts'
 import { routesService } from '@/api/routes.service'
 import { api } from '@/lib/axios'
@@ -16,8 +16,8 @@ export interface MeResponse {
     grupos_ids?: string | null
     funcao?: string | null
     master: boolean
-    unlimited_discount: boolean
-    discount_limit: number
+    desconto_ilimitado: boolean
+    limite_desconto: number
   }
   hotel: {
     id: string
@@ -55,12 +55,9 @@ export const authService = {
     const { data: session } = await api.get<MeResponse>('/auth/me')
     return { ...session, rotas: await resolve_menu(session.rota_ids) }
   },
-  authorizeDiscount: (data: DiscountAuthorizationPayload) =>
+  authorizeDesconto: (data: DescontoAuthorizationPayload) =>
     api
-      .post<DiscountAuthorizationResponse>(
-        '/auth/discount-authorizations',
-        data
-      )
+      .post<DescontoAuthorizationResponse>('/auth/autorizacoes-desconto', data)
       .then(res => res.data),
   logout: () =>
     api.post<{ message: string }>('/auth/logout').then(res => res.data),
