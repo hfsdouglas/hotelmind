@@ -1,5 +1,4 @@
 import type {
-  DiariaReserva,
   FichaFnrh,
   FichaPreenchidaPor,
   FichaStatus,
@@ -23,6 +22,11 @@ import type {
   UpdateReservaData,
   UpsertFichaData,
 } from '../reserva_repository'
+import {
+  type DailyRateRecord,
+  from_daily_rate_record,
+  to_daily_rate_record,
+} from './daily_rate_record'
 
 function to_iso_date(d: Date | string | null | undefined): string | null {
   if (!d) return null
@@ -105,7 +109,9 @@ function map_reserva_row(row: any): Reserva {
     discount_total: row.valor_desconto_total?.toString() ?? null,
     coupon_code: row.cupom_desconto ?? null,
     discount_authorized_by_id: row.desconto_autorizado_por_id ?? null,
-    detalhamento_diarias: row.detalhamento_diarias as DiariaReserva[],
+    detalhamento_diarias: (row.detalhamento_diarias as DailyRateRecord[]).map(
+      from_daily_rate_record
+    ),
     status: row.status as ReservaStatus,
     token_fnrh: row.token_fnrh,
     token_fnrh_ativo: row.token_fnrh_ativo,
@@ -222,8 +228,9 @@ export class PostgresReservaRepository implements IReservaRepository {
           valor_desconto_total: data.discount_total ?? '0.00',
           cupom_desconto: data.coupon_code ?? null,
           desconto_autorizado_por_id: data.discount_authorized_by_id ?? null,
-          detalhamento_diarias:
-            data.detalhamento_diarias as unknown as Prisma.InputJsonValue,
+          detalhamento_diarias: data.detalhamento_diarias.map(
+            to_daily_rate_record
+          ) as unknown as Prisma.InputJsonValue,
           status: data.status ?? 'a_confirmar',
           token_fnrh: data.token_fnrh,
           token_fnrh_ativo: data.token_fnrh_ativo ?? true,
@@ -298,7 +305,9 @@ export class PostgresReservaRepository implements IReservaRepository {
           cupom_desconto: data.coupon_code,
           desconto_autorizado_por_id: data.discount_authorized_by_id,
           detalhamento_diarias: data.detalhamento_diarias
-            ? (data.detalhamento_diarias as unknown as Prisma.InputJsonValue)
+            ? (data.detalhamento_diarias.map(
+                to_daily_rate_record
+              ) as unknown as Prisma.InputJsonValue)
             : undefined,
           status: data.status,
           token_fnrh: data.token_fnrh,
