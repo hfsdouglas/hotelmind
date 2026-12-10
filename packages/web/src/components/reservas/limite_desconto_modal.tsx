@@ -19,15 +19,15 @@ import { useState } from 'react'
 import { authService } from '@/api/auth.service'
 import { usuariosService } from '@/api/usuarios.service'
 
-interface DiscountLimitModalProps {
+interface LimiteDescontoModalProps {
   open: boolean
   limit: number
-  discount: number
+  desconto: number
   onConfirm: (token: string) => void
   onCancel: () => void
 }
 
-function format_percentage(value: number) {
+function format_percentual(value: number) {
   return `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 }).format(value)}%`
 }
 
@@ -41,15 +41,15 @@ function error_message(err: any) {
   return 'Não foi possível validar a autorização.'
 }
 
-export function DiscountLimitModal({
+export function LimiteDescontoModal({
   open,
   limit,
-  discount,
+  desconto,
   onConfirm,
   onCancel,
-}: DiscountLimitModalProps) {
+}: LimiteDescontoModalProps) {
   const [masterId, setMasterId] = useState('')
-  const [password, setPassword] = useState('')
+  const [senha, setSenha] = useState('')
 
   const { data: masters, isPending } = useQuery({
     queryKey: ['usuarios', 'masters'],
@@ -59,9 +59,9 @@ export function DiscountLimitModal({
 
   const mutation = useMutation({
     mutationFn: () =>
-      authService.authorizeDiscount({ master_user_id: masterId, password }),
+      authService.authorizeDesconto({ usuario_master_id: masterId, senha }),
     onSuccess: ({ token }) => {
-      setPassword('')
+      setSenha('')
       onConfirm(token)
     },
   })
@@ -69,13 +69,13 @@ export function DiscountLimitModal({
   const withoutMasters = !isPending && (masters?.length ?? 0) === 0
   const canConfirm =
     Boolean(masterId) &&
-    password.length > 0 &&
+    senha.length > 0 &&
     !mutation.isPending &&
     !withoutMasters
 
   function handleOpenChange(next_open: boolean) {
     if (next_open) return
-    setPassword('')
+    setSenha('')
     mutation.reset()
     onCancel()
   }
@@ -86,8 +86,8 @@ export function DiscountLimitModal({
         <DialogHeader>
           <DialogTitle>Desconto acima do limite</DialogTitle>
           <DialogDescription>
-            O limite de desconto do seu perfil é {format_percentage(limit)}.
-            Você informou {format_percentage(discount)}. Peça a um usuário
+            O limite de desconto do seu perfil é {format_percentual(limit)}.
+            Você informou {format_percentual(desconto)}. Peça a um usuário
             master para liberar.
           </DialogDescription>
         </DialogHeader>
@@ -102,14 +102,14 @@ export function DiscountLimitModal({
           }}
         >
           <div className="space-y-1.5">
-            <Label htmlFor="master_discount">Usuário master</Label>
+            <Label htmlFor="master_desconto">Usuário master</Label>
             {withoutMasters ? (
               <p className="text-sm text-muted-foreground">
                 Nenhum usuário master disponível
               </p>
             ) : (
               <Select value={masterId} onValueChange={setMasterId}>
-                <SelectTrigger id="master_discount" aria-label="Usuário master">
+                <SelectTrigger id="master_desconto" aria-label="Usuário master">
                   <SelectValue placeholder="Selecione o usuário master" />
                 </SelectTrigger>
                 <SelectContent>
@@ -124,13 +124,13 @@ export function DiscountLimitModal({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="master_discount_password">Senha do master</Label>
+            <Label htmlFor="master_desconto_password">Senha do master</Label>
             <Input
-              id="master_discount_password"
+              id="master_desconto_password"
               type="password"
               autoComplete="off"
-              value={password}
-              onChange={event => setPassword(event.target.value)}
+              value={senha}
+              onChange={event => setSenha(event.target.value)}
             />
           </div>
 

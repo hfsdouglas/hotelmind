@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
-/** Percentage 0..100 with at most 2 decimals. */
-export const discount_limit_schema = z
+/** Percentual 0..100 with at most 2 decimals. */
+export const limite_desconto_schema = z
   .number()
   .min(0)
   .max(100)

@@ -9,8 +9,8 @@ export interface AuthUser {
   /** Display role (names of the user's groups); absent when unknown. */
   funcao?: string | null
   master: boolean
-  unlimited_discount: boolean
-  discount_limit: number
+  desconto_ilimitado: boolean
+  limite_desconto: number
 }
 
 export interface AuthHotel {

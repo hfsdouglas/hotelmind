@@ -1,6 +1,6 @@
 import type {
+  DescontoTipo,
   DiariaReserva,
-  DiscountType,
   FichaFnrh,
   FichaPreenchidaPor,
   FichaStatus,
@@ -26,12 +26,12 @@ export interface CreateReservaData {
   quantidade_adultos: number
   quantidade_criancas?: number
   valor_total: string
-  gross_total?: string
-  discount_type?: DiscountType | null
-  discount_value?: number | null
-  discount_total?: string
-  coupon_code?: string | null
-  discount_authorized_by_id?: string | null
+  valor_bruto_total?: string
+  desconto_tipo?: DescontoTipo | null
+  desconto_valor?: number | null
+  valor_desconto_total?: string
+  cupom_desconto?: string | null
+  desconto_autorizado_por_id?: string | null
   detalhamento_diarias: DiariaReserva[]
   status?: ReservaStatus
   token_fnrh: string
@@ -59,12 +59,12 @@ export interface UpdateReservaData {
   quantidade_adultos?: number
   quantidade_criancas?: number
   valor_total?: string
-  gross_total?: string
-  discount_type?: DiscountType | null
-  discount_value?: number | null
-  discount_total?: string
-  coupon_code?: string | null
-  discount_authorized_by_id?: string | null
+  valor_bruto_total?: string
+  desconto_tipo?: DescontoTipo | null
+  desconto_valor?: number | null
+  valor_desconto_total?: string
+  cupom_desconto?: string | null
+  desconto_autorizado_por_id?: string | null
   detalhamento_diarias?: DiariaReserva[]
   status?: ReservaStatus
   token_fnrh?: string

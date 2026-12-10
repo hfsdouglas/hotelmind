@@ -1,13 +1,13 @@
 import { Tag } from 'lucide-react'
-import { DailyRatesGrid } from '@/components/reservas/daily_rates_grid'
-import { DiscountLimitModal } from '@/components/reservas/discount_limit_modal'
-import { GeneralDiscountField } from '@/components/reservas/general_discount_field'
-import type { useDiscountControl } from '@/hooks/use_discount_control'
+import { DescontoGeralField } from '@/components/reservas/desconto_geral_field'
+import { DiariasGrid } from '@/components/reservas/diarias_grid'
+import { LimiteDescontoModal } from '@/components/reservas/limite_desconto_modal'
+import type { useDescontoControl } from '@/hooks/use_desconto_control'
 
-interface DailyDiscountSectionProps {
-  control: ReturnType<typeof useDiscountControl>
-  coupon: string
-  onChangeCoupon: (coupon: string) => void
+interface DescontoDiarioSectionProps {
+  control: ReturnType<typeof useDescontoControl>
+  cupom: string
+  onChangeCupom: (cupom: string) => void
 }
 
 function format_currency(value: number) {
@@ -22,12 +22,12 @@ function format_currency(value: number) {
  * general discount + coupon and the master authorization modal that opens when
  * focus leaves the discount inputs above the user's limit.
  */
-export function DailyDiscountSection({
+export function DescontoDiarioSection({
   control,
-  coupon,
-  onChangeCoupon,
-}: DailyDiscountSectionProps) {
-  const { discount } = control
+  cupom,
+  onChangeCupom,
+}: DescontoDiarioSectionProps) {
+  const { desconto } = control
 
   return (
     <section className="space-y-4">
@@ -44,34 +44,34 @@ export function DailyDiscountSection({
           }
         }}
       >
-        <DailyRatesGrid
-          rows={discount.rows}
-          onChangeDiscount={discount.setDailyDiscount}
+        <DiariasGrid
+          rows={desconto.rows}
+          onChangeDesconto={desconto.setDescontoDiario}
         />
-        <GeneralDiscountField
-          type={discount.general_discount.type}
-          value={discount.general_discount.value}
-          onChangeType={discount.toggleGeneralType}
-          onChangeValue={discount.setGeneralDiscount}
-          coupon={coupon}
-          onChangeCoupon={onChangeCoupon}
-          disabled={discount.rows.length === 0}
-          error={discount.general_error}
+        <DescontoGeralField
+          type={desconto.desconto_geral.tipo}
+          value={desconto.desconto_geral.valor}
+          onChangeType={desconto.toggleTipoGeral}
+          onChangeValue={desconto.setDescontoGeral}
+          cupom={cupom}
+          onChangeCupom={onChangeCupom}
+          disabled={desconto.rows.length === 0}
+          error={desconto.erro_geral}
         />
       </div>
-      {discount.rows.length > 0 && (
+      {desconto.rows.length > 0 && (
         <p className="text-right text-sm text-muted-foreground">
           Total líquido:{' '}
           <strong className="text-foreground">
-            {format_currency(discount.net_total)}
+            {format_currency(desconto.total_liquido)}
           </strong>
         </p>
       )}
 
-      <DiscountLimitModal
+      <LimiteDescontoModal
         open={control.modal.open}
         limit={control.modal.limit}
-        discount={control.modal.discount}
+        desconto={control.modal.desconto}
         onConfirm={control.confirmAuthorization}
         onCancel={control.cancelAuthorization}
       />

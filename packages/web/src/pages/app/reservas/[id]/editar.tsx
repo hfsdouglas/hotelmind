@@ -40,29 +40,29 @@ import { parceirosComerciaisService } from '@/api/parceiros_comerciais.service'
 import { regimesAlimentacaoService } from '@/api/regimes_alimentacao.service'
 import { reservasService } from '@/api/reservas.service'
 import { CrudFormLayout } from '@/components/forms/crud_form_layout'
-import { DailyDiscountSection } from '@/components/reservas/daily_discount_section'
+import { DescontoDiarioSection } from '@/components/reservas/desconto_diario_section'
 import { ModalConflitoReserva } from '@/components/reservas/modal_conflito_reserva'
-import { useDiscountControl } from '@/hooks/use_discount_control'
+import { useDescontoControl } from '@/hooks/use_desconto_control'
 import { usePageTitle } from '@/hooks/use_document_title'
-import { useEditDiscountNights } from '@/hooks/use_edit_discount_nights'
+import { useEditDescontoNoites } from '@/hooks/use_edit_desconto_noites'
 import { mask_phone, unmask_phone, usePhoneMask } from '@/hooks/use_phone_mask'
 import {
   type EditarReservaFormData,
   editarReservaFormSchema,
 } from '@/schemas/reservas/reserva.schema'
 
-function enumerateNights(checkIn: string, checkOut: string): string[] {
+function enumerateNoites(checkIn: string, checkOut: string): string[] {
   if (!checkIn || !checkOut || checkIn >= checkOut) return []
-  const nights: string[] = []
+  const noites: string[] = []
   const [sy, sm, sd] = checkIn.split('-').map(Number)
   const current = new Date(Date.UTC(sy, sm - 1, sd))
   while (true) {
     const iso = current.toISOString().slice(0, 10)
     if (iso >= checkOut) break
-    nights.push(iso)
+    noites.push(iso)
     current.setUTCDate(current.getUTCDate() + 1)
   }
-  return nights
+  return noites
 }
 
 function formatarDataBR(dataIso: string) {
@@ -209,8 +209,8 @@ export function EditarReservaPage() {
   const quartoIdSelecionado = watch('quarto_id')
   const parceiroId = watch('parceiro_comercial_id')
 
-  const nights = useMemo(
-    () => enumerateNights(checkIn, checkOut),
+  const noites = useMemo(
+    () => enumerateNoites(checkIn, checkOut),
     [checkIn, checkOut]
   )
 
@@ -334,29 +334,29 @@ export function EditarReservaPage() {
         quartoIdSelecionado !== reserva.quarto_id ||
         (parceiroId || null) !== (reserva.parceiro_comercial_id || null))
   )
-  const recalculated_nights = useMemo(
+  const recalculated_noites = useMemo(
     () =>
-      (quartoSelecionado?.nights ?? []).map(night => ({
-        data: night.data,
-        gross_value: Number(night.valor_diaria),
-        tarifario_nome: night.tarifario_nome,
+      (quartoSelecionado?.noites ?? []).map(noite => ({
+        data: noite.data,
+        vlbruto: Number(noite.valor_diaria),
+        tarifario_nome: noite.tarifario_nome,
       })),
     [quartoSelecionado]
   )
-  const saved_nights = useMemo(
+  const saved_noites = useMemo(
     () => reserva?.detalhamento_diarias ?? [],
     [reserva]
   )
-  const { nights: discount_nights, initial } = useEditDiscountNights({
-    saved_nights,
-    discount_type: reserva?.discount_type ?? null,
-    discount_value:
-      reserva?.discount_value != null ? Number(reserva.discount_value) : null,
+  const { noites: desconto_noites, initial } = useEditDescontoNoites({
+    saved_noites,
+    desconto_tipo: reserva?.desconto_tipo ?? null,
+    desconto_valor:
+      reserva?.desconto_valor != null ? Number(reserva.desconto_valor) : null,
     pricing_changed,
-    recalculated_nights,
+    recalculated_noites,
   })
-  const discountControl = useDiscountControl(discount_nights, { initial })
-  const coupon = watch('cupom_desconto') ?? ''
+  const descontoControl = useDescontoControl(desconto_noites, { initial })
+  const cupom = watch('cupom_desconto') ?? ''
 
   const updateMutation = useMutation({
     mutationFn: (data: EditarReservaFormData) =>
@@ -380,7 +380,7 @@ export function EditarReservaPage() {
         cupom_desconto: data.cupom_desconto?.trim() || null,
         status: data.status,
         observacoes: data.observacoes || null,
-        ...discountControl.buildPayload(),
+        ...descontoControl.buildPayload(),
       }),
     onSuccess: atualizada => {
       queryClient.invalidateQueries({ queryKey: ['reserva', reservaId] })
@@ -392,9 +392,9 @@ export function EditarReservaPage() {
     onError: (err: any) => {
       if (
         err.response?.status === 403 &&
-        err.response?.data?.code === 'DISCOUNT_LIMIT_EXCEEDED'
+        err.response?.data?.code === 'LIMITE_DESCONTO_EXCEEDED'
       ) {
-        discountControl.reopenOnApiRefusal()
+        descontoControl.reopenOnApiRefusal()
         return
       }
       if (err.response?.status === 409) {
@@ -414,7 +414,7 @@ export function EditarReservaPage() {
   })
 
   const onSubmit = (data: EditarReservaFormData) => {
-    if (!discountControl.discount.valid) return
+    if (!descontoControl.desconto.valid) return
     updateMutation.mutate(data)
   }
 
@@ -600,12 +600,12 @@ export function EditarReservaPage() {
             </div>
           </div>
 
-          {nights.length > 0 && (
+          {noites.length > 0 && (
             <div className="flex items-center gap-2 rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-xs font-medium text-primary">
               <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
               <span>
-                Período selecionado: {nights.length}{' '}
-                {nights.length === 1 ? 'diária' : 'diárias'} (
+                Período selecionado: {noites.length}{' '}
+                {noites.length === 1 ? 'diária' : 'diárias'} (
                 {formatarDataBR(checkIn)} até {formatarDataBR(checkOut)})
               </span>
             </div>
@@ -789,8 +789,8 @@ export function EditarReservaPage() {
                             {formatarMoeda(cat.valor_total)}
                           </span>
                           <span className="text-xs text-muted-foreground">
-                            / total ({nights.length}{' '}
-                            {nights.length === 1 ? 'diária' : 'diárias'})
+                            / total ({noites.length}{' '}
+                            {noites.length === 1 ? 'diária' : 'diárias'})
                           </span>
                         </div>
                         <p className="text-xs text-muted-foreground">
@@ -862,17 +862,17 @@ export function EditarReservaPage() {
           )}
         </section>
 
-        {/* DAILY RATES AND DISCOUNTS */}
-        <DailyDiscountSection
-          control={discountControl}
-          coupon={coupon}
-          onChangeCoupon={value =>
+        {/* DAILY RATES AND DESCONTOS */}
+        <DescontoDiarioSection
+          control={descontoControl}
+          cupom={cupom}
+          onChangeCupom={value =>
             setValue('cupom_desconto', value, { shouldValidate: true })
           }
         />
 
         {/* RESUMO PROVISÓRIO SE SELECIONADO */}
-        {quartoSelecionado && regimeSelecionado && nights.length > 0 && (
+        {quartoSelecionado && regimeSelecionado && noites.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm">
             <div className="flex items-center gap-2">
               <DollarSign className="h-5 w-5 text-primary" />
@@ -883,7 +883,7 @@ export function EditarReservaPage() {
                   {regimeSelecionado.titulo}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {nights.length} {nights.length === 1 ? 'noite' : 'noites'} (
+                  {noites.length} {noites.length === 1 ? 'noite' : 'noites'} (
                   {formatarDataBR(checkIn)} a {formatarDataBR(checkOut)}) •{' '}
                   {totalPessoas} hóspede(s)
                 </p>

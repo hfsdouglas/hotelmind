@@ -2,26 +2,26 @@ import {
   InvalidCredentialsError,
   UserNotFoundError,
 } from '@/core/errors/authentication_error'
-import { DiscountAttemptsExceededError } from '@/core/errors/discount_errors'
+import { DescontoAttemptsExceededError } from '@/core/errors/desconto_errors'
 import { UsuarioNotFoundError } from '@/core/errors/usuario_errors'
 import {
   GroupRepository,
   HotelRepository,
   UserRepository,
 } from '@/core/repositories'
-import { DiscountAuthorizationService } from '@/core/services/discount_authorization_service'
-import { AuthorizeDiscountUseCase } from '@/core/usecases/auth/authorize_discount_use_case'
+import { DescontoAuthorizationService } from '@/core/services/desconto_authorization_service'
+import { AuthorizeDescontoUseCase } from '@/core/usecases/auth/authorize_desconto_use_case'
 import { LoginUseCase } from '@/core/usecases/auth/login_use_case'
-import { ResolveDiscountPolicyUseCase } from '@/core/usecases/auth/resolve_discount_policy_use_case'
+import { ResolveDescontoPolicyUseCase } from '@/core/usecases/auth/resolve_desconto_policy_use_case'
 import { ResolveUserFuncaoUseCase } from '@/core/usecases/auth/resolve_user_funcao_use_case'
 import { parse_group_ids } from '@/core/utils/parse_group_ids'
 import { BcryptPasswordHasher } from '@/lib/bcrypt_password_hasher'
 import { JwtTokenSigner } from '@/lib/jwt_token_signer'
 import { db } from '@/lib/prisma'
 import {
-  discount_authorization_body_schema,
-  discount_authorization_response_schema,
-} from '@/schemas/auth/discount_authorization_schema'
+  desconto_authorization_body_schema,
+  desconto_authorization_response_schema,
+} from '@/schemas/auth/desconto_authorization_schema'
 import {
   login_body_schema,
   login_error_schema,
@@ -37,7 +37,7 @@ export async function auth_routes(app: FastifyTypedInstance) {
 
   const groupRepo = new GroupRepository(db)
   const resolve_funcao = new ResolveUserFuncaoUseCase(groupRepo)
-  const resolve_policy = new ResolveDiscountPolicyUseCase(groupRepo, userRepo)
+  const resolve_policy = new ResolveDescontoPolicyUseCase(groupRepo, userRepo)
 
   const login_use_case = new LoginUseCase(
     userRepo,
@@ -46,11 +46,11 @@ export async function auth_routes(app: FastifyTypedInstance) {
     groupRepo,
     resolve_policy
   )
-  const authorize_discount_use_case = new AuthorizeDiscountUseCase(
+  const authorize_desconto_use_case = new AuthorizeDescontoUseCase(
     userRepo,
     resolve_policy,
     new BcryptPasswordHasher(),
-    new DiscountAuthorizationService(new JwtTokenSigner(app.jwt))
+    new DescontoAuthorizationService(new JwtTokenSigner(app.jwt))
   )
 
   app.get(
@@ -186,16 +186,16 @@ export async function auth_routes(app: FastifyTypedInstance) {
   )
 
   app.post(
-    '/auth/discount-authorizations',
+    '/auth/autorizacoes-desconto',
     {
       onRequest: [app.authenticate],
       schema: {
         tags: ['Auth'],
         summary:
           'Autorizar desconto acima do limite com senha de usuário master',
-        body: discount_authorization_body_schema,
+        body: desconto_authorization_body_schema,
         response: {
-          200: discount_authorization_response_schema,
+          200: desconto_authorization_response_schema,
           401: login_error_schema,
           404: login_error_schema,
           429: login_error_schema,
@@ -205,11 +205,11 @@ export async function auth_routes(app: FastifyTypedInstance) {
     async (request, reply) => {
       try {
         const { hotelId, userId } = request.user
-        const result = await authorize_discount_use_case.execute({
+        const result = await authorize_desconto_use_case.execute({
           hotel_id: hotelId,
           requester_id: userId,
-          master_user_id: request.body.master_user_id,
-          password: request.body.password,
+          usuario_master_id: request.body.usuario_master_id,
+          senha: request.body.senha,
         })
         return reply.status(200).send(result)
       } catch (error) {
@@ -221,7 +221,7 @@ export async function auth_routes(app: FastifyTypedInstance) {
             .status(404)
             .send({ message: 'Usuário master não encontrado.' })
         }
-        if (error instanceof DiscountAttemptsExceededError) {
+        if (error instanceof DescontoAttemptsExceededError) {
           return reply.status(429).send({ message: error.message })
         }
         throw error

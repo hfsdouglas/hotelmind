@@ -30,7 +30,7 @@ import { Controller } from 'react-hook-form'
 import { ContactLookupSpinner } from '@/components/hospedes/contact_lookup_spinner'
 import { HospedeSearchButton } from '@/components/hospedes/hospede_search_button'
 import { HospedeVinculadoIndicator } from '@/components/hospedes/hospede_vinculado_indicator'
-import { DailyDiscountSection } from '@/components/reservas/daily_discount_section'
+import { DescontoDiarioSection } from '@/components/reservas/desconto_diario_section'
 import { ModalConflitoReserva } from '@/components/reservas/modal_conflito_reserva'
 import { useVinculoHospedeForm } from '@/hooks/use_hospede_link_form'
 import { useHotelConfiguracao } from '@/hooks/use_hotel_configuracao'
@@ -39,18 +39,18 @@ import { useNovaReservaOpcoes } from '@/hooks/use_nova_reserva_opcoes'
 import { usePhoneMask } from '@/hooks/use_phone_mask'
 import type { QuartoPreferido } from '@/types/calendar_range_selection'
 
-function enumerateNights(checkIn: string, checkOut: string): string[] {
+function enumerateNoites(checkIn: string, checkOut: string): string[] {
   if (!checkIn || !checkOut || checkIn >= checkOut) return []
-  const nights: string[] = []
+  const noites: string[] = []
   const [sy, sm, sd] = checkIn.split('-').map(Number)
   const current = new Date(Date.UTC(sy, sm - 1, sd))
   while (true) {
     const iso = current.toISOString().slice(0, 10)
     if (iso >= checkOut) break
-    nights.push(iso)
+    noites.push(iso)
     current.setUTCDate(current.getUTCDate() + 1)
   }
-  return nights
+  return noites
 }
 
 function formatarDataBR(dataIso: string) {
@@ -84,8 +84,8 @@ export function NovaReservaFormFields({
     conflito,
     fecharConflito,
     selecionarAlternativa,
-    discountControl,
-    setNights,
+    descontoControl,
+    setNoites,
     acceptsPets,
   } = controller
   const { data: hotelConfig } = useHotelConfiguracao()
@@ -123,8 +123,8 @@ export function NovaReservaFormFields({
   const quartoIdSelecionado = watch('quarto_id')
   const parceiroId = watch('parceiro_comercial_id') ?? ''
 
-  const nights = useMemo(
-    () => enumerateNights(checkIn, checkOut),
+  const noites = useMemo(
+    () => enumerateNoites(checkIn, checkOut),
     [checkIn, checkOut]
   )
 
@@ -228,22 +228,22 @@ export function NovaReservaFormFields({
   )
   const regimeSelecionado = regimes.find(r => r.id === regimeId)
 
-  const roomNights = useMemo(
+  const roomNoites = useMemo(
     () =>
-      (quartoSelecionado?.nights ?? []).map(night => ({
-        data: night.data,
-        gross_value: Number(night.valor_diaria),
-        tarifario_nome: night.tarifario_nome,
+      (quartoSelecionado?.noites ?? []).map(noite => ({
+        data: noite.data,
+        vlbruto: Number(noite.valor_diaria),
+        tarifario_nome: noite.tarifario_nome,
       })),
     [quartoSelecionado]
   )
-  const nightsKey = roomNights.map(n => `${n.data}:${n.gross_value}`).join('|')
+  const noitesKey = roomNoites.map(n => `${n.data}:${n.vlbruto}`).join('|')
   // biome-ignore lint/correctness/useExhaustiveDependencies: synced by content key
   useEffect(() => {
-    setNights(roomNights)
-  }, [nightsKey, setNights])
+    setNoites(roomNoites)
+  }, [noitesKey, setNoites])
 
-  const coupon = watch('cupom_desconto') ?? ''
+  const cupom = watch('cupom_desconto') ?? ''
 
   // Se a categoria selecionada ainda não foi definida ou mudou disponibilidade, sincroniza
   const categoriaAtiva = useMemo(() => {
@@ -375,12 +375,12 @@ export function NovaReservaFormFields({
             )}
           </div>
 
-          {nights.length > 0 && (
+          {noites.length > 0 && (
             <div className="flex items-center gap-2 rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-xs font-medium text-primary">
               <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
               <span>
-                Período selecionado: {nights.length}{' '}
-                {nights.length === 1 ? 'diária' : 'diárias'} (
+                Período selecionado: {noites.length}{' '}
+                {noites.length === 1 ? 'diária' : 'diárias'} (
                 {formatarDataBR(checkIn)} até {formatarDataBR(checkOut)})
               </span>
             </div>
@@ -617,8 +617,8 @@ export function NovaReservaFormFields({
                               {formatarMoeda(cat.valor_total)}
                             </span>
                             <span className="text-xs text-muted-foreground">
-                              / total ({nights.length}{' '}
-                              {nights.length === 1 ? 'diária' : 'diárias'})
+                              / total ({noites.length}{' '}
+                              {noites.length === 1 ? 'diária' : 'diárias'})
                             </span>
                           </div>
                           <p className="text-xs text-muted-foreground">
@@ -707,17 +707,17 @@ export function NovaReservaFormFields({
           )}
         </section>
 
-        {/* DAILY RATES AND DISCOUNTS */}
-        <DailyDiscountSection
-          control={discountControl}
-          coupon={coupon}
-          onChangeCoupon={value =>
+        {/* DAILY RATES AND DESCONTOS */}
+        <DescontoDiarioSection
+          control={descontoControl}
+          cupom={cupom}
+          onChangeCupom={value =>
             setValue('cupom_desconto', value, { shouldValidate: true })
           }
         />
 
         {/* RESUMO PROVISÓRIO SE SELECIONADO (ESPELHO DE ORÇAMENTOS) */}
-        {quartoSelecionado && regimeSelecionado && nights.length > 0 && (
+        {quartoSelecionado && regimeSelecionado && noites.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm">
             <div className="flex items-center gap-2">
               <DollarSign className="h-5 w-5 text-primary" />
@@ -728,7 +728,7 @@ export function NovaReservaFormFields({
                   {regimeSelecionado.titulo}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {nights.length} {nights.length === 1 ? 'noite' : 'noites'} (
+                  {noites.length} {noites.length === 1 ? 'noite' : 'noites'} (
                   {formatarDataBR(checkIn)} a {formatarDataBR(checkOut)}) •{' '}
                   {totalPessoas} hóspede(s)
                 </p>

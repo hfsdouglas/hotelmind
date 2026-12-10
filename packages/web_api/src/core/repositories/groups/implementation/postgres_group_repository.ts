@@ -13,8 +13,8 @@ function map_group_row(row: any): Grupo {
   const { limite_desconto, permite_desconto_ilimitado, ...rest } = row
   return new Grupo({
     ...rest,
-    discount_limit: limite_desconto,
-    unlimited_discount_allowed: permite_desconto_ilimitado,
+    limite_desconto: limite_desconto,
+    permite_desconto_ilimitado: permite_desconto_ilimitado,
   })
 }
 
@@ -71,8 +71,8 @@ export class PostgresGroupRepository implements IGroupRepository {
         descricao: data.descricao ?? null,
         status: data.status ?? 'S',
         master: data.master ?? 'N',
-        limite_desconto: data.discount_limit ?? 0,
-        permite_desconto_ilimitado: data.unlimited_discount_allowed ?? false,
+        limite_desconto: data.limite_desconto ?? 0,
+        permite_desconto_ilimitado: data.permite_desconto_ilimitado ?? false,
       },
     })
     return map_group_row(row)
@@ -102,11 +102,11 @@ export class PostgresGroupRepository implements IGroupRepository {
         ...(data.descricao !== undefined && { descricao: data.descricao }),
         ...(data.status !== undefined && { status: data.status }),
         ...(data.master !== undefined && { master: data.master }),
-        ...(data.discount_limit !== undefined && {
-          limite_desconto: data.discount_limit,
+        ...(data.limite_desconto !== undefined && {
+          limite_desconto: data.limite_desconto,
         }),
-        ...(data.unlimited_discount_allowed !== undefined && {
-          permite_desconto_ilimitado: data.unlimited_discount_allowed,
+        ...(data.permite_desconto_ilimitado !== undefined && {
+          permite_desconto_ilimitado: data.permite_desconto_ilimitado,
         }),
       },
     })

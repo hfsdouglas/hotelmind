@@ -1,8 +1,8 @@
 import type {
-  DailyDiscountInput,
-  DiscountType,
-  GeneralDiscountInput,
-} from './discount.js'
+  DescontoDiarioInput,
+  DescontoGeralInput,
+  DescontoTipo,
+} from './desconto.js'
 import type { PaginacaoMeta } from './grupos.js'
 import type { HospedeSummary } from './hospedes.js'
 import type { HotelTemaPublico } from './hotel_configuracao.js'
@@ -14,9 +14,9 @@ export interface NoiteCalculadaOrcamento {
   tarifario_id: string
   tarifario_nome: string
   valor_diaria: string
-  gross_value?: string
-  discount_percentage?: number
-  net_value?: string
+  vlbruto?: string
+  pcdesconto?: number
+  vlliquido?: string
 }
 
 export type OrcamentoStatus = 'pendente' | 'aprovado' | 'cancelado' | 'expirado'
@@ -40,11 +40,11 @@ export interface Orcamento {
   quantidade_criancas: number
   quantidade_pets: number
   valor_total: string
-  gross_total: string
-  discount_type: DiscountType | null
-  discount_value: number | null
-  discount_total: string
-  discount_authorized_by_id: string | null
+  valor_bruto_total: string
+  desconto_tipo: DescontoTipo | null
+  desconto_valor: number | null
+  valor_desconto_total: string
+  desconto_autorizado_por_id: string | null
   detalhamento_noites: NoiteCalculadaOrcamento[]
   token_publico: string
   status: OrcamentoStatus
@@ -122,9 +122,9 @@ export interface CreateOrcamentoPayload {
   quantidade_pets?: number
   observacoes?: string
   cupom_desconto?: string | null
-  general_discount?: GeneralDiscountInput | null
-  daily_discounts?: DailyDiscountInput[]
-  discount_authorization_token?: string | null
+  desconto_geral?: DescontoGeralInput | null
+  descontos_diarios?: DescontoDiarioInput[]
+  token_autorizacao_desconto?: string | null
   lead_id?: string
   lead?: CreateLeadPayload
   hospede_id?: string | null
@@ -141,9 +141,9 @@ export interface UpdateOrcamentoPayload {
   quantidade_pets?: number
   observacoes?: string
   cupom_desconto?: string | null
-  general_discount?: GeneralDiscountInput | null
-  daily_discounts?: DailyDiscountInput[]
-  discount_authorization_token?: string | null
+  desconto_geral?: DescontoGeralInput | null
+  descontos_diarios?: DescontoDiarioInput[]
+  token_autorizacao_desconto?: string | null
   status?: OrcamentoStatus
   /** Absent keeps the link, `null` unlinks, a uuid links. */
   hospede_id?: string | null

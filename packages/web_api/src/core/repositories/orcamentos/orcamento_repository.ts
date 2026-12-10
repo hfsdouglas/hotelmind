@@ -1,5 +1,5 @@
 import type {
-  DiscountType,
+  DescontoTipo,
   NoiteCalculadaOrcamento,
   OrcamentoStatus,
 } from '@hotelmind/contracts'
@@ -19,11 +19,11 @@ export interface CreateOrcamentoData {
   quantidade_criancas?: number
   quantidade_pets?: number
   valor_total: string
-  gross_total?: string
-  discount_type?: DiscountType | null
-  discount_value?: number | null
-  discount_total?: string
-  discount_authorized_by_id?: string | null
+  valor_bruto_total?: string
+  desconto_tipo?: DescontoTipo | null
+  desconto_valor?: number | null
+  valor_desconto_total?: string
+  desconto_autorizado_por_id?: string | null
   detalhamento_noites: NoiteCalculadaOrcamento[]
   token_publico: string
   status?: OrcamentoStatus
@@ -45,11 +45,11 @@ export interface UpdateOrcamentoData {
   quantidade_criancas?: number
   quantidade_pets?: number
   valor_total?: string
-  gross_total?: string
-  discount_type?: DiscountType | null
-  discount_value?: number | null
-  discount_total?: string
-  discount_authorized_by_id?: string | null
+  valor_bruto_total?: string
+  desconto_tipo?: DescontoTipo | null
+  desconto_valor?: number | null
+  valor_desconto_total?: string
+  desconto_autorizado_por_id?: string | null
   detalhamento_noites?: NoiteCalculadaOrcamento[]
   status?: OrcamentoStatus
   observacoes?: string | null

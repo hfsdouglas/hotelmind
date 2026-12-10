@@ -1,8 +1,8 @@
-import { DiscountLimitExceededError } from '@/core/errors/discount_errors'
+import { LimiteDescontoExceededError } from '@/core/errors/desconto_errors'
 
-export const DISCOUNT_AUTHORIZATION_TTL_SECONDS = 5 * 60
+export const DESCONTO_AUTHORIZATION_TTL_SECONDS = 5 * 60
 
-export interface IDiscountTokenSigner {
+export interface IDescontoTokenSigner {
   sign(
     claims: Record<string, unknown>,
     options: { expires_in_seconds: number }
@@ -16,22 +16,22 @@ export interface IssueAuthorizationInput {
   master_id: string
 }
 
-export class DiscountAuthorizationService {
-  constructor(private readonly signer: IDiscountTokenSigner) {}
+export class DescontoAuthorizationService {
+  constructor(private readonly signer: IDescontoTokenSigner) {}
 
-  issue(input: IssueAuthorizationInput): { token: string; expires_at: string } {
+  issue(input: IssueAuthorizationInput): { token: string; expira_em: string } {
     const token = this.signer.sign(
       {
         hotel_id: input.hotel_id,
         requester_id: input.requester_id,
         master_id: input.master_id,
       },
-      { expires_in_seconds: DISCOUNT_AUTHORIZATION_TTL_SECONDS }
+      { expires_in_seconds: DESCONTO_AUTHORIZATION_TTL_SECONDS }
     )
-    const expires_at = new Date(
-      Date.now() + DISCOUNT_AUTHORIZATION_TTL_SECONDS * 1000
+    const expira_em = new Date(
+      Date.now() + DESCONTO_AUTHORIZATION_TTL_SECONDS * 1000
     ).toISOString()
-    return { token, expires_at }
+    return { token, expira_em }
   }
 
   validate(
@@ -42,7 +42,7 @@ export class DiscountAuthorizationService {
     try {
       claims = this.signer.verify(token)
     } catch {
-      throw new DiscountLimitExceededError(
+      throw new LimiteDescontoExceededError(
         'Autorização de desconto inválida ou expirada.'
       )
     }
@@ -53,7 +53,7 @@ export class DiscountAuthorizationService {
       typeof claims.master_id !== 'string' ||
       !claims.master_id
     ) {
-      throw new DiscountLimitExceededError(
+      throw new LimiteDescontoExceededError(
         'Autorização de desconto inválida ou expirada.'
       )
     }

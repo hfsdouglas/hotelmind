@@ -1,9 +1,9 @@
 import { z } from 'zod'
 import {
-  daily_rate_response_schema,
-  discount_body_fields,
-  discount_totals_response_fields,
-} from '@/schemas/discount/discount_schema'
+  desconto_body_fields,
+  desconto_totals_response_fields,
+  diaria_response_schema,
+} from '@/schemas/desconto/desconto_schema'
 import { create_lead_body_schema } from '@/schemas/leads/leads_schema'
 import { quarto_disponivel_schema } from '@/schemas/reservas/reservas_schema'
 
@@ -69,7 +69,7 @@ export const create_orcamento_body_schema = z.object({
   quantidade_pets: z.coerce.number().int().min(0).default(0),
   observacoes: z.string().trim().max(2000).nullable().optional(),
   cupom_desconto: z.string().trim().max(50).nullable().optional(),
-  ...discount_body_fields,
+  ...desconto_body_fields,
   lead_id: z.string().uuid().optional(),
   lead: create_lead_body_schema.optional(),
   hospede_id: z.string().uuid().nullable().optional(),
@@ -92,7 +92,7 @@ export const update_orcamento_body_schema = z.object({
   quantidade_pets: z.coerce.number().int().min(0).optional(),
   observacoes: z.string().trim().max(2000).nullable().optional(),
   cupom_desconto: z.string().trim().max(50).nullable().optional(),
-  ...discount_body_fields,
+  ...desconto_body_fields,
   // 'aprovado' só é alcançado pela conversão em reserva.
   status: z.enum(['pendente', 'cancelado', 'expirado']).optional(),
   // Ausente mantém o vínculo, null desvincula, uuid vincula.
@@ -131,8 +131,8 @@ export const orcamento_response_schema = z.object({
   quantidade_criancas: z.number(),
   quantidade_pets: z.number(),
   valor_total: z.string(),
-  ...discount_totals_response_fields,
-  detalhamento_noites: z.array(daily_rate_response_schema),
+  ...desconto_totals_response_fields,
+  detalhamento_noites: z.array(diaria_response_schema),
   token_publico: z.string(),
   status: z.string(),
   observacoes: z.string().nullable().optional(),

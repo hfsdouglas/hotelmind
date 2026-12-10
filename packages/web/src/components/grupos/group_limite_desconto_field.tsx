@@ -1,26 +1,26 @@
 import { Input, Label } from '@hotelmind/ui'
 import { useNumericField } from '@/hooks/use_numeric_field'
 
-interface GroupDiscountLimitFieldProps {
+interface GroupLimiteDescontoFieldProps {
   value: number
   onChange: (value: number) => void
   disabled?: boolean
   error?: string
 }
 
-export function GroupDiscountLimitField({
+export function GroupLimiteDescontoField({
   value,
   onChange,
   disabled,
   error,
-}: GroupDiscountLimitFieldProps) {
+}: GroupLimiteDescontoFieldProps) {
   const { text, onChangeText } = useNumericField(value, onChange)
 
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor="discount_limit">Limite Desc. (%)</Label>
+      <Label htmlFor="limite_desconto">Limite Desc. (%)</Label>
       <Input
-        id="discount_limit"
+        id="limite_desconto"
         type="number"
         inputMode="decimal"
         step="any"

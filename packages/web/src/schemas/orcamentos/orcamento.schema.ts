@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { discountFormFields } from '@/schemas/discount/discount.schema'
+import { descontoFormFields } from '@/schemas/desconto/desconto.schema'
 
 export const orcamentoFormSchema = z.object({
   check_in: z.string().min(10, 'A data de check-in é obrigatória.'),
@@ -20,7 +20,7 @@ export const orcamentoFormSchema = z.object({
   // Registered guest linked to the lead (additional to the lead, RF10).
   hospede_id: z.string().nullable().optional(),
   cupom_desconto: z.string().trim().max(50).optional(),
-  ...discountFormFields,
+  ...descontoFormFields,
   observacoes: z.string().optional(),
 })
 

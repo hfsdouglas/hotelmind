@@ -13,7 +13,7 @@ import {
   TarifarioValidationError,
 } from '@/core/errors/tarifario_errors'
 
-function enumerate_nights(check_in: string, check_out: string): string[] {
+function enumerate_noites(check_in: string, check_out: string): string[] {
   if (!is_valid_iso_date(check_in) || !is_valid_iso_date(check_out)) {
     throw new TarifarioValidationError('As datas da reserva são inválidas.')
   }
@@ -23,14 +23,14 @@ function enumerate_nights(check_in: string, check_out: string): string[] {
     )
   }
 
-  const nights: string[] = []
+  const noites: string[] = []
   const [sy, sm, sd] = check_in.split('-').map(Number)
   let current = new Date(Date.UTC(sy, sm - 1, sd))
 
   while (true) {
     const iso = current.toISOString().slice(0, 10)
     if (iso >= check_out) break
-    nights.push(iso)
+    noites.push(iso)
     current = new Date(
       Date.UTC(
         current.getUTCFullYear(),
@@ -40,7 +40,7 @@ function enumerate_nights(check_in: string, check_out: string): string[] {
     )
   }
 
-  return nights
+  return noites
 }
 
 export class TarifarioPricingService {
@@ -52,14 +52,14 @@ export class TarifarioPricingService {
     tarifarios: Tarifario[]
     parceiro_id?: string | null
   }): CalculoTarifaReserva {
-    const nights = enumerate_nights(input.check_in, input.check_out)
+    const noites = enumerate_noites(input.check_in, input.check_out)
     const noites_calculadas: NoiteCalculadaReserva[] = []
     let total_cents = 0
 
     const target_parceiro =
       input.parceiro_id !== undefined ? input.parceiro_id : undefined
 
-    for (const night of nights) {
+    for (const noite of noites) {
       const elegiveis = input.tarifarios.filter(t => {
         if (!t.ativo) return false
         if (t.hotel_id !== input.hotel_id) return false
@@ -77,17 +77,17 @@ export class TarifarioPricingService {
           return false
         }
 
-        if (!t.datas.includes(night)) return false
+        if (!t.datas.includes(noite)) return false
 
         // Validação de estadia mínima
         const minimo_diarias = t.minimo_diarias ?? 1
-        if (nights.length < minimo_diarias) return false
+        if (noites.length < minimo_diarias) return false
 
         return true
       })
 
       if (elegiveis.length === 0) {
-        throw new TarifarioSemCoberturaError(night)
+        throw new TarifarioSemCoberturaError(noite)
       }
 
       let menor = elegiveis[0]
@@ -104,7 +104,7 @@ export class TarifarioPricingService {
 
       total_cents += menor_cents
       noites_calculadas.push({
-        data: night,
+        data: noite,
         tarifario_id: menor.id,
         tarifario_nome: menor.nome,
         valor_diaria: cents_to_valor_diaria(menor_cents),

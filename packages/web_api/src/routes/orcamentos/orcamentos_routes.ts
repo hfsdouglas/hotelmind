@@ -37,8 +37,8 @@ import {
   UserRepository,
 } from '@/core/repositories'
 import { PostgresHotelConfiguracaoRepository } from '@/core/repositories/hotels/implementation/postgres_hotel_configuracao_repository'
-import { DiscountAuthorizationService } from '@/core/services/discount_authorization_service'
-import { ResolveDiscountPolicyUseCase } from '@/core/usecases/auth/resolve_discount_policy_use_case'
+import { DescontoAuthorizationService } from '@/core/services/desconto_authorization_service'
+import { ResolveDescontoPolicyUseCase } from '@/core/usecases/auth/resolve_desconto_policy_use_case'
 import { BuscarOrcamentoPublicoUseCase } from '@/core/usecases/orcamentos/buscar_orcamento_publico_use_case'
 import { BuscarOrcamentoUseCase } from '@/core/usecases/orcamentos/buscar_orcamento_use_case'
 import { ConverterOrcamentoEmReservaUseCase } from '@/core/usecases/orcamentos/converter_orcamento_em_reserva_use_case'
@@ -49,9 +49,9 @@ import { ListarOrcamentosUseCase } from '@/core/usecases/orcamentos/listar_orcam
 import { ConsultarDisponibilidadeUseCase } from '@/core/usecases/reservas/consultar_disponibilidade_use_case'
 import { JwtTokenSigner } from '@/lib/jwt_token_signer'
 import { db } from '@/lib/prisma'
-import { reply_discount_error } from '@/routes/discount/discount_error_reply'
+import { reply_desconto_error } from '@/routes/desconto/desconto_error_reply'
 import { reserva_to_response } from '@/routes/reservas/reserva_response'
-import { discount_error_response_schema } from '@/schemas/discount/discount_schema'
+import { desconto_error_response_schema } from '@/schemas/desconto/desconto_schema'
 import {
   converter_orcamento_body_schema,
   create_orcamento_body_schema,
@@ -84,16 +84,16 @@ function orcamento_to_response(o: Orcamento) {
     quantidade_criancas: o.quantidade_criancas,
     quantidade_pets: o.quantidade_pets,
     valor_total: o.valor_total,
-    gross_total: o.gross_total,
-    discount_type: o.discount_type,
-    discount_value: o.discount_value,
-    discount_total: o.discount_total,
-    discount_authorized_by_id: o.discount_authorized_by_id,
+    valor_bruto_total: o.valor_bruto_total,
+    desconto_tipo: o.desconto_tipo,
+    desconto_valor: o.desconto_valor,
+    valor_desconto_total: o.valor_desconto_total,
+    desconto_autorizado_por_id: o.desconto_autorizado_por_id,
     detalhamento_noites: o.detalhamento_noites.map(n => ({
       ...n,
-      gross_value: n.gross_value ?? n.valor_diaria,
-      discount_percentage: n.discount_percentage ?? 0,
-      net_value: n.net_value ?? n.valor_diaria,
+      vlbruto: n.vlbruto ?? n.valor_diaria,
+      pcdesconto: n.pcdesconto ?? 0,
+      vlliquido: n.vlliquido ?? n.valor_diaria,
     })),
     token_publico: o.token_publico,
     status: o.status,
@@ -118,13 +118,13 @@ export async function orcamentos_routes(app: FastifyTypedInstance) {
   const parceiros_repo = new ParceiroComercialRepository(db)
   const hospedes_repo = new HospedeRepository(db)
 
-  const discounts = {
+  const descontos = {
     hotel_configuration_repo: new PostgresHotelConfiguracaoRepository(db),
-    resolve_policy: new ResolveDiscountPolicyUseCase(
+    resolve_policy: new ResolveDescontoPolicyUseCase(
       new GroupRepository(db),
       new UserRepository(db)
     ),
-    authorization_service: new DiscountAuthorizationService(
+    authorization_service: new DescontoAuthorizationService(
       new JwtTokenSigner(app.jwt)
     ),
   }
@@ -138,7 +138,7 @@ export async function orcamentos_routes(app: FastifyTypedInstance) {
     parceiros_repo,
     undefined,
     undefined,
-    discounts,
+    descontos,
     hospedes_repo
   )
   const buscar_use_case = new BuscarOrcamentoUseCase(orcamentos_repo)
@@ -154,7 +154,7 @@ export async function orcamentos_routes(app: FastifyTypedInstance) {
     leads_repo,
     parceiros_repo,
     undefined,
-    discounts,
+    descontos,
     hospedes_repo
   )
   const excluir_use_case = new ExcluirOrcamentoUseCase(orcamentos_repo)
@@ -244,9 +244,9 @@ export async function orcamentos_routes(app: FastifyTypedInstance) {
           201: orcamento_response_schema,
           400: error_response_schema,
           401: error_response_schema,
-          403: discount_error_response_schema,
+          403: desconto_error_response_schema,
           404: error_response_schema,
-          422: discount_error_response_schema,
+          422: desconto_error_response_schema,
         },
       },
     },
@@ -260,8 +260,8 @@ export async function orcamentos_routes(app: FastifyTypedInstance) {
 
         return reply.status(201).send(orcamento_to_response(orcamento))
       } catch (error) {
-        const discount_reply = reply_discount_error(error, reply)
-        if (discount_reply) return discount_reply
+        const desconto_reply = reply_desconto_error(error, reply)
+        if (desconto_reply) return desconto_reply
         if (
           error instanceof OrcamentoValidationError ||
           error instanceof LeadValidationError ||
@@ -327,10 +327,10 @@ export async function orcamentos_routes(app: FastifyTypedInstance) {
           200: orcamento_response_schema,
           400: error_response_schema,
           401: error_response_schema,
-          403: discount_error_response_schema,
+          403: desconto_error_response_schema,
           404: error_response_schema,
           409: error_response_schema,
-          422: discount_error_response_schema,
+          422: desconto_error_response_schema,
         },
       },
     },
@@ -344,8 +344,8 @@ export async function orcamentos_routes(app: FastifyTypedInstance) {
         })
         return reply.status(200).send(orcamento_to_response(updated))
       } catch (error) {
-        const discount_reply = reply_discount_error(error, reply)
-        if (discount_reply) return discount_reply
+        const desconto_reply = reply_desconto_error(error, reply)
+        if (desconto_reply) return desconto_reply
         if (
           error instanceof OrcamentoValidationError ||
           error instanceof TarifarioSemCoberturaError ||

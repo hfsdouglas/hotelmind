@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import type {
-  DailyDiscountInput,
-  GeneralDiscountInput,
+  DescontoDiarioInput,
+  DescontoGeralInput,
   NoiteCalculadaOrcamento,
   OrcamentoStatus,
 } from '@hotelmind/contracts'
-import { build_daily_rates } from '@/core/entities/daily_rates_with_discount'
+import { build_diarias } from '@/core/entities/diarias_with_desconto'
 import type { Orcamento } from '@/core/entities/orcamento'
 import { CategoriaQuartoNotFoundError } from '@/core/errors/categoria_quarto_errors'
 import { LeadNotFoundError } from '@/core/errors/lead_errors'
@@ -20,9 +20,9 @@ import type { IParceiroComercialRepository } from '@/core/repositories/parceiros
 import type { IRegimeAlimentacaoRepository } from '@/core/repositories/regimes_alimentacao/regime_alimentacao.repository'
 import type { ITarifarioRepository } from '@/core/repositories/tarifarios/tarifario.repository'
 import {
-  type DiscountDeps,
-  DiscountRequestService,
-} from '@/core/services/discount_request_service'
+  type DescontoDeps,
+  DescontoRequestService,
+} from '@/core/services/desconto_request_service'
 import { find_hospede_vinculado } from '@/core/services/hospede_vinculado_service'
 import { TarifarioPricingService } from '@/core/services/tarifario_pricing_service'
 import { CriarLeadUseCase } from '@/core/usecases/leads/criar_lead_use_case'
@@ -40,9 +40,9 @@ export interface CriarOrcamentoInput {
   quantidade_pets?: number
   observacoes?: string | null
   cupom_desconto?: string | null
-  general_discount?: GeneralDiscountInput | null
-  daily_discounts?: DailyDiscountInput[]
-  discount_authorization_token?: string | null
+  desconto_geral?: DescontoGeralInput | null
+  descontos_diarios?: DescontoDiarioInput[]
+  token_autorizacao_desconto?: string | null
   lead_id?: string
   lead?: {
     nome: string
@@ -65,16 +65,16 @@ export class CriarOrcamentoUseCase {
     private readonly criar_lead_use_case: CriarLeadUseCase = new CriarLeadUseCase(
       leads
     ),
-    discounts?: DiscountDeps,
+    descontos?: DescontoDeps,
     private readonly hospedes?: IHospedeRepository
   ) {
-    this.discount_request = new DiscountRequestService(discounts)
+    this.desconto_request = new DescontoRequestService(descontos)
   }
 
-  private readonly discount_request: DiscountRequestService
+  private readonly desconto_request: DescontoRequestService
 
   async execute(input: CriarOrcamentoInput): Promise<Orcamento> {
-    await this.discount_request.validate_pets(
+    await this.desconto_request.validate_pets(
       input.hotel_id,
       input.quantidade_pets
     )
@@ -171,13 +171,13 @@ export class CriarOrcamentoUseCase {
       tarifarios: tarifarios_do_regime,
     })
 
-    const discount = await this.discount_request.apply({
+    const desconto = await this.desconto_request.apply({
       hotel_id: input.hotel_id,
       user_id: input.user_id,
-      nights: calculo.noites,
-      daily_discounts: input.daily_discounts,
-      general_discount: input.general_discount,
-      discount_authorization_token: input.discount_authorization_token,
+      noites: calculo.noites,
+      descontos_diarios: input.descontos_diarios,
+      desconto_geral: input.desconto_geral,
+      token_autorizacao_desconto: input.token_autorizacao_desconto,
     })
 
     const token_publico = randomUUID().replace(/-/g, '')
@@ -194,15 +194,15 @@ export class CriarOrcamentoUseCase {
       quantidade_adultos: input.quantidade_adultos,
       quantidade_criancas: input.quantidade_criancas ?? 0,
       quantidade_pets: input.quantidade_pets ?? 0,
-      valor_total: discount.calculation.valor_total,
-      gross_total: discount.calculation.gross_total,
-      discount_type: discount.discount_type,
-      discount_value: discount.discount_value,
-      discount_total: discount.calculation.discount_total,
-      discount_authorized_by_id: discount.discount_authorized_by_id,
-      detalhamento_noites: build_daily_rates(
+      valor_total: desconto.calculation.valor_total,
+      valor_bruto_total: desconto.calculation.valor_bruto_total,
+      desconto_tipo: desconto.desconto_tipo,
+      desconto_valor: desconto.desconto_valor,
+      valor_desconto_total: desconto.calculation.valor_desconto_total,
+      desconto_autorizado_por_id: desconto.desconto_autorizado_por_id,
+      detalhamento_noites: build_diarias(
         calculo.noites,
-        discount.calculation
+        desconto.calculation
       ) as NoiteCalculadaOrcamento[],
       token_publico,
       status: 'pendente' as OrcamentoStatus,

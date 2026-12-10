@@ -19,7 +19,7 @@ import { toast } from 'sonner'
 import { gruposService } from '@/api/grupos.service'
 import { routesService } from '@/api/routes.service'
 import { CrudFormLayout, SaveButton } from '@/components/forms/crud_form_layout'
-import { GroupDiscountLimitField } from '@/components/grupos/group_discount_limit_field'
+import { GroupLimiteDescontoField } from '@/components/grupos/group_limite_desconto_field'
 import { GroupPermissionsSection } from '@/components/grupos/group_permissions_section'
 import { GrupoMasterField } from '@/components/grupos/grupo_master_field'
 import { usePageTitle } from '@/hooks/use_document_title'
@@ -53,8 +53,8 @@ export function NovoGrupoPage() {
     defaultValues: {
       status: 'S',
       master: 'N',
-      discount_limit: 0,
-      unlimited_discount_allowed: false,
+      limite_desconto: 0,
+      permite_desconto_ilimitado: false,
     },
   })
 
@@ -161,21 +161,21 @@ export function NovoGrupoPage() {
         />
 
         <Controller
-          name="discount_limit"
+          name="limite_desconto"
           control={control}
           render={({ field }) => (
-            <GroupDiscountLimitField
+            <GroupLimiteDescontoField
               value={field.value}
               onChange={field.onChange}
               disabled={isPending}
-              error={errors.discount_limit?.message}
+              error={errors.limite_desconto?.message}
             />
           )}
         />
       </div>
 
       <Controller
-        name="unlimited_discount_allowed"
+        name="permite_desconto_ilimitado"
         control={control}
         render={({ field }) => (
           <GroupPermissionsSection

@@ -1,4 +1,4 @@
-import type { IDiscountTokenSigner } from '@/core/services/discount_authorization_service'
+import type { IDescontoTokenSigner } from '@/core/services/desconto_authorization_service'
 
 interface JwtLike {
   sign(payload: Record<string, unknown>, options: { expiresIn: number }): string
@@ -6,7 +6,7 @@ interface JwtLike {
 }
 
 /** Adapter of the Fastify JWT infra to the discount authorization signer port. */
-export class JwtTokenSigner implements IDiscountTokenSigner {
+export class JwtTokenSigner implements IDescontoTokenSigner {
   constructor(private readonly jwt: JwtLike) {}
 
   sign(

@@ -9,8 +9,8 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { reservasService } from '@/api/reservas.service'
-import type { GrossNight } from '@/hooks/use_daily_discount'
-import { useDiscountControl } from '@/hooks/use_discount_control'
+import { useDescontoControl } from '@/hooks/use_desconto_control'
+import type { NoiteBruta } from '@/hooks/use_desconto_diario'
 import { useHotelConfiguracao } from '@/hooks/use_hotel_configuracao'
 import { unmask_phone } from '@/hooks/use_phone_mask'
 import {
@@ -22,7 +22,7 @@ import type { NovaReservaValoresIniciais } from '@/types/calendar_range_selectio
 const CONFLITO_PADRAO = 'A suíte selecionada já possui reserva no período.'
 const HTTP_CONFLICT = 409
 const HTTP_FORBIDDEN = 403
-const DISCOUNT_LIMIT_EXCEEDED_CODE = 'DISCOUNT_LIMIT_EXCEEDED'
+const LIMITE_DESCONTO_EXCEEDED_CODE = 'LIMITE_DESCONTO_EXCEEDED'
 
 interface ConflitoState {
   open: boolean
@@ -46,8 +46,8 @@ export function useNovaReservaForm({
     alternativas: [],
   })
 
-  const [nights, setNights] = useState<GrossNight[]>([])
-  const discountControl = useDiscountControl(nights)
+  const [noites, setNoites] = useState<NoiteBruta[]>([])
+  const descontoControl = useDescontoControl(noites)
   const { data: hotelConfig } = useHotelConfiguracao()
   const acceptsPets = hotelConfig?.aceita_pets === true
 
@@ -95,7 +95,7 @@ export function useNovaReservaForm({
         quantidade_criancas: data.quantidade_criancas,
         quantidade_pets: acceptsPets ? data.quantidade_pets : 0,
         cupom_desconto: data.cupom_desconto?.trim() || null,
-        ...discountControl.buildPayload(),
+        ...descontoControl.buildPayload(),
         observacoes: data.observacoes || null,
         ...(data.hospede_id ? { hospede_id: data.hospede_id } : {}),
       }),
@@ -108,9 +108,9 @@ export function useNovaReservaForm({
     onError: (err: any) => {
       if (
         err.response?.status === HTTP_FORBIDDEN &&
-        err.response?.data?.code === DISCOUNT_LIMIT_EXCEEDED_CODE
+        err.response?.data?.code === LIMITE_DESCONTO_EXCEEDED_CODE
       ) {
-        discountControl.reopenOnApiRefusal()
+        descontoControl.reopenOnApiRefusal()
         return
       }
       if (err.response?.status === HTTP_CONFLICT) {
@@ -127,7 +127,7 @@ export function useNovaReservaForm({
   })
 
   const onSubmit = form.handleSubmit(data => {
-    if (!discountControl.discount.valid) return
+    if (!descontoControl.desconto.valid) return
     createMutation.mutate(data)
   })
 
@@ -146,8 +146,8 @@ export function useNovaReservaForm({
     errors,
     onSubmit,
     isPending: createMutation.isPending,
-    discountControl,
-    setNights: setNights,
+    descontoControl,
+    setNoites: setNoites,
     acceptsPets,
     conflito,
     fecharConflito,
