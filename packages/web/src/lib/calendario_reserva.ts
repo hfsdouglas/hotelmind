@@ -23,6 +23,8 @@ export function map_reserva_to_calendario(
   const check_in = to_local_midnight(reserva.check_in)
   const check_out = to_local_midnight(reserva.check_out)
   const valor = Number(reserva.valor_total)
+  const valor_bruto = Number(reserva.valor_bruto_total)
+  const valor_desconto = Number(reserva.valor_desconto_total)
 
   return {
     id: reserva.id,
@@ -47,8 +49,26 @@ export function map_reserva_to_calendario(
     },
     adultos: reserva.quantidade_adultos,
     criancas: reserva.quantidade_criancas,
+    pets: reserva.quantidade_pets ?? 0,
     regime_titulo: reserva.regime_alimentacao?.titulo ?? null,
+    regime_cor: reserva.regime_alimentacao?.cor_pulseira ?? null,
     parceiro_nome: reserva.parceiro?.razao_social ?? null,
+    valor_bruto_total: Number.isNaN(valor_bruto) ? 0 : valor_bruto,
+    valor_desconto_total: Number.isNaN(valor_desconto) ? 0 : valor_desconto,
+    desconto_geral:
+      reserva.desconto_tipo && reserva.desconto_valor !== null
+        ? { tipo: reserva.desconto_tipo, valor: reserva.desconto_valor }
+        : null,
+    diarias_detalhadas: (reserva.detalhamento_diarias ?? []).map(noite => {
+      const bruto = Number(noite.vlbruto ?? noite.valor_diaria)
+      return {
+        data: noite.data,
+        tarifario_nome: noite.tarifario_nome,
+        vlbruto: bruto,
+        pcdesconto: noite.pcdesconto ?? 0,
+        vlliquido: Number(noite.vlliquido ?? bruto),
+      }
+    }),
     valor_total: Number.isNaN(valor) ? 0 : valor,
     observacoes: reserva.observacoes || null,
     hospedes: [...(reserva.hospedes ?? [])]

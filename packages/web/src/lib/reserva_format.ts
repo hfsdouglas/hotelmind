@@ -27,3 +27,16 @@ export function formatar_pessoas(
   if (criancas <= 0) return a
   return `${a}, ${criancas} ${criancas === 1 ? 'criança' : 'crianças'}`
 }
+
+/** Ocupação em uma linha: "2 adultos + 2 crianças + 1 pet". */
+export function formatar_ocupacao(
+  reservation: Pick<Reservation, 'adultos' | 'criancas' | 'pets'>
+): string {
+  const { adultos, criancas, pets } = reservation
+  const partes = [`${adultos} ${adultos === 1 ? 'adulto' : 'adultos'}`]
+  if (criancas > 0) {
+    partes.push(`${criancas} ${criancas === 1 ? 'criança' : 'crianças'}`)
+  }
+  if (pets > 0) partes.push(`${pets} ${pets === 1 ? 'pet' : 'pets'}`)
+  return partes.join(' + ')
+}

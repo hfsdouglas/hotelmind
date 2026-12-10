@@ -1,5 +1,6 @@
 import type {
   ConfiguracaoCama,
+  DescontoTipo,
   FichaStatus,
   ReservaStatus,
 } from '@hotelmind/contracts'
@@ -27,6 +28,19 @@ export interface CalendarioHospede {
   ficha_status: FichaStatus
 }
 
+export interface DiariaCalendario {
+  data: string
+  tarifario_nome: string
+  vlbruto: number
+  pcdesconto: number
+  vlliquido: number
+}
+
+export interface DescontoGeralCalendario {
+  tipo: DescontoTipo
+  valor: number
+}
+
 export interface Reservation {
   id: string
   codigo: string
@@ -46,8 +60,14 @@ export interface Reservation {
   }
   adultos: number
   criancas: number
+  pets: number
   regime_titulo: string | null
+  regime_cor: string | null
   parceiro_nome: string | null
+  valor_bruto_total: number
+  valor_desconto_total: number
+  desconto_geral: DescontoGeralCalendario | null
+  diarias_detalhadas: DiariaCalendario[]
   valor_total: number
   observacoes: string | null
   hospedes: CalendarioHospede[]
