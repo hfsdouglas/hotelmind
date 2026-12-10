@@ -213,9 +213,6 @@ export class CriarReservaUseCase {
     const reserva = await this.reservas_repo.create({
       hotel_id,
       codigo,
-      titular_nome,
-      titular_telefone,
-      titular_email,
       quarto_id,
       regime_alimentacao_id,
       parceiro_id: final_parceiro_id || null,
@@ -224,6 +221,7 @@ export class CriarReservaUseCase {
       check_out,
       quantidade_adultos,
       quantidade_criancas,
+      quantidade_pets: input.quantidade_pets ?? 0,
       valor_total: desconto.calculation.valor_total,
       valor_bruto_total: desconto.calculation.valor_bruto_total,
       desconto_tipo: desconto.desconto_tipo,

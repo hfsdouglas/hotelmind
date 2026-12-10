@@ -82,6 +82,20 @@ function map_hospede_row(row: any): ReservaHospede {
   })
 }
 
+/**
+ * Percentual efetivo do desconto sobre o bruto (2 casas), ou null sem
+ * desconto. Guarda o efeito total, seja o desconto geral em % ou em R$.
+ */
+function percentual_geral(
+  desconto: string | number | null | undefined,
+  bruto: string | number | null | undefined
+): number | null {
+  const d = Number(desconto ?? 0)
+  const b = Number(bruto ?? 0)
+  if (!(d > 0) || !(b > 0)) return null
+  return Math.round(((d * 100) / b) * 100) / 100
+}
+
 // biome-ignore lint/suspicious/noExplicitAny: Prisma mapping
 function map_reserva_row(row: any): Reserva {
   const parceiroObj = row.parceiro ?? row.parceiro_comercial ?? null
@@ -91,22 +105,24 @@ function map_reserva_row(row: any): Reserva {
     id: row.id,
     hotel_id: row.hotel_id,
     codigo: row.codigo,
-    titular_nome: row.titular_nome,
-    titular_telefone: row.titular_telefone,
-    titular_email: row.titular_email,
+    titular_id: row.titular_id,
+    // Titular: dados do cadastro do hóspede (titular_id).
+    titular_nome: row.titular?.nome_completo,
+    titular_telefone: row.titular?.telefone ?? null,
+    titular_email: row.titular?.email ?? null,
     quarto_id: row.quarto_id,
     regime_alimentacao_id: row.regime_alimentacao_id,
     parceiro_id: parceiroId,
     parceiro_comercial_id: parceiroId,
     check_in: to_iso_date(row.check_in) ?? '',
     check_out: to_iso_date(row.check_out) ?? '',
-    quantidade_adultos: row.quantidade_adultos,
-    quantidade_criancas: row.quantidade_criancas,
-    valor_total: row.valor_total.toString(),
-    valor_bruto_total: row.valor_bruto_total?.toString() ?? null,
+    quantidade_adultos: row.qtd_adultos,
+    quantidade_criancas: row.qtd_criancas,
+    valor_total: row.vl_liquido.toString(),
+    valor_bruto_total: row.vl_bruto.toString(),
     desconto_tipo: row.desconto_tipo ?? null,
     desconto_valor: row.desconto_valor ?? null,
-    valor_desconto_total: row.valor_desconto_total?.toString() ?? null,
+    valor_desconto_total: row.vl_desconto?.toString() ?? '0.00',
     cupom_desconto: row.cupom_desconto ?? null,
     desconto_autorizado_por_id: row.desconto_autorizado_por_id ?? null,
     detalhamento_diarias: (row.detalhamento_diarias as DiariaRecord[]).map(
@@ -158,6 +174,7 @@ const FICHA_ADDRESS_INCLUDE = {
 } as const
 
 const RESERVA_DEFAULT_INCLUDE = {
+  titular: true,
   quarto: {
     include: {
       categoria: true,
@@ -211,21 +228,24 @@ export class PostgresReservaRepository implements IReservaRepository {
         data: {
           hotel_id: data.hotel_id,
           codigo: data.codigo,
-          titular_nome: data.titular_nome,
-          titular_telefone: data.titular_telefone,
-          titular_email: data.titular_email,
+          titular_id: data.titular.hospede_id,
           quarto_id: data.quarto_id,
           regime_alimentacao_id: data.regime_alimentacao_id,
           parceiro_id: data.parceiro_id ?? data.parceiro_comercial_id,
           check_in: new Date(`${data.check_in}T00:00:00.000Z`),
           check_out: new Date(`${data.check_out}T00:00:00.000Z`),
-          quantidade_adultos: data.quantidade_adultos,
-          quantidade_criancas: data.quantidade_criancas ?? 0,
-          valor_total: data.valor_total,
-          valor_bruto_total: data.valor_bruto_total ?? data.valor_total,
+          qtd_adultos: data.quantidade_adultos,
+          qtd_criancas: data.quantidade_criancas ?? 0,
+          qtd_pets: data.quantidade_pets ?? 0,
+          vl_liquido: data.valor_total,
+          vl_bruto: data.valor_bruto_total ?? data.valor_total,
+          vl_desconto: data.valor_desconto_total ?? '0.00',
+          pc_desconto_geral: percentual_geral(
+            data.valor_desconto_total,
+            data.valor_bruto_total ?? data.valor_total
+          ),
           desconto_tipo: data.desconto_tipo ?? null,
           desconto_valor: data.desconto_valor ?? null,
-          valor_desconto_total: data.valor_desconto_total ?? '0.00',
           cupom_desconto: data.cupom_desconto ?? null,
           desconto_autorizado_por_id: data.desconto_autorizado_por_id ?? null,
           detalhamento_diarias: data.detalhamento_diarias.map(
@@ -280,9 +300,6 @@ export class PostgresReservaRepository implements IReservaRepository {
       const updated = await this.prisma.reserva.update({
         where: { id },
         data: {
-          titular_nome: data.titular_nome,
-          titular_telefone: data.titular_telefone,
-          titular_email: data.titular_email,
           quarto_id: data.quarto_id,
           regime_alimentacao_id: data.regime_alimentacao_id,
           parceiro_id:
@@ -295,13 +312,22 @@ export class PostgresReservaRepository implements IReservaRepository {
           check_out: data.check_out
             ? new Date(`${data.check_out}T00:00:00.000Z`)
             : undefined,
-          quantidade_adultos: data.quantidade_adultos,
-          quantidade_criancas: data.quantidade_criancas,
-          valor_total: data.valor_total,
-          valor_bruto_total: data.valor_bruto_total,
+          qtd_adultos: data.quantidade_adultos,
+          qtd_criancas: data.quantidade_criancas,
+          qtd_pets: data.quantidade_pets,
+          vl_liquido: data.valor_total,
+          vl_bruto: data.valor_bruto_total,
+          vl_desconto: data.valor_desconto_total,
+          pc_desconto_geral:
+            data.valor_bruto_total !== undefined &&
+            data.valor_desconto_total !== undefined
+              ? percentual_geral(
+                  data.valor_desconto_total,
+                  data.valor_bruto_total
+                )
+              : undefined,
           desconto_tipo: data.desconto_tipo,
           desconto_valor: data.desconto_valor,
-          valor_desconto_total: data.valor_desconto_total,
           cupom_desconto: data.cupom_desconto,
           desconto_autorizado_por_id: data.desconto_autorizado_por_id,
           detalhamento_diarias: data.detalhamento_diarias
@@ -429,7 +455,7 @@ export class PostgresReservaRepository implements IReservaRepository {
       const q = params.busca.trim()
       where.OR = [
         { codigo: { contains: q, mode: 'insensitive' } },
-        { titular_nome: { contains: q, mode: 'insensitive' } },
+        { titular: { nome_completo: { contains: q, mode: 'insensitive' } } },
         {
           hospedes: {
             some: {

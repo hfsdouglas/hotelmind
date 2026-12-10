@@ -51,8 +51,8 @@ export class PostgresDashboardRepository implements IDashboardRepository {
         id: true,
         quarto_id: true,
         regime_alimentacao_id: true,
-        quantidade_adultos: true,
-        quantidade_criancas: true,
+        qtd_adultos: true,
+        qtd_criancas: true,
         regime_alimentacao: { select: { titulo: true } },
       },
     })
@@ -62,8 +62,8 @@ export class PostgresDashboardRepository implements IDashboardRepository {
       quarto_id: row.quarto_id,
       regime_id: row.regime_alimentacao_id,
       regime_titulo: row.regime_alimentacao.titulo,
-      quantidade_adultos: row.quantidade_adultos,
-      quantidade_criancas: row.quantidade_criancas,
+      quantidade_adultos: row.qtd_adultos,
+      quantidade_criancas: row.qtd_criancas,
     }))
   }
 

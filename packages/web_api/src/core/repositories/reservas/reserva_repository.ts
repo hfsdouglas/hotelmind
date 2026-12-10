@@ -14,9 +14,6 @@ import type { PaginatedResult } from '@/core/repositories/pagination'
 export interface CreateReservaData {
   hotel_id: string
   codigo: string
-  titular_nome: string
-  titular_telefone?: string | null
-  titular_email?: string | null
   quarto_id: string
   regime_alimentacao_id: string
   parceiro_id?: string | null
@@ -25,6 +22,7 @@ export interface CreateReservaData {
   check_out: string
   quantidade_adultos: number
   quantidade_criancas?: number
+  quantidade_pets?: number
   valor_total: string
   valor_bruto_total?: string
   desconto_tipo?: DescontoTipo | null
@@ -41,16 +39,15 @@ export interface CreateReservaData {
   orcamento_id?: string | null
   /**
    * Pivot row of position 1 (holder), written in the same unit as the
-   * reservation (RNF06): either both are stored or neither.
+   * reservation (RNF06): either both are stored or neither. Its hospede is
+   * the reservation titular (`titular_id`).
    */
-  titular?: ReservaTitularData
+  titular: ReservaTitularData
 }
 
 export interface UpdateReservaData {
-  titular_nome?: string
-  titular_telefone?: string | null
-  titular_email?: string | null
   quarto_id?: string
+  quantidade_pets?: number
   regime_alimentacao_id?: string
   parceiro_id?: string | null
   parceiro_comercial_id?: string | null

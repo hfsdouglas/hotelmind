@@ -166,9 +166,6 @@ export class ConverterOrcamentoEmReservaUseCase {
     const reserva = await this.reservas.create({
       hotel_id,
       codigo,
-      titular_nome: lead.nome,
-      titular_telefone: lead.telefone || null,
-      titular_email: lead.email || null,
       quarto_id,
       regime_alimentacao_id: orcamento.regime_alimentacao_id,
       parceiro_id: orcamento.parceiro_id,
@@ -177,6 +174,7 @@ export class ConverterOrcamentoEmReservaUseCase {
       check_out: orcamento.check_out,
       quantidade_adultos: orcamento.quantidade_adultos,
       quantidade_criancas: orcamento.quantidade_criancas,
+      quantidade_pets: orcamento.quantidade_pets,
       valor_total: normalize_valor_diaria(orcamento.valor_total),
       valor_bruto_total: orcamento.valor_bruto_total,
       desconto_tipo: orcamento.desconto_tipo,

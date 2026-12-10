@@ -114,7 +114,9 @@ export async function reservas_routes(app: FastifyTypedInstance) {
     undefined,
     undefined,
     disponibilidade_use_case,
-    descontos
+    descontos,
+    undefined,
+    hospedes_repo
   )
   const alterar_status_use_case = new AlterarStatusReservaUseCase(reservas_repo)
   const salvar_ficha_use_case = new SalvarFichaHospedeUseCase(
