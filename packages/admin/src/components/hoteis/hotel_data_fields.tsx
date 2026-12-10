@@ -41,12 +41,13 @@ const ADDRESS_KEYS = [
 export function HotelDataFields({ showStatus }: { showStatus?: boolean }) {
   const { control, setValue } = useFormContext<HotelUpdateFormData>()
 
-  /** Overwrites the mapped fields with every non-null value returned (RF07). */
+  /**
+   * Overwrites the mapped fields with every non-null value returned (RF07).
+   * The trade name is cleared when absent, so another company's never remains.
+   */
   function handle_company_found(company: CnpjLookupResult) {
     setValue('razao_social', company.razao_social, FILL_OPTIONS)
-    if (company.nome_fantasia !== null) {
-      setValue('nome_fantasia', company.nome_fantasia, FILL_OPTIONS)
-    }
+    setValue('nome_fantasia', company.nome_fantasia ?? '', FILL_OPTIONS)
     if (company.email !== null) {
       setValue('email_comercial', company.email, FILL_OPTIONS)
     }
