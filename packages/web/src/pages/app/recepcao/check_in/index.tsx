@@ -15,7 +15,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@hotelmind/ui'
-import { useQuery } from '@tanstack/react-query'
 import { CheckCircle2, Filter, Handshake, X } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -34,8 +33,6 @@ import {
 } from '@/lib/check_in_dia'
 import { rota_impressao_fnrh } from '@/lib/fnrh_impressao'
 
-const LIMITE_API = 250
-
 function formatarDataBR(dataIso: string) {
   const [ano, mes, dia] = dataIso.split('T')[0].split('-')
   if (!ano || !mes || !dia) return dataIso
@@ -48,23 +45,6 @@ function abrir_em_nova_aba(url: string) {
 
 function parse_situacao(valor: string | null): SituacaoCheckIn | undefined {
   return valor === 'pendente' || valor === 'realizado' ? valor : undefined
-}
-
-interface AvisoLimiteProps {
-  options: ReturnType<typeof useCheckInsDoDia>
-}
-
-function AvisoLimite({ options }: AvisoLimiteProps) {
-  const { data } = useQuery(options)
-  if (!data || data.total_api <= LIMITE_API) return null
-  return (
-    <p
-      role="alert"
-      className="rounded-md border border-amber-300 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400"
-    >
-      Exibindo as primeiras 250 chegadas do dia; refine pela busca.
-    </p>
-  )
 }
 
 export function CheckInPage() {
@@ -295,7 +275,6 @@ export function CheckInPage() {
         </Popover>
       }
     >
-      <AvisoLimite options={query_options} />
       <PagedDataTable
         columns={colunas}
         queryKey={query_options.queryKey}
