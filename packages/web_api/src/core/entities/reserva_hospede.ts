@@ -1,6 +1,9 @@
 import type { FichaPreenchidaPor, FichaStatus } from '@hotelmind/contracts'
 import { normalize_address_cep } from '@/core/entities/address_cep'
 import { ReservaValidationError } from '@/core/errors/reserva_errors'
+import { FnrhValidationService } from '@/core/services/fnrh_validation_service'
+
+const fnrh_validation = new FnrhValidationService()
 
 /**
  * A guest position of a reservation: the pivot row (`reservas_hospedes`)
@@ -129,6 +132,17 @@ export class ReservaHospede {
     this.motivo_viagem = props.motivo_viagem?.trim() || null
     this.meio_transporte = props.meio_transporte?.trim() || null
     this.responsavel_posicao = props.responsavel_posicao ?? null
+
+    // The linked guest may be completed outside the ficha (guest registry), so
+    // a pending position with a complete record counts as filled.
+    if (
+      this.ficha_status === 'pendente' &&
+      this.hospede_id &&
+      fnrh_validation.validar_ficha(this).valida
+    ) {
+      this.ficha_status = 'preenchida'
+      this.preenchido_por ??= 'sistema'
+    }
   }
 
   /** Virtual pending position (no pivot row yet). */

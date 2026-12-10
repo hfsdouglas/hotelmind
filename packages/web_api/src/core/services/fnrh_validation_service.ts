@@ -9,33 +9,11 @@ export interface FNRHValidationResult {
 }
 
 export class FnrhValidationService {
-  validar_ficha(dados: Partial<FichaFnrh>): FNRHValidationResult {
-    const erros = this.erros_cadastro(dados)
-
-    if (!dados.motivo_viagem || dados.motivo_viagem.trim().length === 0) {
-      erros.push('Motivo da viagem é obrigatório.')
-    }
-
-    if (!dados.meio_transporte || dados.meio_transporte.trim().length === 0) {
-      erros.push('Meio de transporte é obrigatório.')
-    }
-
-    return {
-      valida: erros.length === 0,
-      erros,
-    }
-  }
-
   /**
-   * The FNRH rules for the guest record alone (no stay data: `motivo_viagem`,
-   * `meio_transporte`). Decides if a synced holder starts `preenchida` (RF19).
+   * The FNRH rules cover the guest record only: the stay data (`motivo_viagem`,
+   * `meio_transporte`) is optional.
    */
-  validar_cadastro(dados: Partial<FichaFnrh>): FNRHValidationResult {
-    const erros = this.erros_cadastro(dados)
-    return { valida: erros.length === 0, erros }
-  }
-
-  private erros_cadastro(dados: Partial<FichaFnrh>): string[] {
+  validar_ficha(dados: Partial<FichaFnrh>): FNRHValidationResult {
     const erros: string[] = []
 
     if (!dados.nome_completo || dados.nome_completo.trim().length < 3) {
@@ -127,7 +105,7 @@ export class FnrhValidationService {
       )
     }
 
-    return erros
+    return { valida: erros.length === 0, erros }
   }
 
   validar_e_lancar(dados: Partial<FichaFnrh>): void {

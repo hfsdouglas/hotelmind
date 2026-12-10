@@ -495,7 +495,7 @@ export function ModalEditarFichaFnrh({
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label htmlFor="fnrh_motivo">Motivo da Viagem *</Label>
+                <Label htmlFor="fnrh_motivo">Motivo da Viagem</Label>
                 <Select
                   value={formDataFicha.motivo_viagem || 'Lazer / Férias'}
                   onValueChange={val =>
@@ -530,7 +530,7 @@ export function ModalEditarFichaFnrh({
               </div>
 
               <div className="space-y-1">
-                <Label htmlFor="fnrh_transporte">Meio de Transporte *</Label>
+                <Label htmlFor="fnrh_transporte">Meio de Transporte</Label>
                 <Select
                   value={formDataFicha.meio_transporte || 'Automóvel'}
                   onValueChange={val =>

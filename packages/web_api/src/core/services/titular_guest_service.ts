@@ -109,9 +109,7 @@ export class TitularGuestService {
       hotel_id,
       resolved.guest.id
     )
-    const complete = ficha
-      ? this.validation.validar_cadastro(ficha).valida
-      : false
+    const complete = ficha ? this.validation.validar_ficha(ficha).valida : false
     return {
       ...base,
       ficha_status: complete ? 'preenchida' : 'pendente',
