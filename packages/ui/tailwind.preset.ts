@@ -127,6 +127,52 @@ export default {
           'text-on-primary': withOpacity('--brand-text-on-primary'),
         },
       },
+      fontSize: {
+        'display-total': [
+          '20px',
+          { lineHeight: '28px', letterSpacing: '-0.02em', fontWeight: '600' },
+        ],
+        'headline-lg': [
+          '18px',
+          { lineHeight: '26px', letterSpacing: '-0.02em', fontWeight: '600' },
+        ],
+        'headline-md': [
+          '14px',
+          { lineHeight: '20px', letterSpacing: '-0.01em', fontWeight: '600' },
+        ],
+        'title-sm': [
+          '13px',
+          { lineHeight: '18px', letterSpacing: '-0.01em', fontWeight: '600' },
+        ],
+        'body-md': [
+          '13px',
+          { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' },
+        ],
+        'body-sm': [
+          '12px',
+          { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' },
+        ],
+        'label-lg': [
+          '13px',
+          { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' },
+        ],
+        'label-sm': [
+          '12px',
+          { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' },
+        ],
+        'label-xs': [
+          '10px',
+          { lineHeight: '14px', letterSpacing: '0.01em', fontWeight: '500' },
+        ],
+        'mono-md': [
+          '13px',
+          { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' },
+        ],
+        'mono-sm': [
+          '12px',
+          { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' },
+        ],
+      },
       boxShadow: {
         'sidebar-panel': '0 1px 2px #00000014, 0 6px 20px #0000000f',
         'sidebar-active': '0 1px 2px #00000029',

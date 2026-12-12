@@ -93,6 +93,10 @@ export {
   PopoverTrigger,
 } from './components/popover/popover'
 export {
+  QuantityStepper,
+  type QuantityStepperProps,
+} from './components/quantity_stepper/quantity_stepper'
+export {
   SegmentedButton,
   type SegmentedButtonOption,
   type SegmentedButtonProps,
@@ -112,6 +116,10 @@ export {
 export { Separator } from './components/separator/separator'
 export { Skeleton } from './components/skeleton/skeleton'
 export {
+  StatusDot,
+  type StatusDotProps,
+} from './components/status_dot/status_dot'
+export {
   Table,
   TableBody,
   TableCell,
@@ -127,6 +135,10 @@ export {
   TabsTrigger,
 } from './components/tabs/tabs'
 export { Textarea } from './components/textarea/textarea'
+export {
+  Thumbnail,
+  type ThumbnailProps,
+} from './components/thumbnail/thumbnail'
 export {
   Tooltip,
   TooltipContent,
@@ -175,6 +187,19 @@ export { type Column, DataTable } from './patterns/data_table/data_table'
 export { DataTablePagination } from './patterns/data_table_pagination/data_table_pagination'
 export { FilterPanel } from './patterns/filter_panel/filter_panel'
 export { ListPageLayout } from './patterns/list_page_layout/list_page_layout'
+export {
+  ReceiptDivider,
+  ReceiptPaper,
+  type ReceiptPaperProps,
+  ReceiptQrCode,
+  type ReceiptQrCodeProps,
+  ReceiptRow,
+  type ReceiptRowProps,
+  ReceiptSignature,
+  type ReceiptSignatureProps,
+  ReceiptText,
+  type ReceiptTextProps,
+} from './patterns/receipt_paper/receipt_paper'
 export { ResultCount } from './patterns/result_count/result_count'
 export {
   SaveButton,
