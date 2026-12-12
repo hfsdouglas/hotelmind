@@ -9,3 +9,10 @@ const meta = {
 
 export default meta
 export const Default: StoryObj<typeof meta> = {}
+
+export const Warning: StoryObj<typeof meta> = {
+  args: {
+    variant: 'warning',
+    children: 'Alergia a amendoim',
+  },
+}

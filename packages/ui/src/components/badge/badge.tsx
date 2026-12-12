@@ -16,6 +16,8 @@ const badgeVariants = cva(
         outline: 'text-foreground',
         success:
           'border-success/25 bg-success/15 text-success dark:border-success/30 dark:bg-success/20',
+        warning:
+          'border-warning/25 bg-warning/15 text-foreground dark:border-warning/30 dark:bg-warning/20',
       },
     },
     defaultVariants: {

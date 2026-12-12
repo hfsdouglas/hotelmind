@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Button } from '../button/button'
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -32,6 +33,29 @@ export const Default: StoryObj<typeof meta> = {
         </DialogHeader>
         <DialogFooter>
           <Button>Salvar</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  ),
+}
+
+export const WithCustomCloseButton: StoryObj<typeof meta> = {
+  render: () => (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="outline">Abrir diálogo</Button>
+      </DialogTrigger>
+      <DialogContent hideCloseButton>
+        <DialogHeader>
+          <DialogTitle>Sem botão de fechar embutido</DialogTitle>
+          <DialogDescription>
+            Use DialogClose para posicionar o botão no próprio cabeçalho.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button>Fechar</Button>
+          </DialogClose>
         </DialogFooter>
       </DialogContent>
     </Dialog>
