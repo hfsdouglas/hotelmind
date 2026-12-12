@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   Settings,
   Shield,
+  ShoppingCart,
   Store,
   Users,
 } from 'lucide-react'
@@ -36,6 +37,7 @@ export const ICON_MAP: Record<string, ElementType> = {
   Contact,
   Settings,
   Store,
+  ShoppingCart,
 }
 
 export function buildNavigation(rotas: RotaMenu[]): NavEntry[] {

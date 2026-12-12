@@ -16,6 +16,8 @@ import { DashboardPage } from '@/pages/app/dashboard'
 import { EditarGrupoPage } from '@/pages/app/grupos/[id]/editar'
 import { GruposPage } from '@/pages/app/grupos/index'
 import { NovoGrupoPage } from '@/pages/app/grupos/novo'
+import { PdvSelecaoPage } from '@/pages/app/pdv'
+import { PdvComandaPage } from '@/pages/app/pdv/comandas/[id]'
 import { PerfilPage } from '@/pages/app/perfil'
 import { QuartosPage } from '@/pages/app/quartos'
 import { EditarQuartoPage } from '@/pages/app/quartos/[id]/editar'
@@ -74,6 +76,8 @@ export const router = createBrowserRouter([
     children: [
       { path: '/', element: <DashboardPage /> },
       { path: '/perfil', element: <PerfilPage /> },
+      { path: '/pdv', element: <PdvSelecaoPage /> },
+      { path: '/pdv/comandas/:id', element: <PdvComandaPage /> },
       { path: '/grupos', element: <GruposPage /> },
       { path: '/grupos/novo', element: <NovoGrupoPage /> },
       { path: '/grupos/:id/editar', element: <EditarGrupoPage /> },
