@@ -1,6 +1,5 @@
 /**
  * Sefaz Virtuais de Contingência (SVC): valem só para NF-e (modelo 55).
- * A NFC-e (modelo 65) usa contingência off-line (tpEmis = 9).
  */
 export const AUTORIZADORES_CONTIGENCIA = {
   'SVC-AN': {
