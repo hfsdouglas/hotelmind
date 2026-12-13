@@ -25,7 +25,8 @@
         "dev: studio",
         "dev: web",
         "dev: admin_api",
-        "dev: admin"
+        "dev: admin",
+        "dev: invoicy_api"
       ],
       "problemMatcher": []
     },
@@ -70,6 +71,15 @@
       "type": "shell",
       "command": "pnpm --filter admin dev",
       "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "presentation": { "reveal": "always", "panel": "dedicated" },
+      "problemMatcher": []
+    },
+    {
+      "label": "dev: invoicy_api",
+      "type": "shell",
+      "command": "pnpm dev",
+      "options": { "cwd": "${workspaceFolder}/packages/invoicy_api" },
       "isBackground": true,
       "presentation": { "reveal": "always", "panel": "dedicated" },
       "problemMatcher": []

@@ -5,7 +5,8 @@
 #   3. Web       -> pnpm --filter web dev   (repo root)
 #   4. Admin API -> pnpm dev                (packages/admin_api)
 #   5. Admin     -> pnpm --filter admin dev (repo root)
-# Both databases (docker compose, one per API) and the infra services (message
+#   6. Invoicy API -> pnpm dev              (packages/invoicy_api)
+# The databases (docker compose, one per API) and the infra services (message
 # broker; nginx only runs with the `prod` profile) are started first.
 #
 # Usage:
@@ -24,6 +25,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 API_DIR="$ROOT_DIR/packages/web_api"
 ADMIN_API_DIR="$ROOT_DIR/packages/admin_api"
+INVOICY_API_DIR="$ROOT_DIR/packages/invoicy_api"
 INFRA_DIR="$ROOT_DIR/packages/infra"
 DISTRO="${WSL_DISTRO_NAME:-Debian}"
 
@@ -58,6 +60,7 @@ start_containers() {
   start_infra
   start_db "$API_DIR"
   start_db "$ADMIN_API_DIR"
+  start_db "$INVOICY_API_DIR"
 }
 
 # Opens a new tab in the current Windows Terminal window running $3 in $2.
@@ -77,7 +80,7 @@ fi
 if [[ "${TERM_PROGRAM:-}" == "vscode" ]]; then
   echo "Você está no terminal do VS Code: rode a task \"dev\""
   echo "  Ctrl+Shift+P → Tasks: Run Task → dev"
-  echo "Ela sobe os containers e abre API, Studio, Web, Admin API e Admin em abas do terminal."
+  echo "Ela sobe os containers e abre API, Studio, Web, Admin API, Admin e Invoicy API em abas do terminal."
   exit 0
 fi
 
@@ -92,5 +95,6 @@ open_wt_tab "Studio" "$API_DIR"  "pnpm db:studio"
 open_wt_tab "Web"    "$ROOT_DIR" "pnpm --filter web dev"
 open_wt_tab "Admin API" "$ADMIN_API_DIR" "pnpm dev"
 open_wt_tab "Admin"     "$ROOT_DIR"      "pnpm --filter admin dev"
+open_wt_tab "Invoicy API" "$INVOICY_API_DIR" "pnpm dev"
 
-echo "✔ Abas abertas: API, Studio, Web, Admin API e Admin."
+echo "✔ Abas abertas: API, Studio, Web, Admin API, Admin e Invoicy API."
