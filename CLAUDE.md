@@ -60,9 +60,11 @@ Response: `{ data: T[], meta: { pagina, limite, total, ultima_pagina } }`.
   rename the whole domain or keep its current names, never mix both.
 - **Biome** (`biome.json`) handles lint and format; run it instead of
   formatting by hand.
-- **Dependencies**: root `package.json` only holds shared tooling (Biome,
-  TypeScript). Runtime deps go in the owning package
-  (`pnpm --filter <pkg> add <dep>`).
+- **Dependencies**: root `package.json` holds shared tooling (Biome,
+  TypeScript) and the runtime deps of the back-end APIs, which share them
+  (`pnpm add -w <dep>`). Front-end and `ui` runtime deps go in the owning
+  package (`pnpm --filter <pkg> add <dep>`), as do workspace packages
+  (`@hotelmind/*`).
 
 ## Git Commits
 

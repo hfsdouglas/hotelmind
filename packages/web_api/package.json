@@ -18,7 +18,6 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@hotelmind/contracts": "workspace:*",
-    "amqplib": "^2.4.3"
+    "@hotelmind/contracts": "workspace:*"
   }
 }
