@@ -186,6 +186,12 @@ importers:
         specifier: workspace:*
         version: link:../.contracts
 
+  packages/invoicy_api:
+    dependencies:
+      '@hotelmind/contracts':
+        specifier: workspace:*
+        version: link:../.contracts
+
   packages/ui:
     dependencies:
       '@radix-ui/react-alert-dialog':

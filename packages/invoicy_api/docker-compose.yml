@@ -1,0 +1,37 @@
+name: invoicy_api
+
+services:
+  invoicy:
+    container_name: suitesync_invoicy_api
+    image: invoicy_api:v1
+    profiles: ['prod']
+    build:
+      context: .
+    env_file:
+      - .env
+    ports:
+      - ${PORT}:${PORT}
+    networks:
+      - suitesync-network
+  db:
+    container_name: suitesync_invoicy_db
+    image: bitnami/postgresql:latest
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    ports:
+      - 5434:5432
+    volumes:
+      - invoicy-db:/bitnami/postgresql
+    networks:
+      - suitesync-network
+
+volumes:
+  invoicy-db:
+    name: invoicy-db
+
+networks:
+  suitesync-network:
+    name: suitesync-network
+    external: true
