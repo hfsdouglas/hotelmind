@@ -52,10 +52,12 @@ Response: `{ data: T[], meta: { pagina, limite, total, ultima_pagina } }`.
   `usecases`, `services`, `routes`, `schemas`), verbs and method names
   (`create`, `find_by_id`, `lookup`, `execute`), pattern suffixes and prefixes
   (`Repository`, `UseCase`, `Service`, `Schema`, `Error`, `I` for interfaces,
-  `use` for hooks), library and external API names, comments, docs and the
-  generic `ui` package. UI copy (labels, messages) stays in pt-BR.
+  `use` for hooks), library and external API names, docs and the generic `ui`
+  package. UI copy (labels, messages) stays in pt-BR.
   Examples: `create_hospede_use_case.ts`, `IHospedeRepository`,
   `HospedeNotFoundError`, `useCreateHospede`, `POST /hospedes`.
+- **Comments** are written in Portuguese (pt-BR), with accents, in every
+  package (`ui` included).
 - **Migration in progress**: the code is moving to this rule one domain at a
   time (done: `hospede`, `desconto`/`diaria`). New code follows it; in a domain not migrated yet,
   rename the whole domain or keep its current names, never mix both.
