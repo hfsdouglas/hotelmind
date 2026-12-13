@@ -9,3 +9,32 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
+model Emitente {
+  id                   String   @id @default(uuid())
+  emitente_id          String   @unique
+  cnpj                 String   @db.VarChar(14)
+  razao_social         String   @db.VarChar(60)
+  nome_fantasia        String?  @db.VarChar(60)
+  inscricao_estadual   String   @db.VarChar(14)
+  crt                  Int      @db.SmallInt
+  cep                  String   @db.VarChar(8)
+  logradouro           String   @db.VarChar(60)
+  numero               String   @db.VarChar(60)
+  complemento          String?  @db.VarChar(60)
+  bairro               String   @db.VarChar(60)
+  cmun                 String   @db.VarChar(7)
+  cidade               String   @db.VarChar(60)
+  estado               String   @db.VarChar(2)
+  telefone             String?  @db.VarChar(14)
+  ambiente             Int      @default(2) @db.SmallInt
+  certificado          String?  @db.Text
+  certificado_password String?
+  csc_id               String?  @db.VarChar(6)
+  csc_token            String?
+  created_at           DateTime @default(now())
+  updated_at           DateTime @updatedAt
+
+  @@index([cnpj, emitente_id])
+  @@map("emitente")
+}
