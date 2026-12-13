@@ -1,6 +1,16 @@
+import { create_emitente_route } from '@/routes/emitente/create_emitente_route'
+
+// Routes Imports
 import { health_routes } from '@/routes/health/health_routes'
+import { create_nfce_route } from '@/routes/nfce/create_nfce_route'
 import type { FastifyTypedInstance } from '@/types/fastify'
 
 export function setRoutes(app: FastifyTypedInstance) {
   app.register(health_routes)
+
+  // Emitente (GET, POST, PUT, DELETE)
+  app.register(create_emitente_route)
+
+  // NFCe (GET, POST, PUT)
+  app.register(create_nfce_route)
 }

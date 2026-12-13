@@ -1,0 +1,46 @@
+import { z } from 'zod'
+import { type UF, UFS } from '@/utils/uf'
+
+export const create_emitente_body_schema = z.object({
+  emitente_id: z.string().trim().min(1),
+  cnpj: z.string().regex(/^[A-Z0-9]{12}\d{2}$/, 'CNPJ inválido.'),
+  razao_social: z.string().trim().min(2).max(60),
+  nome_fantasia: z.string().trim().max(60).nullish(),
+  inscricao_estadual: z.string().trim().min(2).max(14),
+  crt: z.literal([1, 2, 3, 4]),
+  cep: z.string().regex(/^\d{8}$/, 'CEP inválido.'),
+  logradouro: z.string().trim().min(2).max(60),
+  numero: z.string().trim().min(1).max(60),
+  complemento: z.string().trim().max(60).nullish(),
+  bairro: z.string().trim().min(2).max(60),
+  cmun: z.string().regex(/^\d{7}$/, 'Código do município inválido.'),
+  cidade: z.string().trim().min(2).max(60),
+  estado: z.enum(Object.keys(UFS) as [UF, ...UF[]]),
+  telefone: z
+    .string()
+    .regex(/^\d{6,14}$/, 'Telefone inválido.')
+    .nullish(),
+  ambiente: z.literal([1, 2]).optional(),
+  certificado: z.string().min(1).nullish(),
+  certificado_password: z.string().min(1).nullish(),
+  csc_id: z.string().max(6).nullish(),
+  csc_token: z.string().min(1).nullish(),
+})
+
+export const emitente_response_schema = create_emitente_body_schema
+  .omit({ certificado: true, certificado_password: true, csc_token: true })
+  .extend({
+    id: z.string(),
+    estado: z.string(),
+    nome_fantasia: z.string().nullable(),
+    complemento: z.string().nullable(),
+    telefone: z.string().nullable(),
+    ambiente: z.literal([1, 2]),
+    csc_id: z.string().nullable(),
+    created_at: z.date(),
+    updated_at: z.date(),
+  })
+
+export const error_response_schema = z.object({ message: z.string() })
+
+export type CreateEmitenteBody = z.infer<typeof create_emitente_body_schema>
