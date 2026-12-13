@@ -8,6 +8,7 @@ packages/
   ui/           # Design system: shared UI primitives + Storybook → packages/ui/CLAUDE.md
   web_api/      # Fastify backend            → packages/web_api/CLAUDE.md
   admin_api/    # Platform admin backend     → packages/admin_api/CLAUDE.md
+  invoicy_api/  # Invoicing backend          → packages/invoicy_api/CLAUDE.md
   web/          # Hotel operations front-end → packages/web/CLAUDE.md
   admin/        # Platform admin front-end   → packages/admin/CLAUDE.md
 ```

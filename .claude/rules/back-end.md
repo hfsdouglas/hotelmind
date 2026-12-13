@@ -2,6 +2,7 @@
 paths:
   - "packages/web_api/**"
   - "packages/admin_api/**"
+  - "packages/invoicy_api/**"
 ---
 
 # Back-end Standards (Fastify services)
