@@ -8,6 +8,12 @@ structure, Fastify, database, pagination, schemas, verification):
 
 Initial skeleton: only `GET /health`. No domains, models or consumers yet.
 
+## Fiscal documentation (NF-e / NFC-e)
+
+Before any NF-e or NFC-e task (XML layout, validation rules, rejections, taxes,
+events, web services, contingency, DANFE, QR Code), read the index
+`docs/nfe-nfce/indice-nfe-nfce.md` and open only the PDF pages it points to.
+
 ## Package-specific
 
 - **Port**: `PORT` env var, `3002` in `.env.example` (`web_api` uses `3000`,
