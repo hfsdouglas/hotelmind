@@ -29,5 +29,5 @@ setRoutes(app)
 const host = HOST || '0.0.0.0'
 
 app.listen({ port: Number(PORT), host }).then(() => {
-  console.log(`Invoicy server is running on host ${host} and port ${PORT}! 🧾`)
+  console.log(`Invoicy server is running on host ${host} and port ${PORT}! 🚀`)
 })
