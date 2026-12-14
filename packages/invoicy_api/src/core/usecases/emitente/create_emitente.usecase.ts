@@ -1,6 +1,8 @@
-import type { EmitenteInput } from '@hotelmind/contracts'
 import { EmitenteConflictError } from '@/core/errors/emitente_errors'
-import type { EmitenteRepository } from '@/core/repositories/emitente/emitente.repository'
+import type {
+  EmitenteRepository,
+  EmitenteRequest,
+} from '@/core/repositories/emitente/emitente.repository'
 
 export class CreateEmitenteUseCase {
   constructor(
@@ -8,7 +10,7 @@ export class CreateEmitenteUseCase {
     private readonly encrypt: (value: string) => string
   ) {}
 
-  async execute(input: EmitenteInput) {
+  async execute(input: EmitenteRequest) {
     const emitente = await this.emitente_repository.find_by_emitente_id(
       input.emitente_id
     )
