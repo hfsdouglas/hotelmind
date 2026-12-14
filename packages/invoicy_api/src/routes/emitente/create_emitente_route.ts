@@ -1,7 +1,7 @@
 import { EmitenteConflictError } from '@/core/errors/emitente_errors'
 import { EmitenteRepository } from '@/core/repositories'
+import { CryptoService } from '@/core/services/crypto_service'
 import { CreateEmitenteUseCase } from '@/core/usecases/emitente/create_emitente.usecase'
-import { encrypt } from '@/lib/crypto'
 import { db } from '@/lib/prisma'
 import {
   create_emitente_body_schema,
@@ -25,9 +25,11 @@ export async function create_emitente_route(app: FastifyTypedInstance) {
     },
     async (request, reply) => {
       const emitente_repository = new EmitenteRepository(db)
+      const crypto_service = new CryptoService()
+
       const create_emitente_use_case = new CreateEmitenteUseCase(
         emitente_repository,
-        encrypt
+        crypto_service
       )
 
       try {

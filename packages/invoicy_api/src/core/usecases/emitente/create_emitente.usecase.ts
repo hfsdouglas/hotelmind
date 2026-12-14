@@ -3,34 +3,38 @@ import type {
   EmitenteRepository,
   EmitenteRequest,
 } from '@/core/repositories/emitente/emitente.repository'
+import type { CryptoService } from '@/core/services/crypto_service'
 
 export class CreateEmitenteUseCase {
   constructor(
     private readonly emitente_repository: EmitenteRepository,
-    private readonly encrypt: (value: string) => string
+    private readonly crypto_service: CryptoService
   ) {}
 
-  async execute(input: EmitenteRequest) {
-    const emitente = await this.emitente_repository.find_by_emitente_id(
-      input.emitente_id
-    )
+  async execute(body: EmitenteRequest) {
+    const emitente_existente =
+      await this.emitente_repository.find_by_emitente_id(body.emitente_id)
 
-    if (emitente) throw new EmitenteConflictError()
-
-    const { certificado, certificado_password, csc_token } = input
-
-    const encrypted = {
-      certificado: certificado && this.encrypt(certificado),
-      certificado_password:
-        certificado_password && this.encrypt(certificado_password),
-      csc_token: csc_token && this.encrypt(csc_token),
+    if (emitente_existente) {
+      throw new EmitenteConflictError()
     }
 
-    return this.emitente_repository.create({
-      ...input,
-      certificado: encrypted.certificado,
-      certificado_password: encrypted.certificado_password,
-      csc_token: encrypted.csc_token,
-    })
+    // Os segredos são criptografados antes de serem salvos.
+    const certificado = this.crypto_service.encrypt_if_present(body.certificado)
+    const certificado_password = this.crypto_service.encrypt_if_present(
+      body.certificado_password
+    )
+    const csc_token = this.crypto_service.encrypt_if_present(body.csc_token)
+
+    const emitente_data: EmitenteRequest = {
+      ...body,
+      certificado,
+      certificado_password,
+      csc_token,
+    }
+
+    const emitente = await this.emitente_repository.create(emitente_data)
+
+    return emitente
   }
 }
