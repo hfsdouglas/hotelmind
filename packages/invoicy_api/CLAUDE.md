@@ -377,3 +377,114 @@ export class CreateEmitenteUseCase {
   }
 }
 ```
+
+## Routes
+
+Rules (`routes/<domain>/<action>_<entity>_route.ts`):
+
+- One route per file, exporting `<action>_<entity>_route(app:
+  FastifyTypedInstance)`. It is registered in `plugins/fastify_routes.ts`.
+- `schema` declares `tags`, `body` and one `response` per status returned, with
+  the Zod schemas of `schemas/<domain>/`.
+- Destructure `request.body`, so the values received are visible, and pass them
+  one by one to `execute({ ... })`. A new schema field goes in both blocks (an
+  optional one left out is not caught by the typecheck).
+- Dependencies and use case are built inside the handler, under the comments
+  `// Dependências` and `// Use case`.
+- Domain errors are caught with `instanceof` and turned into a status; anything
+  else is rethrown.
+
+Example (`routes/emitente/create_emitente_route.ts`, shortened):
+
+```ts
+export async function create_emitente_route(app: FastifyTypedInstance) {
+  app.post(
+    '/emitente',
+    {
+      schema: {
+        tags: ['Emitente'],
+        body: create_emitente_body_schema,
+        response: {
+          201: emitente_response_schema,
+          409: error_response_schema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { emitente_id, cnpj, csc_token } = request.body
+
+      // Dependências
+      const emitente_repository = new EmitenteRepository(db)
+      const crypto_service = new CryptoService()
+
+      // Use case
+      const create_emitente_use_case = new CreateEmitenteUseCase(
+        emitente_repository,
+        crypto_service
+      )
+
+      try {
+        const emitente = await create_emitente_use_case.execute({
+          emitente_id,
+          cnpj,
+          csc_token,
+        })
+
+        return reply.status(201).send(emitente)
+      } catch (error) {
+        if (error instanceof EmitenteConflictError)
+          return reply.status(409).send({ message: error.message })
+        throw error
+      }
+    }
+  )
+}
+```
+
+## Schemas
+
+Rules (`schemas/<domain>/<action>_<entity>_schema.ts`):
+
+- One file per domain operation, Zod only, used only for the HTTP request and
+  response of the routes.
+- Each file exports `<action>_<entity>_body_schema`,
+  `<entity>_response_schema`, `error_response_schema` and the inferred type
+  `<Action><Entity>Body`.
+- Body: `trim` on free text, `min`/`max` matching the database columns, `regex`
+  for fixed formats and `z.literal` for closed codes. Custom error messages in
+  pt-BR.
+- `.nullish()` for nullable fields that may be omitted; `.optional()` for those
+  with a default in the database.
+- The response is derived from the body: `omit` the secrets and `extend` with
+  what differs on output (`id`, dates, `nullable` fields). Never declare it from
+  scratch.
+
+Example (`schemas/emitente/create_emitente_schema.ts`, shortened):
+
+```ts
+import { z } from 'zod'
+
+export const create_emitente_body_schema = z.object({
+  emitente_id: z.string().trim().min(1),
+  cnpj: z.string().regex(/^[A-Z0-9]{12}\d{2}$/, 'CNPJ inválido.'),
+  razao_social: z.string().trim().min(2).max(60),
+  nome_fantasia: z.string().trim().max(60).nullish(),
+  crt: z.literal([1, 2, 3, 4]),
+  ambiente: z.literal([1, 2]).optional(),
+  csc_token: z.string().min(1).nullish(), // segredo: fora da resposta
+})
+
+export const emitente_response_schema = create_emitente_body_schema
+  .omit({ csc_token: true })
+  .extend({
+    id: z.string(),
+    nome_fantasia: z.string().nullable(),
+    ambiente: z.literal([1, 2]),
+    created_at: z.date(),
+    updated_at: z.date(),
+  })
+
+export const error_response_schema = z.object({ message: z.string() })
+
+export type CreateEmitenteBody = z.infer<typeof create_emitente_body_schema>
+```
