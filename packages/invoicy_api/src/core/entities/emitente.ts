@@ -1,8 +1,35 @@
-import type { UF } from '@/utils/uf'
+export type AmbienteType = 1 | 2
 
-type AmbienteType = 1 | 2
+export type CrtType = 1 | 2 | 3 | 4
 
-type CrtType = 1 | 2 | 3 | 4
+export type UFType =
+  | 'AC'
+  | 'AL'
+  | 'AM'
+  | 'AP'
+  | 'BA'
+  | 'CE'
+  | 'DF'
+  | 'ES'
+  | 'GO'
+  | 'MA'
+  | 'MG'
+  | 'MS'
+  | 'MT'
+  | 'PA'
+  | 'PB'
+  | 'PE'
+  | 'PI'
+  | 'PR'
+  | 'RJ'
+  | 'RN'
+  | 'RO'
+  | 'RR'
+  | 'RS'
+  | 'SC'
+  | 'SE'
+  | 'SP'
+  | 'TO'
 
 interface EmitenteProps {
   id: string
@@ -19,7 +46,7 @@ interface EmitenteProps {
   bairro: string
   cmun: string
   cidade: string
-  estado: UF
+  estado: UFType
   telefone: string | null
   ambiente: AmbienteType
   certificado: string | null

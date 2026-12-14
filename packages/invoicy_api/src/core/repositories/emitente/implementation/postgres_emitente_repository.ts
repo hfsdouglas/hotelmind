@@ -1,11 +1,8 @@
 import type {
-  EmitenteInput,
-  EmitenteSemSegredos,
-  UpdateEmitenteInput,
-} from '@hotelmind/contracts'
-import { Emitente } from '@/core/entities/emitente'
-import type { EmitenteRepository } from '@/core/repositories/emitente/emitente.repository'
-import { to_entity } from '@/core/utils/to_entity'
+  EmitenteRepository,
+  EmitenteRequest,
+  EmitenteResponse,
+} from '@/core/repositories/emitente/emitente.repository'
 import type { DB } from '@/lib/prisma'
 
 export class PostgresEmitenteRepository implements EmitenteRepository {
@@ -16,23 +13,27 @@ export class PostgresEmitenteRepository implements EmitenteRepository {
       where: { emitente_id },
       omit: { certificado: true, certificado_password: true, csc_token: true },
     })
-    return row as EmitenteSemSegredos | null
+    return row as EmitenteResponse | null
   }
 
-  async create(data: EmitenteInput) {
+  async create(data: EmitenteRequest) {
     const row = await this.db.emitente.create({
       data,
       omit: { certificado: true, certificado_password: true, csc_token: true },
     })
-    return row as EmitenteSemSegredos
+    return row as EmitenteResponse
   }
 
-  async update(emitente_id: string, data: UpdateEmitenteInput) {
+  async update(
+    emitente_id: string,
+    data: Omit<EmitenteRequest, 'emitente_id'>
+  ) {
     const row = await this.db.emitente.update({
       where: { emitente_id },
       data,
+      omit: { certificado: true, certificado_password: true, csc_token: true },
     })
-    return to_entity(Emitente, row)
+    return row as EmitenteResponse
   }
 
   async delete(emitente_id: string) {

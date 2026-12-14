@@ -1,13 +1,57 @@
-import type {
-  EmitenteInput,
-  EmitenteSemSegredos,
-  UpdateEmitenteInput,
-} from '@hotelmind/contracts'
-import type { Emitente } from '@/core/entities/emitente'
+import type { AmbienteType, CrtType, UFType } from '@/core/entities/emitente'
+
+export interface EmitenteRequest {
+  emitente_id: string
+  cnpj: string
+  razao_social: string
+  nome_fantasia?: string | null
+  inscricao_estadual: string
+  crt: CrtType
+  cep: string
+  logradouro: string
+  numero: string
+  complemento?: string | null
+  bairro: string
+  cmun: string
+  cidade: string
+  estado: UFType
+  telefone?: string | null
+  ambiente?: AmbienteType
+  certificado?: string | null
+  certificado_password?: string | null
+  csc_id?: string | null
+  csc_token?: string | null
+}
+
+export interface EmitenteResponse {
+  id: string
+  emitente_id: string
+  cnpj: string
+  razao_social: string
+  nome_fantasia: string | null
+  inscricao_estadual: string
+  crt: CrtType
+  cep: string
+  logradouro: string
+  numero: string
+  complemento: string | null
+  bairro: string
+  cmun: string
+  cidade: string
+  estado: UFType
+  telefone: string | null
+  ambiente: AmbienteType
+  csc_id: string | null
+  created_at: Date
+  updated_at: Date
+}
 
 export interface EmitenteRepository {
-  find_by_emitente_id(emitente_id: string): Promise<EmitenteSemSegredos | null>
-  create(data: EmitenteInput): Promise<EmitenteSemSegredos>
-  update(emitente_id: string, data: UpdateEmitenteInput): Promise<Emitente>
+  find_by_emitente_id(emitente_id: string): Promise<EmitenteResponse | null>
+  create(data: EmitenteRequest): Promise<EmitenteResponse>
+  update(
+    emitente_id: string,
+    data: Omit<EmitenteRequest, 'emitente_id'>
+  ): Promise<EmitenteResponse>
   delete(emitente_id: string): Promise<void>
 }
