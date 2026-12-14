@@ -29,3 +29,95 @@ events, web services, contingency, DANFE, QR Code), read the index
 - **Broker**: `broker/broker.ts` is not imported yet; the first consumer adds
   `broker/subscriber.ts` and imports it from `server.ts`.
 - **Shared code** is duplicated from the other APIs on purpose.
+
+## Entities
+
+Rules:
+
+- **No external types**, so the entity gains no dependency: don't import types
+  from `@hotelmind/contracts`, libraries or other folders. Declare them in the entity file.
+- Export those types, so the repository interfaces reuse them.
+- Props live in a local `<Entity>Props` interface, received by the constructor
+  as `private props`, and are read through getters.
+- **No getters for secrets** (certificate, password, token).
+
+Example (`core/entities/emitente.ts`, shortened):
+
+```ts
+export type CrtType = 1 | 2 | 3 | 4;
+
+export type UFType = "PR" | "SC" | "SP"; // ...demais siglas
+
+interface EmitenteProps {
+  id: string;
+  cnpj: string;
+  crt: CrtType;
+  estado: UFType;
+  csc_token: string | null; // segredo: sem getter
+}
+
+export class Emitente {
+  constructor(private props: EmitenteProps) {}
+
+  get id() {
+    return this.props.id;
+  }
+
+  get cnpj() {
+    return this.props.cnpj;
+  }
+
+  get crt() {
+    return this.props.crt;
+  }
+
+  get estado() {
+    return this.props.estado;
+  }
+}
+```
+
+## Repositories
+
+Rules (the interface file, `core/repositories/<domain>/<domain>.repository.ts`):
+
+- At most two data interfaces, both exportable: `<Entity>Request` (input) and
+  `<Entity>Response` (output), with their fields written inside them.
+- Variations are derived from those two in the signature (`Omit`, `Record` and
+  the like), as `update` does. Don't create a new type for them.
+- **No external types**: import only the types exported by the entity
+  (`CrtType`, `UFType`).
+- Secrets exist only in the request. The response never has them, so the
+  implementation omits them from every query.
+
+Example (`core/repositories/emitente/emitente.repository.ts`, shortened):
+
+```ts
+import type { CrtType } from '@/core/entities/emitente'
+
+export interface EmitenteRequest {
+  emitente_id: string
+  cnpj: string
+  crt: CrtType
+  telefone?: string | null
+  csc_token?: string | null // segredo: só na entrada
+}
+
+export interface EmitenteResponse {
+  id: string
+  emitente_id: string
+  cnpj: string
+  crt: CrtType
+  telefone: string | null
+}
+
+export interface EmitenteRepository {
+  find_by_emitente_id(emitente_id: string): Promise<EmitenteResponse | null>
+  create(data: EmitenteRequest): Promise<EmitenteResponse>
+  update(
+    emitente_id: string,
+    data: Omit<EmitenteRequest, 'emitente_id'>
+  ): Promise<EmitenteResponse>
+  delete(emitente_id: string): Promise<void>
+}
+```
