@@ -93,32 +93,32 @@ Rules (the interface file, `core/repositories/<domain>/<domain>.repository.ts`):
 Example (`core/repositories/emitente/emitente.repository.ts`, shortened):
 
 ```ts
-import type { CrtType } from '@/core/entities/emitente'
+import type { CrtType } from "@/core/entities/emitente";
 
 export interface EmitenteRequest {
-  emitente_id: string
-  cnpj: string
-  crt: CrtType
-  telefone?: string | null
-  csc_token?: string | null // segredo: só na entrada
+  emitente_id: string;
+  cnpj: string;
+  crt: CrtType;
+  telefone?: string | null;
+  csc_token?: string | null; // segredo: só na entrada
 }
 
 export interface EmitenteResponse {
-  id: string
-  emitente_id: string
-  cnpj: string
-  crt: CrtType
-  telefone: string | null
+  id: string;
+  emitente_id: string;
+  cnpj: string;
+  crt: CrtType;
+  telefone: string | null;
 }
 
 export interface EmitenteRepository {
-  find_by_emitente_id(emitente_id: string): Promise<EmitenteResponse | null>
-  create(data: EmitenteRequest): Promise<EmitenteResponse>
+  find_by_emitente_id(emitente_id: string): Promise<EmitenteResponse | null>;
+  create(data: EmitenteRequest): Promise<EmitenteResponse>;
   update(
     emitente_id: string,
-    data: Omit<EmitenteRequest, 'emitente_id'>
-  ): Promise<EmitenteResponse>
-  delete(emitente_id: string): Promise<void>
+    data: Omit<EmitenteRequest, "emitente_id">,
+  ): Promise<EmitenteResponse>;
+  delete(emitente_id: string): Promise<void>;
 }
 ```
 
@@ -127,7 +127,7 @@ export interface EmitenteRepository {
 Rules (`core/repositories/<domain>/implementation/postgres_<domain>_repository.ts`):
 
 - The module holds only the class `Postgres<Entity>Repository implements
-  <Entity>Repository`: no loose functions or constants.
+<Entity>Repository`: no loose functions or constants.
 - `db: DB` is injected through the constructor.
 - Method parameters and returns use `<Entity>Request` and `<Entity>Response`.
 - The query result is named `response`.
@@ -141,8 +141,8 @@ import type {
   EmitenteRepository,
   EmitenteRequest,
   EmitenteResponse,
-} from '@/core/repositories/emitente/emitente.repository'
-import type { DB } from '@/lib/prisma'
+} from "@/core/repositories/emitente/emitente.repository";
+import type { DB } from "@/lib/prisma";
 
 export class PostgresEmitenteRepository implements EmitenteRepository {
   constructor(private readonly db: DB) {}
@@ -151,20 +151,20 @@ export class PostgresEmitenteRepository implements EmitenteRepository {
     const response = await this.db.emitente.findUnique({
       where: { emitente_id },
       omit: { certificado: true, certificado_password: true, csc_token: true },
-    })
-    return response as EmitenteResponse | null
+    });
+    return response as EmitenteResponse | null;
   }
 
   async create(data: EmitenteRequest) {
     const response = await this.db.emitente.create({
       data,
       omit: { certificado: true, certificado_password: true, csc_token: true },
-    })
-    return response as EmitenteResponse
+    });
+    return response as EmitenteResponse;
   }
 
   async delete(emitente_id: string) {
-    await this.db.emitente.delete({ where: { emitente_id } })
+    await this.db.emitente.delete({ where: { emitente_id } });
   }
 }
 ```
@@ -178,12 +178,12 @@ implementation changes only this file. Use cases import the interface from
 
 ```ts
 // core/repositories/index.ts
-export { PostgresEmitenteRepository as EmitenteRepository } from './emitente/implementation/postgres_emitente_repository'
+export { PostgresEmitenteRepository as EmitenteRepository } from "./emitente/implementation/postgres_emitente_repository";
 
 // routes/emitente/create_emitente_route.ts
-import { EmitenteRepository } from '@/core/repositories'
+import { EmitenteRepository } from "@/core/repositories";
 
-const emitente_repository = new EmitenteRepository(db)
+const emitente_repository = new EmitenteRepository(db);
 ```
 
 ## Pagination
@@ -260,24 +260,24 @@ today, the others show the variations):
 ```ts
 export class EmitenteConflictError extends Error {
   constructor() {
-    super('Já existe um emitente cadastrado.')
-    this.name = 'EmitenteConflictError'
+    super("Já existe um emitente cadastrado.");
+    this.name = "EmitenteConflictError";
   }
 }
 
 // mensagem informada por quem lança
 export class EmitenteValidationError extends Error {
   constructor(message: string) {
-    super(message)
-    this.name = 'EmitenteValidationError'
+    super(message);
+    this.name = "EmitenteValidationError";
   }
 }
 
 // dado extra, legível por quem captura
 export class EmitenteHasNotasError extends Error {
   constructor(readonly quantidade: number) {
-    super(`Emitente com ${quantidade} nota(s); não pode ser excluído.`)
-    this.name = 'EmitenteHasNotasError'
+    super(`Emitente com ${quantidade} nota(s); não pode ser excluído.`);
+    this.name = "EmitenteHasNotasError";
   }
 }
 ```
@@ -286,12 +286,94 @@ In the route:
 
 ```ts
 try {
-  const emitente = await create_emitente_use_case.execute(request.body)
+  const emitente = await create_emitente_use_case.execute(request.body);
 
-  return reply.status(201).send(emitente)
+  return reply.status(201).send(emitente);
 } catch (error) {
   if (error instanceof EmitenteConflictError)
-    return reply.status(409).send({ message: error.message })
-  throw error
+    return reply.status(409).send({ message: error.message });
+  throw error;
+}
+```
+
+## Services
+
+Rules (`core/services/<name>_service.ts`):
+
+- A service wraps an external provider (`lib/`), so use cases and routes never
+  import it and it can be swapped without touching them.
+- The file declares the `<Name>Provider` interface, the `default_provider`
+  constant and the `<Name>Service` class.
+- The provider is received by the constructor, with `default_provider` as
+  default. To swap it, change only that constant.
+- Public methods have a comment saying what they return and when they throw.
+
+Example (`core/services/crypto_service.ts`, shortened):
+
+```ts
+import { decrypt, encrypt } from "@/lib/crypto";
+
+export interface CryptoProvider {
+  encrypt(value: string): string;
+  decrypt(value: string): string;
+}
+
+const default_provider: CryptoProvider = { encrypt, decrypt };
+
+export class CryptoService {
+  constructor(private readonly provider: CryptoProvider = default_provider) {}
+
+  encrypt_if_present(value: string | null | undefined): string | null {
+    if (!value) {
+      return null;
+    }
+
+    return this.provider.encrypt(value);
+  }
+}
+```
+
+## Use cases
+
+Rules (`core/usecases/<domain>/<action>_<entity>.usecase.ts`):
+
+- One class per file, `<Action><Entity>UseCase`, with a single public
+  `execute`.
+- Repositories and services come through the constructor. No HTTP or framework
+  concepts.
+- The `execute` parameter for request data is named `body`.
+- **Guided code**: name intermediate steps with constants and use `if` blocks
+  instead of doing everything inline. Inline only what is small and obvious.
+- Comments (pt-BR) only where they are needed.
+
+Example (`core/usecases/emitente/create_emitente.usecase.ts`, shortened):
+
+```ts
+export class CreateEmitenteUseCase {
+  constructor(
+    private readonly emitente_repository: EmitenteRepository,
+    private readonly crypto_service: CryptoService,
+  ) {}
+
+  async execute(body: EmitenteRequest) {
+    const emitente_existente =
+      await this.emitente_repository.find_by_emitente_id(body.emitente_id);
+
+    if (emitente_existente) {
+      throw new EmitenteConflictError();
+    }
+
+    // Os segredos são criptografados antes de serem salvos.
+    const csc_token = this.crypto_service.encrypt_if_present(body.csc_token);
+
+    const emitente_data: EmitenteRequest = {
+      ...body,
+      csc_token,
+    };
+
+    const emitente = await this.emitente_repository.create(emitente_data);
+
+    return emitente;
+  }
 }
 ```
