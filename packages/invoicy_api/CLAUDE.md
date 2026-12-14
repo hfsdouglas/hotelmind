@@ -168,3 +168,75 @@ export class PostgresEmitenteRepository implements EmitenteRepository {
   }
 }
 ```
+
+## Repositories index
+
+`core/repositories/index.ts` exports each implementation under the name of its
+interface, one line per class. Routes import from there, so changing the
+implementation changes only this file. Use cases import the interface from
+`<domain>.repository.ts`, never from the index.
+
+```ts
+// core/repositories/index.ts
+export { PostgresEmitenteRepository as EmitenteRepository } from './emitente/implementation/postgres_emitente_repository'
+
+// routes/emitente/create_emitente_route.ts
+import { EmitenteRepository } from '@/core/repositories'
+
+const emitente_repository = new EmitenteRepository(db)
+```
+
+## Pagination
+
+`core/repositories/pagination.ts` holds the types of the root pagination
+contract: `PaginationInput`, `PaginationMeta` and `PaginatedResult<T>`. Don't
+redeclare them per domain.
+
+- Defaults (`pagina` 1, `limite` 50), the `limite` maximum of 250 and the
+  allowed `ordenar_por` values are validated by the Zod schema.
+- `ultima_pagina` is at least 1.
+- `id` is the last sort key, so pages stay stable.
+- `findMany` and `count` use the same `where`, and `findMany` omits the secrets.
+
+Example (no domain has a list yet):
+
+```ts
+// emitente.repository.ts
+list(input: PaginationInput): Promise<PaginatedResult<EmitenteResponse>>
+
+// postgres_emitente_repository.ts
+async list(input: PaginationInput) {
+  const {
+    pagina,
+    limite,
+    busca,
+    ordenar_por = 'razao_social',
+    direcao = 'asc',
+  } = input
+
+  const where: Prisma.EmitenteWhereInput = busca
+    ? { razao_social: { contains: busca, mode: 'insensitive' } }
+    : {}
+
+  const [response, total] = await Promise.all([
+    this.db.emitente.findMany({
+      where,
+      orderBy: [{ [ordenar_por]: direcao }, { id: 'asc' }],
+      skip: (pagina - 1) * limite,
+      take: limite,
+      omit: { certificado: true, certificado_password: true, csc_token: true },
+    }),
+    this.db.emitente.count({ where }),
+  ])
+
+  return {
+    data: response as EmitenteResponse[],
+    meta: {
+      pagina,
+      limite,
+      total,
+      ultima_pagina: Math.max(1, Math.ceil(total / limite)),
+    },
+  }
+}
+```
