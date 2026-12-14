@@ -121,3 +121,50 @@ export interface EmitenteRepository {
   delete(emitente_id: string): Promise<void>
 }
 ```
+
+## Repository implementations
+
+Rules (`core/repositories/<domain>/implementation/postgres_<domain>_repository.ts`):
+
+- The module holds only the class `Postgres<Entity>Repository implements
+  <Entity>Repository`: no loose functions or constants.
+- `db: DB` is injected through the constructor.
+- Method parameters and returns use `<Entity>Request` and `<Entity>Response`.
+- The query result is named `response`.
+- Every query that returns a record omits the secrets with `omit`.
+- Export it in `core/repositories/index.ts` as `<Entity>Repository`.
+
+Example (`postgres_emitente_repository.ts`, shortened):
+
+```ts
+import type {
+  EmitenteRepository,
+  EmitenteRequest,
+  EmitenteResponse,
+} from '@/core/repositories/emitente/emitente.repository'
+import type { DB } from '@/lib/prisma'
+
+export class PostgresEmitenteRepository implements EmitenteRepository {
+  constructor(private readonly db: DB) {}
+
+  async find_by_emitente_id(emitente_id: string) {
+    const response = await this.db.emitente.findUnique({
+      where: { emitente_id },
+      omit: { certificado: true, certificado_password: true, csc_token: true },
+    })
+    return response as EmitenteResponse | null
+  }
+
+  async create(data: EmitenteRequest) {
+    const response = await this.db.emitente.create({
+      data,
+      omit: { certificado: true, certificado_password: true, csc_token: true },
+    })
+    return response as EmitenteResponse
+  }
+
+  async delete(emitente_id: string) {
+    await this.db.emitente.delete({ where: { emitente_id } })
+  }
+}
+```
