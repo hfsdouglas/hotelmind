@@ -24,16 +24,62 @@ export async function create_emitente_route(app: FastifyTypedInstance) {
       },
     },
     async (request, reply) => {
+      const {
+        emitente_id,
+        cnpj,
+        razao_social,
+        nome_fantasia,
+        inscricao_estadual,
+        crt,
+        cep,
+        logradouro,
+        numero,
+        complemento,
+        bairro,
+        cmun,
+        cidade,
+        estado,
+        telefone,
+        ambiente,
+        certificado,
+        certificado_password,
+        csc_id,
+        csc_token,
+      } = request.body
+
+      // Dependências
       const emitente_repository = new EmitenteRepository(db)
       const crypto_service = new CryptoService()
 
+      // Use case
       const create_emitente_use_case = new CreateEmitenteUseCase(
         emitente_repository,
         crypto_service
       )
 
       try {
-        const emitente = await create_emitente_use_case.execute(request.body)
+        const emitente = await create_emitente_use_case.execute({
+          emitente_id,
+          cnpj,
+          razao_social,
+          nome_fantasia,
+          inscricao_estadual,
+          crt,
+          cep,
+          logradouro,
+          numero,
+          complemento,
+          bairro,
+          cmun,
+          cidade,
+          estado,
+          telefone,
+          ambiente,
+          certificado,
+          certificado_password,
+          csc_id,
+          csc_token,
+        })
 
         return reply.status(201).send(emitente)
       } catch (error) {
