@@ -1,5 +1,8 @@
-import type { CRTType, NFCeAmbiente } from '@hotelmind/contracts'
 import type { UF } from '@/utils/uf'
+
+type AmbienteType = 1 | 2
+
+type CrtType = 1 | 2 | 3 | 4
 
 interface EmitenteProps {
   id: string
@@ -8,7 +11,7 @@ interface EmitenteProps {
   razao_social: string
   nome_fantasia: string | null
   inscricao_estadual: string
-  crt: CRTType
+  crt: CrtType
   cep: string
   logradouro: string
   numero: string
@@ -18,7 +21,7 @@ interface EmitenteProps {
   cidade: string
   estado: UF
   telefone: string | null
-  ambiente: NFCeAmbiente
+  ambiente: AmbienteType
   certificado: string | null
   certificado_password: string | null
   csc_id: string | null
@@ -29,4 +32,84 @@ interface EmitenteProps {
 
 export class Emitente {
   constructor(private props: EmitenteProps) {}
+
+  get id() {
+    return this.props.id
+  }
+
+  get emitente_id() {
+    return this.props.emitente_id
+  }
+
+  get cnpj() {
+    return this.props.cnpj
+  }
+
+  get razao_social() {
+    return this.props.razao_social
+  }
+
+  get nome_fantasia() {
+    return this.props.nome_fantasia
+  }
+
+  get inscricao_estadual() {
+    return this.props.inscricao_estadual
+  }
+
+  get crt() {
+    return this.props.crt
+  }
+
+  get cep() {
+    return this.props.cep
+  }
+
+  get logradouro() {
+    return this.props.logradouro
+  }
+
+  get numero() {
+    return this.props.numero
+  }
+
+  get complemento() {
+    return this.props.complemento
+  }
+
+  get bairro() {
+    return this.props.bairro
+  }
+
+  get cmun() {
+    return this.props.cmun
+  }
+
+  get cidade() {
+    return this.props.cidade
+  }
+
+  get estado() {
+    return this.props.estado
+  }
+
+  get telefone() {
+    return this.props.telefone
+  }
+
+  get ambiente() {
+    return this.props.ambiente
+  }
+
+  get csc_id() {
+    return this.props.csc_id
+  }
+
+  get created_at() {
+    return this.props.created_at
+  }
+
+  get updated_at() {
+    return this.props.updated_at
+  }
 }
