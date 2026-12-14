@@ -240,3 +240,58 @@ async list(input: PaginationInput) {
   }
 }
 ```
+
+## Errors
+
+Rules (`core/errors/<entity>_errors.ts`):
+
+- One file per entity, which may hold several errors.
+- Each error is its own exported class that `extends Error`. Never throw
+  `new Error('...')`.
+- Each class sets what it needs: the message in `super` (pt-BR) and
+  `this.name` (the class name), always; constructor parameters when the message
+  or the caller needs data.
+- Errors know nothing about HTTP: the route picks the status with `instanceof`
+  and rethrows what it doesn't handle.
+
+Example (`core/errors/emitente_errors.ts`; only `EmitenteConflictError` exists
+today, the others show the variations):
+
+```ts
+export class EmitenteConflictError extends Error {
+  constructor() {
+    super('Já existe um emitente cadastrado.')
+    this.name = 'EmitenteConflictError'
+  }
+}
+
+// mensagem informada por quem lança
+export class EmitenteValidationError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'EmitenteValidationError'
+  }
+}
+
+// dado extra, legível por quem captura
+export class EmitenteHasNotasError extends Error {
+  constructor(readonly quantidade: number) {
+    super(`Emitente com ${quantidade} nota(s); não pode ser excluído.`)
+    this.name = 'EmitenteHasNotasError'
+  }
+}
+```
+
+In the route:
+
+```ts
+try {
+  const emitente = await create_emitente_use_case.execute(request.body)
+
+  return reply.status(201).send(emitente)
+} catch (error) {
+  if (error instanceof EmitenteConflictError)
+    return reply.status(409).send({ message: error.message })
+  throw error
+}
+```
