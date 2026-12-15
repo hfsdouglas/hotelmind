@@ -1,3 +1,5 @@
+import type { UF } from '@/app/types/uf'
+
 /** Códido do IBGE e UTC offset de cada estado.  */
 export const UFS = {
   AC: { codigo: '12', offset: -5 },
@@ -28,8 +30,6 @@ export const UFS = {
   SP: { codigo: '35', offset: -3 },
   TO: { codigo: '17', offset: -3 },
 } as const
-
-export type UF = keyof typeof UFS
 
 export function is_uf(value: string): value is UF {
   return Object.hasOwn(UFS, value)

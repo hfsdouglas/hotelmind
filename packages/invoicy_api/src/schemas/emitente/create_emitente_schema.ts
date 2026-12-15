@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { type UF, UFS } from '@/utils/uf'
+import type { UF } from '@/app/types/uf'
+import { UFS } from '@/app/utils/uf'
 
 export const create_emitente_body_schema = z.object({
   emitente_id: z.string().trim().min(1),
