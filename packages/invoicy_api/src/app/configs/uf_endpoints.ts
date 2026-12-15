@@ -1,19 +1,19 @@
+import { CONSULTA } from '@/app/configs/consulta'
 import type {
-  AUTORIZADORES_NFCE,
-  AUTORIZADORES_NFE,
-} from '@/config/autorizadores'
-import type { AUTORIZADORES_CONTIGENCIA } from '@/config/autorizadores_contigencia'
-import { CONSULTA } from '@/config/consulta'
-import type { UF } from '@/utils/uf'
+  AutorizadorContigencia,
+  AutorizadorNFCe,
+  AutorizadorNFe,
+} from '@/app/types/autorizador'
+import type { UF } from '@/app/types/uf'
 
 interface UFEndpoints {
   nfe: {
-    autorizador: keyof typeof AUTORIZADORES_NFE
+    autorizador: AutorizadorNFe
     consulta: (typeof CONSULTA)['nfe']
-    contigencia: keyof typeof AUTORIZADORES_CONTIGENCIA
+    contigencia: AutorizadorContigencia
   }
   nfce: {
-    autorizador: keyof typeof AUTORIZADORES_NFCE
+    autorizador: AutorizadorNFCe
     consulta: (typeof CONSULTA)['nfce'][UF]
   }
 }

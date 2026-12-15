@@ -1,13 +1,10 @@
-import type { NFCeAmbiente } from '@hotelmind/contracts'
-import type { UF } from '@/utils/uf'
+import type { Ambiente } from '@/app/types/ambiente'
+import type { UF } from '@/app/types/uf'
 
 interface Consulta {
   /** A consulta da NF-e é no portal nacional, igual para todas as UFs. */
-  nfe: Record<NFCeAmbiente, { url_chave: string }>
-  nfce: Record<
-    UF,
-    Record<NFCeAmbiente, { url_qrcode: string; url_chave: string }>
-  >
+  nfe: Record<Ambiente, { url_chave: string }>
+  nfce: Record<UF, Record<Ambiente, { url_qrcode: string; url_chave: string }>>
 }
 
 export const CONSULTA = {
