@@ -3,6 +3,7 @@ allowBuilds:
   '@prisma/engines': false
   esbuild: false
   prisma: false
+  puppeteer: true
   workerd: true
 
 packages:
