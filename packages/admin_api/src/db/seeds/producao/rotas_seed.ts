@@ -22,6 +22,14 @@ export const BASE_ROUTES: RouteSeedItem[] = [
     ordem: 0,
   },
   {
+    modulo: 'PDV',
+    recurso: 'PDV',
+    id: '3c3b8c33-8f73-4a6d-ab6e-3e55482bb4e4',
+    rota: '/pdv',
+    icone: 'ShoppingCart',
+    ordem: 5,
+  },
+  {
     modulo: 'Reservas',
     recurso: 'Calendário',
     id: 'a08e5d8a-9997-43c2-ba51-0b9b80a1d18a',
