@@ -9,7 +9,6 @@ export type StatusNfceType =
   | 'cancelada'
   | 'inutilizada'
 
-/** 1 = venda no balcão, 4 = entrega em domicílio (tag indPres). */
 export type IndicadorPresencaType = 1 | 4
 
 export interface EnderecoType {
@@ -38,7 +37,6 @@ export type TransportadorType = {
 } & ({ cnpj: string } | { cpf: string })
 
 export interface TransporteType {
-  /** Modalidade do frete (tag modFrete). */
   modalidade: 0 | 1 | 2 | 3 | 4 | 9
   transportador: TransportadorType
 }
@@ -47,7 +45,6 @@ export type IntermediacaoType =
   | { indicador: 0 }
   | { indicador: 1; cnpj: string; identificador: string }
 
-/** Meios de pagamento (tag tPag). */
 export type FormaPagamentoType =
   | '01' // Dinheiro
   | '02' // Cheque
@@ -66,7 +63,6 @@ export type FormaPagamentoType =
   | '90' // Sem pagamento
   | '99' // Outros
 
-/** Bandeira do cartão (tag tBand). */
 export type BandeiraType =
   | '01' // Visa
   | '02' // Mastercard
@@ -80,12 +76,10 @@ export type BandeiraType =
   | '99' // Outros
 
 export interface PagamentoType {
-  /** 0 = à vista, 1 = a prazo (tag indPag). */
   indicador?: 0 | 1
   forma: FormaPagamentoType
   valor: number
   cartao?: {
-    /** 1 = integrado ao sistema (TEF), 2 = não integrado (POS). */
     tipo_integracao: 1 | 2
     cnpj?: string
     bandeira?: BandeiraType
