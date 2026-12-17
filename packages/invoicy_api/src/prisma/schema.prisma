@@ -35,6 +35,113 @@ model Emitente {
   created_at           DateTime @default(now())
   updated_at           DateTime @updatedAt
 
+  nfces Nfce[]
+
   @@index([cnpj, emitente_id])
   @@map("emitente")
+}
+
+enum StatusNfce {
+  salva
+  pendente
+  rejeitada
+  autorizada
+  denegada
+  cancelada
+  inutilizada
+}
+
+enum TipoMensagemNfce {
+  autorizacao
+  consulta
+  cancelamento
+  inutilizacao
+}
+
+model Nfce {
+  id          String     @id @default(uuid())
+  emitente_id String
+  status      StatusNfce @default(salva)
+
+  ambiente           Int      @db.SmallInt
+  serie              Int      @db.SmallInt
+  numero             Int
+  chave              String?  @unique @db.VarChar(44)
+  data_emissao       DateTime
+  indicador_presenca Int      @db.SmallInt
+
+  destinatario               Json?
+  transporte                 Json?
+  intermediacao              Json?
+  pagamentos                 Json
+  informacoes_complementares String? @db.Text
+
+  protocolo        String?   @db.VarChar(17)
+  data_autorizacao DateTime?
+  xml              String?   @db.Text
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  emitente  Emitente       @relation(fields: [emitente_id], references: [emitente_id])
+  itens     NfceItem[]
+  mensagens NfceMensagem[]
+
+  @@unique([emitente_id, ambiente, serie, numero])
+  @@index([emitente_id, status])
+  @@index([emitente_id, data_emissao])
+  @@map("nfce")
+}
+
+model NfceItem {
+  id          String @id @default(uuid())
+  nfce_id     String
+  numero_item Int    @db.SmallInt
+
+  codigo           String  @db.VarChar(60)
+  gtin             String  @db.VarChar(14)
+  descricao        String  @db.VarChar(120)
+  ncm              String  @db.VarChar(8)
+  cest             String? @db.VarChar(7)
+  codigo_beneficio String? @db.VarChar(10)
+  cfop             String  @db.VarChar(4)
+
+  unidade        String  @db.VarChar(6)
+  quantidade     Decimal @db.Decimal(15, 4)
+  valor_unitario Decimal @db.Decimal(21, 10)
+
+  frete           Decimal? @db.Decimal(15, 2)
+  desconto        Decimal? @db.Decimal(15, 2)
+  outras_despesas Decimal? @db.Decimal(15, 2)
+
+  icms   Json
+  pis    Json?
+  cofins Json?
+  ibscbs Json?
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  nfce Nfce @relation(fields: [nfce_id], references: [id], onDelete: Cascade)
+
+  @@unique([nfce_id, numero_item])
+  @@map("nfce_itens")
+}
+
+model NfceMensagem {
+  id      String           @id @default(uuid())
+  nfce_id String
+  tipo    TipoMensagemNfce
+
+  codigo_status Int?    @db.SmallInt
+  motivo        String? @db.VarChar(255)
+  xml_retorno   String? @db.Text
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  nfce Nfce @relation(fields: [nfce_id], references: [id])
+
+  @@index([nfce_id, created_at])
+  @@map("nfce_mensagens")
 }
