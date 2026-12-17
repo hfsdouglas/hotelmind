@@ -4,6 +4,13 @@ import { createHash, createSign, X509Certificate } from 'node:crypto'
 import { CONSULTA } from '@/app/configs/consulta'
 import { NAMESPACE_NFE } from '@/app/configs/namespaces'
 
+// Erros
+import {
+  NFCeCFOPError,
+  NFCeICMSRegimeError,
+  NFCeMEIError,
+} from '@/app/errors/NFCeError'
+
 // Tipos
 import type { Ambiente } from '@/app/types/ambiente'
 import type {
@@ -43,6 +50,8 @@ export class DocNFe {
   makeXML(): NFCeXML {
     const { nfce, ambiente } = this.props
     const { emitente } = nfce
+
+    this.validarRegime()
 
     const data_hora = format_data_hora(nfce.data_emissao, emitente.estado)
     const codigo_uf = UFS[emitente.estado].codigo
@@ -560,6 +569,8 @@ export class DocNFe {
 
   /** Grupos H, I e M: um item, com os seus impostos. */
   getDet(item: NFCeItem, numero_item: number): string {
+    this.validarICMS(item, numero_item)
+
     const valor_total = Math.round(item.quantidade * item.valor_unitario * 100)
 
     let descricao = item.descricao
@@ -622,18 +633,94 @@ export class DocNFe {
     return `<det nItem="${numero_item}"><prod>${produto.join('')}</prod><imposto>${impostos}</imposto></det>`
   }
 
+  /**
+   * Recusa o regime sem grupo de ICMS definido. A NT 2025.002 deixa as
+   * orientações dos CRT 1, 2 e 4 para uma NT futura. Os CRT 1 e 2 usam os
+   * grupos do Anexo I, mas o CRT 4 fica bloqueado até essa NT.
+   */
+  validarRegime(): void {
+    const { crt } = this.props.nfce.emitente
+
+    if (crt === 4) {
+      throw new NFCeMEIError()
+    }
+  }
+
+  /**
+   * ICMS do item conforme o regime: CRT 1 e 2 usam CSOSN e CRT 3 usa CST
+   * (regras N12-20 e N12a-10). O CFOP deve ser compatível com o código.
+   */
+  validarICMS(item: NFCeItem, numero_item: number): void {
+    this.validarRegime()
+
+    const { crt } = this.props.nfce.emitente
+    const usa_csosn = 'csosn' in item.icms
+    // Por ora, o CRT 2 segue o CRT 1. Pendência: a regra N12a-10
+    // (facultativa) só prevê CSOSN para o CRT 1.
+    const exige_csosn = crt === 1 || crt === 2
+
+    if (usa_csosn !== exige_csosn) {
+      throw new NFCeICMSRegimeError(numero_item, crt)
+    }
+
+    const codigo = 'csosn' in item.icms ? item.icms.csosn : item.icms.cst
+
+    // Regras N12a-40 (CSOSN) e N12-40 (CST).
+    let cfops_permitidos = ['5101', '5102', '5103', '5104', '5115']
+
+    // ICMS cobrado antes por substituição tributária: N12a-44 e N12-44.
+    if (codigo === '500' || codigo === '60') {
+      cfops_permitidos = ['5405', '5656', '5667']
+    }
+
+    if (!cfops_permitidos.includes(item.cfop)) {
+      throw new NFCeCFOPError(numero_item, item.cfop, cfops_permitidos)
+    }
+  }
+
   /** Grupo N: ICMS. */
   getICMSGrupo(icms: NFCeICMS): string {
     const origem = `<orig>${icms.origem}</orig>`
 
     if ('csosn' in icms) {
-      let grupo = 'ICMSSN102'
+      const csosn = `<CSOSN>${icms.csosn}</CSOSN>`
 
       if (icms.csosn === '500') {
-        grupo = 'ICMSSN500'
+        const valores: string[] = []
+
+        if (icms.st_retido) {
+          valores.push(
+            `<vBCSTRet>${icms.st_retido.base_calculo.toFixed(2)}</vBCSTRet>`,
+            `<pST>${icms.st_retido.aliquota.toFixed(4)}</pST>`,
+            `<vICMSSTRet>${icms.st_retido.valor.toFixed(2)}</vICMSSTRet>`
+          )
+        }
+
+        if (icms.efetivo) {
+          valores.push(
+            `<pRedBCEfet>${icms.efetivo.reducao_bc.toFixed(4)}</pRedBCEfet>`,
+            `<vBCEfet>${icms.efetivo.base_calculo.toFixed(2)}</vBCEfet>`,
+            `<pICMSEfet>${icms.efetivo.aliquota.toFixed(4)}</pICMSEfet>`,
+            `<vICMSEfet>${icms.efetivo.valor.toFixed(2)}</vICMSEfet>`
+          )
+        }
+
+        return `<ICMS><ICMSSN500>${origem}${csosn}${valores.join('')}</ICMSSN500></ICMS>`
       }
 
-      return `<ICMS><${grupo}>${origem}<CSOSN>${icms.csosn}</CSOSN></${grupo}></ICMS>`
+      // Só a tributação própria: a NFC-e não aceita ST no 900 (regra N12a-34).
+      if (icms.csosn === '900') {
+        const valores = [
+          `<modBC>${icms.modalidade_bc}</modBC>`,
+          `<vBC>${icms.base_calculo.toFixed(2)}</vBC>`,
+          `<pICMS>${icms.aliquota.toFixed(4)}</pICMS>`,
+          `<vICMS>${icms.valor.toFixed(2)}</vICMS>`,
+        ].join('')
+
+        return `<ICMS><ICMSSN900>${origem}${csosn}${valores}</ICMSSN900></ICMS>`
+      }
+
+      return `<ICMS><ICMSSN102>${origem}${csosn}</ICMSSN102></ICMS>`
     }
 
     const cst = `<CST>${icms.cst}</CST>`
@@ -668,7 +755,10 @@ export class DocNFe {
     return `<ICMS><ICMS40>${origem}${cst}</ICMS40></ICMS>`
   }
 
-  /** Grupo UB: IBS e CBS (NT 2025.002). */
+  /**
+   * Grupo UB: IBS e CBS (NT 2025.002).
+   * Pendência: as orientações para os CRT 1, 2 e 4 sairão em NT futura.
+   */
   getIBSCBSGrupo(ibscbs?: NFCeIBSCBS): string {
     if (!ibscbs) {
       return ''
@@ -769,12 +859,11 @@ export class DocNFe {
         cofins += Math.round(item.cofins.valor * 100)
       }
 
-      // Só os CST 00 e 20 têm ICMS próprio entre os grupos suportados.
-      if ('cst' in item.icms) {
-        if (item.icms.cst === '00' || item.icms.cst === '20') {
-          base_icms += Math.round(item.icms.base_calculo * 100)
-          valor_icms += Math.round(item.icms.valor * 100)
-        }
+      // Só os CST 00 e 20 e o CSOSN 900 têm ICMS próprio entre os grupos
+      // suportados.
+      if ('valor' in item.icms) {
+        base_icms += Math.round(item.icms.base_calculo * 100)
+        valor_icms += Math.round(item.icms.valor * 100)
       }
 
       if (item.ibscbs) {
