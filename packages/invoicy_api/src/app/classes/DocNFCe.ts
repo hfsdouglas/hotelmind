@@ -1,8 +1,9 @@
 import { createHash, createSign, X509Certificate } from 'node:crypto'
 
 // Configurações
-import { CONSULTA } from '@/app/configs/consulta'
-import { NAMESPACE_NFE } from '@/app/configs/namespaces'
+import { VERSAO_APLICATIVO } from '@/app/config/aplicativo'
+import { CONSULTA } from '@/app/config/consulta'
+import { NAMESPACE_NFE } from '@/app/config/namespaces'
 
 // Erros
 import {
@@ -13,16 +14,16 @@ import {
 
 // Tipos
 import type { Ambiente } from '@/app/types/ambiente'
+import type { NFCeEndereco } from '@/app/types/destinatario'
+import type { NFCeIBSCBS } from '@/app/types/ibscbs'
+import type { NFCeICMS } from '@/app/types/icms'
 import type {
   NFCeData,
-  NFCeEndereco,
-  NFCeIBSCBS,
-  NFCeICMS,
   NFCeItem,
-  NFCePISCOFINS,
   NFCeProtocolo,
   NFCeXML,
 } from '@/app/types/nfce'
+import type { NFCePISCOFINS } from '@/app/types/piscofins'
 
 // Utils
 import { gerar_chave_acesso } from '@/app/utils/chave_acesso'
@@ -89,7 +90,7 @@ export class DocNFe {
       `<dhEmi>${data_hora}</dhEmi>`,
       '<tpNF>1</tpNF>',
       '<idDest>1</idDest>',
-      `<cMunFG>${nfce.municipio_fato_gerador}</cMunFG>`,
+      `<cMunFG>${emitente.cmun}</cMunFG>`,
       `<tpImp>${nfce.formato_danfe}</tpImp>`,
       `<tpEmis>${TIPO_EMISSAO}</tpEmis>`,
       `<cDV>${digito}</cDV>`,
@@ -99,7 +100,7 @@ export class DocNFe {
       `<indPres>${nfce.indicador_presenca}</indPres>`,
       indicador_intermediador,
       '<procEmi>0</procEmi>',
-      `<verProc>${escape_xml(nfce.versao_aplicativo)}</verProc>`,
+      `<verProc>${VERSAO_APLICATIVO}</verProc>`,
       '</ide>',
     ].join('')
 

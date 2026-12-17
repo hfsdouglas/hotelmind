@@ -1,6 +1,6 @@
 // Configurações
-import { UF_ENDPOINTS } from '@/app/configs/uf_endpoints'
-import { WEBSERVICES } from '@/app/configs/webservices'
+import { UF_ENDPOINTS } from '@/app/config/uf_endpoints'
+import { WEBSERVICES } from '@/app/config/webservices'
 
 // Erros
 import { SefazError } from '@/app/errors/SefazError'

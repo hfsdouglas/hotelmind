@@ -1,4 +1,4 @@
-import { CONSULTA } from '@/app/configs/consulta'
+import { CONSULTA } from '@/app/config/consulta'
 import type {
   AutorizadorContigencia,
   AutorizadorNFCe,

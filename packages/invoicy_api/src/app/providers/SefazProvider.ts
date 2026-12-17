@@ -1,8 +1,8 @@
 import { request } from 'node:https'
 
 // Configurações
-import { NAMESPACE_NFE } from '@/app/configs/namespaces'
-import { WEBSERVICES } from '@/app/configs/webservices'
+import { NAMESPACE_NFE } from '@/app/config/namespaces'
+import { WEBSERVICES } from '@/app/config/webservices'
 
 // Erros
 import { SefazError } from '@/app/errors/SefazError'

@@ -1,3 +1,5 @@
+import type { NFCeCRT } from '@/app/types/crt'
+
 export class NFCeError extends Error {
   constructor(message: string) {
     super(message)
@@ -19,7 +21,7 @@ export class NFCeMEIError extends NFCeError {
 export class NFCeICMSRegimeError extends NFCeError {
   constructor(
     readonly numero_item: number,
-    crt: number
+    crt: NFCeCRT
   ) {
     const esperado = crt === 3 ? 'CST' : 'CSOSN'
 
