@@ -28,7 +28,28 @@ export type NFCeICMS =
       valor: number
     }
   | { cst: '40' | '41' | '60'; origem: NFCeOrigem }
-  | { csosn: '102' | '103' | '300' | '400' | '500'; origem: NFCeOrigem }
+  | { csosn: '102' | '103' | '300' | '400'; origem: NFCeOrigem }
+  | {
+      csosn: '500'
+      origem: NFCeOrigem
+      /** ICMS ST retido anteriormente (campos N26, N26a e N27). */
+      st_retido?: { base_calculo: number; aliquota: number; valor: number }
+      /** ICMS efetivo (grupo N33), exigido a critério da UF (N12a-60). */
+      efetivo?: {
+        reducao_bc: number
+        base_calculo: number
+        aliquota: number
+        valor: number
+      }
+    }
+  | {
+      csosn: '900'
+      origem: NFCeOrigem
+      modalidade_bc: NFCeModalidadeBC
+      base_calculo: number
+      aliquota: number
+      valor: number
+    }
 
 // CST do PIS e da COFINS: 01 e 02 por alíquota, 04 a 09 não tributado e 49 a 99
 // outras operações. O CST 03 (por quantidade) não é suportado.
