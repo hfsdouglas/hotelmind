@@ -1,8 +1,9 @@
+import { EmitenteNotFoundError } from '@/core/errors/emitente_errors'
 import {
   NfceNotEditableError,
   NfceNotFoundError,
 } from '@/core/errors/nfce_errors'
-import { NfceRepository } from '@/core/repositories'
+import { EmitenteRepository, NfceRepository } from '@/core/repositories'
 import { UpdateNfceUseCase } from '@/core/usecases/nfce/update_nfce.usecase'
 import { db } from '@/lib/prisma'
 import {
@@ -32,6 +33,7 @@ export async function update_nfce_route(app: FastifyTypedInstance) {
       const { id } = request.params
       const {
         emitente_id,
+        numero,
         indicador_presenca,
         destinatario,
         transporte,
@@ -42,13 +44,18 @@ export async function update_nfce_route(app: FastifyTypedInstance) {
 
       // Dependências
       const nfce_repository = new NfceRepository(db)
+      const emitente_repository = new EmitenteRepository(db)
 
       // Use case
-      const update_nfce_use_case = new UpdateNfceUseCase(nfce_repository)
+      const update_nfce_use_case = new UpdateNfceUseCase(
+        nfce_repository,
+        emitente_repository
+      )
 
       try {
         const nfce = await update_nfce_use_case.execute(id, {
           emitente_id,
+          numero,
           indicador_presenca,
           destinatario,
           transporte,
@@ -59,7 +66,10 @@ export async function update_nfce_route(app: FastifyTypedInstance) {
 
         return reply.status(200).send(nfce)
       } catch (error) {
-        if (error instanceof NfceNotFoundError)
+        if (
+          error instanceof NfceNotFoundError ||
+          error instanceof EmitenteNotFoundError
+        )
           return reply.status(404).send({ message: error.message })
         if (error instanceof NfceNotEditableError)
           return reply.status(409).send({ message: error.message })

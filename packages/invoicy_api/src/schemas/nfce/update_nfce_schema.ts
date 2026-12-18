@@ -80,6 +80,7 @@ const pagamento_schema = z
       '18',
       '19',
       '90',
+      '91',
       '99',
     ]),
     valor: z.number().nonnegative(),
@@ -105,9 +106,10 @@ const pagamento_schema = z
 
 export const update_nfce_params_schema = z.object({ id: z.uuid() })
 
-// Identificação da nota (ambiente, série e número) e itens não mudam na edição.
+// Ambiente, série e itens não mudam na edição; o número muda para sair de uma duplicidade.
 export const update_nfce_body_schema = z.object({
   emitente_id: z.uuid(),
+  numero: z.coerce.number().int().min(1).max(999_999_999).optional(),
   indicador_presenca: z.literal([1, 4]).optional(),
   destinatario: destinatario_schema.nullish(),
   transporte: transporte_schema.nullish(),
