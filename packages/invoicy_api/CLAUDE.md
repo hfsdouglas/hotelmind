@@ -26,9 +26,38 @@ events, web services, contingency, DANFE, QR Code), read the index
   from `@prisma/client`.
 - **Auth**: JWT is registered for the hotel `token` cookie, but no route is
   protected yet.
-- **Broker**: `broker/broker.ts` is not imported yet; the first consumer adds
-  `broker/subscriber.ts` and imports it from `server.ts`.
+- **Broker**: `server.ts` imports `broker/subscriber.ts`, so the server needs
+  RabbitMQ running to start.
 - **Shared code** is duplicated from the other APIs on purpose.
+
+## Broker: emission queues
+
+The `invoicy_api` consumes its own queues. Each processing has one queue and one
+consumer, which is responsible for the `ack`. A new document gets its own channel
+and consumer. No exchange is needed. Today only `nfce.created`
+exists, and its consumer doesn't emit yet. The other files below are still to be
+written.
+
+```text
+nfce.created    → consume_nfce_created    → emits the NFC-e
+nfce.cancelled  → consume_nfce_cancelled  → cancels the NFC-e
+nfe.created     → consume_nfe_created     → emits the NF-e
+```
+
+```text
+src/broker/
+├── subscriber.ts                  # starts every consumer
+├── channels/nfce/nfce_channel.ts  # NFC-e queues
+├── channels/nfe/nfe_channel.ts    # NF-e queues
+├── consumers/nfce/nfce_created.ts
+└── consumers/nfe/nfe_created.ts
+```
+
+```ts
+// broker/subscriber.ts, imported by server.ts
+await consume_nfce_created()
+await consume_nfe_created()
+```
 
 ## Entities
 
