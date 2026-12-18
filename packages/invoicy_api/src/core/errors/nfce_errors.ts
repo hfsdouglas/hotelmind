@@ -18,3 +18,10 @@ export class NfceNotAuthorizedError extends Error {
     this.name = 'NfceNotAuthorizedError'
   }
 }
+
+export class NfceXmlNotFoundError extends Error {
+  constructor() {
+    super('NFC-e sem XML salvo: não é possível gerar o DANFE.')
+    this.name = 'NfceXmlNotFoundError'
+  }
+}
