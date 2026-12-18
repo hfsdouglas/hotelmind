@@ -3,7 +3,7 @@ import type { UF } from '@/app/types/uf'
 import { UFS } from '@/app/utils/uf'
 
 export const create_emitente_body_schema = z.object({
-  emitente_id: z.string().trim().min(1),
+  emitente_id: z.uuid(),
   cnpj: z.string().regex(/^[A-Z0-9]{12}\d{2}$/, 'CNPJ inválido.'),
   razao_social: z.string().trim().min(2).max(60),
   nome_fantasia: z.string().trim().max(60).nullish(),
@@ -29,7 +29,12 @@ export const create_emitente_body_schema = z.object({
 })
 
 export const emitente_response_schema = create_emitente_body_schema
-  .omit({ certificado: true, certificado_password: true, csc_token: true })
+  .omit({
+    emitente_id: true,
+    certificado: true,
+    certificado_password: true,
+    csc_token: true,
+  })
   .extend({
     id: z.string(),
     estado: z.string(),

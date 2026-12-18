@@ -87,6 +87,29 @@ export interface PagamentoType {
   }
 }
 
+/** Grupo de imposto do item (ICMS, PIS, COFINS ou IBS/CBS), validado na entrada. */
+export type ImpostoItemType = { [campo: string]: unknown }
+
+export interface NfceItemType {
+  codigo: string
+  gtin: string
+  descricao: string
+  ncm: string
+  cest?: string | null
+  codigo_beneficio?: string | null
+  cfop: string
+  unidade: string
+  quantidade: number
+  valor_unitario: number
+  frete?: number | null
+  desconto?: number | null
+  outras_despesas?: number | null
+  icms: ImpostoItemType
+  pis?: ImpostoItemType | null
+  cofins?: ImpostoItemType | null
+  ibscbs?: ImpostoItemType | null
+}
+
 interface NfceProps {
   id: string
   emitente_id: string
