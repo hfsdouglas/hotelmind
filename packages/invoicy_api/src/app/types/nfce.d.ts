@@ -51,8 +51,3 @@ export interface NFCeXML {
   url_qrcode: string
   url_consulta: string
 }
-
-export interface NFCeProtocolo {
-  numero: string
-  data_autorizacao: Date
-}
