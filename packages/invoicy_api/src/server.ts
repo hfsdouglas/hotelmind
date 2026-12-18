@@ -1,4 +1,5 @@
 import 'dotenv/config'
+import '@/broker/subscriber'
 
 import { fastify } from 'fastify'
 import {
