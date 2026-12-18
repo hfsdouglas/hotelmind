@@ -1,6 +1,8 @@
 import { request } from 'node:https'
+import { rootCertificates } from 'node:tls'
 
 // Configurações
+import { ICP_BRASIL_RAIZ_V10 } from '@/app/config/icp_brasil'
 import { NAMESPACE_NFE } from '@/app/config/namespaces'
 import { WEBSERVICES } from '@/app/config/webservices'
 
@@ -65,6 +67,8 @@ export class SefazProvider implements SefazProviderInterface {
     const request_options = {
       method: 'POST',
       pfx: this.props.pfx,
+      // Mantém as CAs padrão e acrescenta a raiz da ICP-Brasil.
+      ca: [...rootCertificates, ICP_BRASIL_RAIZ_V10],
       passphrase: this.props.passphrase,
       signal: AbortSignal.timeout(30_000),
       headers: {

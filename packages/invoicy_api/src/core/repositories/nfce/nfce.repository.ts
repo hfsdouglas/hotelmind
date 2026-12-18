@@ -3,6 +3,7 @@ import type {
   DestinatarioType,
   IndicadorPresencaType,
   IntermediacaoType,
+  NfceItemType,
   PagamentoType,
   StatusNfceType,
   TransporteType,
@@ -20,6 +21,7 @@ export interface NfceRequest {
   destinatario?: DestinatarioType | null
   transporte?: TransporteType | null
   intermediacao?: IntermediacaoType | null
+  itens: NfceItemType[]
   pagamentos: PagamentoType[]
   informacoes_complementares?: string | null
   protocolo?: string | null
@@ -41,6 +43,7 @@ export interface NfceResponse {
   destinatario: DestinatarioType | null
   transporte: TransporteType | null
   intermediacao: IntermediacaoType | null
+  itens: (Required<NfceItemType> & { id: string; numero_item: number })[]
   pagamentos: PagamentoType[]
   informacoes_complementares: string | null
   protocolo: string | null
@@ -58,6 +61,6 @@ export interface NfceRepository {
   update(
     id: string,
     emitente_id: string,
-    data: Partial<Omit<NfceRequest, 'emitente_id'>>
+    data: Partial<Omit<NfceRequest, 'emitente_id' | 'itens'>>
   ): Promise<NfceResponse>
 }
