@@ -155,6 +155,7 @@ export const nfce_response_schema = nfce_schema.extend({
   intermediacao: intermediacao_schema.nullable(),
   informacoes_complementares: z.string().nullable(),
   chave: z.string().nullable(),
+  codigo_numerico: z.string(),
   protocolo: z.string().nullable(),
   data_autorizacao: z.date().nullable(),
   xml: z.string().nullable(),

@@ -48,6 +48,13 @@ export interface EmitenteResponse {
 
 export interface EmitenteRepository {
   find_by_emitente_id(emitente_id: string): Promise<EmitenteResponse | null>
+  /** Devolve o certificado e a senha como foram salvos, criptografados. */
+  get_certificado_password(
+    emitente_id: string
+  ): Promise<Pick<
+    EmitenteRequest,
+    'certificado' | 'certificado_password'
+  > | null>
   create(data: EmitenteRequest): Promise<EmitenteResponse>
   update(
     emitente_id: string,
