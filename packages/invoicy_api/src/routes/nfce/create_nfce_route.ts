@@ -33,6 +33,7 @@ export async function create_nfce_route(app: FastifyTypedInstance) {
         transporte,
         intermediacao,
         itens,
+        pagamentos,
         informacoes_complementares,
       } = request.body
 
@@ -57,6 +58,7 @@ export async function create_nfce_route(app: FastifyTypedInstance) {
           transporte,
           intermediacao,
           itens,
+          pagamentos,
           informacoes_complementares,
         })
 

@@ -4,8 +4,6 @@ import { gerar_codigo_numerico } from '@/app/utils/codigo_numerico'
 
 // Broker
 import { publish_nfce_created } from '@/broker/messages/nfce/nfce_created'
-// Entities
-import type { PagamentoType } from '@/core/entities/nfce'
 // Errors
 import { EmitenteNotFoundError } from '@/core/errors/emitente_errors'
 
@@ -22,7 +20,7 @@ export class CreateNfceUseCase {
     private readonly emitente_repository: EmitenteRepository
   ) {}
 
-  async execute(body: Omit<NfceRequest, 'pagamentos' | 'data_emissao'>) {
+  async execute(body: Omit<NfceRequest, 'data_emissao'>) {
     const emitente = await this.emitente_repository.find_by_emitente_id(
       body.emitente_id
     )
@@ -45,13 +43,9 @@ export class CreateNfceUseCase {
       codigo_numerico,
     })
 
-    // A nota é emitida sem pagamento (forma 90, valor zero).
-    const pagamentos: PagamentoType[] = [{ forma: '90', valor: 0 }]
-
     const nfce_data = {
       ...body,
       data_emissao,
-      pagamentos,
       chave,
       codigo_numerico,
       status: 'salva' as const,
