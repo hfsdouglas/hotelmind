@@ -15,6 +15,7 @@ export type NFCeFormaPagamento =
   | '18' // Transferência bancária, carteira digital
   | '19' // Programa de fidelidade, cashback, crédito virtual
   | '90' // Sem pagamento
+  | '91' // Pagamento posterior
   | '99' // Outros
 
 /** Bandeira do cartão (tag tBand). */
