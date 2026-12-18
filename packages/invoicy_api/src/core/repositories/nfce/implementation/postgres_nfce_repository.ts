@@ -9,7 +9,7 @@ import type { DB } from '@/lib/prisma'
 export class PostgresNfceRepository implements NfceRepository {
   constructor(private readonly db: DB) {}
 
-  async find_by_id(id: string, emitente_id: string) {
+  async find_by_id(id: string, emitente_id?: string) {
     const response = await this.db.nfce.findUnique({
       where: { id, emitente_id },
       include: { itens: { orderBy: { numero_item: 'asc' } } },

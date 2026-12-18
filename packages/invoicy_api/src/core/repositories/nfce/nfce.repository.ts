@@ -54,7 +54,7 @@ export interface NfceResponse {
 }
 
 export interface NfceRepository {
-  find_by_id(id: string, emitente_id: string): Promise<NfceResponse | null>
+  find_by_id(id: string, emitente_id?: string): Promise<NfceResponse | null>
   create(
     data: NfceRequest & Pick<NfceResponse, 'codigo_numerico'>
   ): Promise<NfceResponse>
