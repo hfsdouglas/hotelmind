@@ -67,6 +67,7 @@ model Nfce {
   serie              Int      @db.SmallInt
   numero             Int
   chave              String?  @unique @db.VarChar(44)
+  codigo_numerico    String   @db.VarChar(8)
   data_emissao       DateTime
   indicador_presenca Int      @db.SmallInt
 

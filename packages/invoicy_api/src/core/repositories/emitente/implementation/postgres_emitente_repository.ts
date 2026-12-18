@@ -16,6 +16,14 @@ export class PostgresEmitenteRepository implements EmitenteRepository {
     return response as EmitenteResponse | null
   }
 
+  async get_certificado_password(emitente_id: string) {
+    const response = await this.db.emitente.findUnique({
+      where: { emitente_id },
+      select: { certificado: true, certificado_password: true },
+    })
+    return response
+  }
+
   async create(data: EmitenteRequest) {
     const response = await this.db.emitente.create({
       data,

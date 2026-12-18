@@ -3,7 +3,7 @@ import type { NFCeEmitente } from '@/app/types/emitente'
 import type { NFCePagamento } from '@/app/types/formaspagamento'
 import type { NFCeIBSCBS } from '@/app/types/ibscbs'
 import type { NFCeICMS } from '@/app/types/icms'
-import type { NFCeAtendimento } from '@/app/types/outros'
+import type { NFCeAtendimentoEntrada } from '@/app/types/outros'
 import type { NFCePISCOFINS } from '@/app/types/piscofins'
 
 export interface NFCeItem {
@@ -32,18 +32,18 @@ export interface NFCeItem {
   ibscbs?: NFCeIBSCBS
 }
 
-export type NFCeData = NFCeAtendimento & {
+export interface NFCeDados {
   emitente: NFCeEmitente
   serie: number
   numero: number
   codigo_numerico: string
   data_emissao: Date
-  natureza_operacao: string
-  formato_danfe: 4 | 5
   itens: NFCeItem[]
   pagamentos: NFCePagamento[]
   informacoes_complementares?: string
 }
+
+export type NFCeData = NFCeAtendimentoEntrada & NFCeDados
 
 export interface NFCeXML {
   chave: string

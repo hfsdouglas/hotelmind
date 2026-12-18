@@ -8,12 +8,14 @@ import { NAMESPACE_NFE } from '@/app/config/namespaces'
 // Erros
 import {
   NFCeCFOPError,
+  NFCeError,
   NFCeICMSRegimeError,
   NFCeMEIError,
 } from '@/app/errors/NFCeError'
 
 // Tipos
 import type { Ambiente } from '@/app/types/ambiente'
+import type { ChaveAcessoData } from '@/app/types/chave_acesso'
 import type { NFCeEndereco } from '@/app/types/destinatario'
 import type { NFCeIBSCBS } from '@/app/types/ibscbs'
 import type { NFCeICMS } from '@/app/types/icms'
@@ -23,6 +25,7 @@ import type {
   NFCeProtocolo,
   NFCeXML,
 } from '@/app/types/nfce'
+import type { NFCeAtendimento } from '@/app/types/outros'
 import type { NFCePISCOFINS } from '@/app/types/piscofins'
 
 // Utils
@@ -36,6 +39,9 @@ const C14N = 'http://www.w3.org/TR/2001/REC-xml-c14n-20010315'
 
 const MODELO = '65'
 const TIPO_EMISSAO = '1'
+const NATUREZA_OPERACAO = 'VENDA AO CONSUMIDOR'
+// 4 = DANFE NFC-e impresso.
+const FORMATO_DANFE = 4
 
 interface DocNFCeProps {
   nfce: NFCeData
@@ -47,6 +53,41 @@ interface DocNFCeProps {
 export class DocNFe {
   constructor(private readonly props: DocNFCeProps) {}
 
+  /** Chave de acesso da NFC-e, com o modelo e o tipo de emissão fixos. */
+  static getChaveAcesso(
+    data: Omit<ChaveAcessoData, 'modelo' | 'tipo_emissao'>
+  ): string {
+    return gerar_chave_acesso({
+      ...data,
+      modelo: MODELO,
+      tipo_emissao: TIPO_EMISSAO,
+    })
+  }
+
+  // Indicador de presença 4 é para entrega, que exige destinatário, endereço, transporte e intermediação.
+  getAtendimento(nfce: NFCeData): NFCeAtendimento {
+    if (nfce.indicador_presenca !== 4) {
+      return {
+        indicador_presenca: 1,
+        destinatario: nfce.destinatario ?? undefined,
+      }
+    }
+
+    const { destinatario, transporte, intermediacao } = nfce
+    const endereco = destinatario?.endereco
+
+    if (!destinatario || !endereco || !transporte || !intermediacao) {
+      throw new NFCeError(`Nota ${nfce.numero} sem os dados da entrega.`)
+    }
+
+    return {
+      indicador_presenca: 4,
+      destinatario: { ...destinatario, endereco },
+      transporte,
+      intermediacao,
+    }
+  }
+
   /** Monta a NFC-e assinada, com a chave de acesso e o QR Code (versão 3). */
   makeXML(): NFCeXML {
     const { nfce, ambiente } = this.props
@@ -54,26 +95,25 @@ export class DocNFe {
 
     this.validarRegime()
 
+    const atendimento = this.getAtendimento(nfce)
     const data_hora = format_data_hora(nfce.data_emissao, emitente.estado)
     const codigo_uf = UFS[emitente.estado].codigo
     const { codigo_numerico } = nfce
 
-    const chave = gerar_chave_acesso({
+    const chave = DocNFe.getChaveAcesso({
       uf: emitente.estado,
       data_emissao: nfce.data_emissao,
       cnpj: emitente.cnpj,
-      modelo: MODELO,
       serie: nfce.serie,
       numero: nfce.numero,
-      tipo_emissao: TIPO_EMISSAO,
       codigo_numerico,
     })
     const digito = chave.slice(-1)
 
     let indicador_intermediador = ''
 
-    if (nfce.indicador_presenca === 4) {
-      indicador_intermediador = `<indIntermed>${nfce.intermediacao.indicador}</indIntermed>`
+    if (atendimento.indicador_presenca === 4) {
+      indicador_intermediador = `<indIntermed>${atendimento.intermediacao.indicador}</indIntermed>`
     }
 
     // Valores fixos: a NFC-e só admite saída (B11-10), operação interna
@@ -83,7 +123,7 @@ export class DocNFe {
       '<ide>',
       `<cUF>${codigo_uf}</cUF>`,
       `<cNF>${codigo_numerico}</cNF>`,
-      `<natOp>${escape_xml(nfce.natureza_operacao)}</natOp>`,
+      `<natOp>${NATUREZA_OPERACAO}</natOp>`,
       `<mod>${MODELO}</mod>`,
       `<serie>${nfce.serie}</serie>`,
       `<nNF>${nfce.numero}</nNF>`,
@@ -91,7 +131,7 @@ export class DocNFe {
       '<tpNF>1</tpNF>',
       '<idDest>1</idDest>',
       `<cMunFG>${emitente.cmun}</cMunFG>`,
-      `<tpImp>${nfce.formato_danfe}</tpImp>`,
+      `<tpImp>${FORMATO_DANFE}</tpImp>`,
       `<tpEmis>${TIPO_EMISSAO}</tpEmis>`,
       `<cDV>${digito}</cDV>`,
       `<tpAmb>${ambiente}</tpAmb>`,
@@ -112,8 +152,8 @@ export class DocNFe {
     let transp = '<transp><modFrete>9</modFrete></transp>'
     let intermediador = ''
 
-    if (nfce.indicador_presenca === 4) {
-      const { modalidade, transportador } = nfce.transporte
+    if (atendimento.indicador_presenca === 4) {
+      const { modalidade, transportador } = atendimento.transporte
       const campos: string[] = []
 
       if ('cnpj' in transportador) {
@@ -139,8 +179,8 @@ export class DocNFe {
 
       transp = `<transp><modFrete>${modalidade}</modFrete><transporta>${campos.join('')}</transporta></transp>`
 
-      if (nfce.intermediacao.indicador === 1) {
-        const { cnpj, identificador } = nfce.intermediacao
+      if (atendimento.intermediacao.indicador === 1) {
+        const { cnpj, identificador } = atendimento.intermediacao
         intermediador = `<infIntermed><CNPJ>${cnpj}</CNPJ><idCadIntTran>${escape_xml(identificador)}</idCadIntTran></infIntermed>`
       }
     }
@@ -497,7 +537,8 @@ export class DocNFe {
   /** Grupo E: destinatário. Opcional na venda no balcão. */
   getDestinatario(): string {
     const { nfce, ambiente } = this.props
-    const { destinatario } = nfce
+    const atendimento = this.getAtendimento(nfce)
+    const { destinatario } = atendimento
 
     if (!destinatario) {
       return ''
@@ -526,8 +567,10 @@ export class DocNFe {
       campos.push(`<xNome>${escape_xml(nome)}</xNome>`)
     }
 
-    if (nfce.indicador_presenca === 4) {
-      campos.push(this.getEnderecoDestinatario(nfce.destinatario.endereco))
+    if (atendimento.indicador_presenca === 4) {
+      campos.push(
+        this.getEnderecoDestinatario(atendimento.destinatario.endereco)
+      )
     }
 
     // NFC-e: sempre não contribuinte e sem IE.

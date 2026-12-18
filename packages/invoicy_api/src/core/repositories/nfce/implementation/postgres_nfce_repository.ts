@@ -16,7 +16,7 @@ export class PostgresNfceRepository implements NfceRepository {
     return response as unknown as NfceResponse | null
   }
 
-  async create(data: NfceRequest) {
+  async create(data: NfceRequest & Pick<NfceResponse, 'codigo_numerico'>) {
     // Nas colunas Json, o Prisma só aceita nulo como `Prisma.DbNull`.
     const destinatario =
       data.destinatario === null ? Prisma.DbNull : data.destinatario
@@ -40,7 +40,7 @@ export class PostgresNfceRepository implements NfceRepository {
   async update(
     id: string,
     emitente_id: string,
-    data: Omit<NfceRequest, 'emitente_id'>
+    data: Partial<Omit<NfceRequest, 'emitente_id'>>
   ) {
     const destinatario =
       data.destinatario === null ? Prisma.DbNull : data.destinatario

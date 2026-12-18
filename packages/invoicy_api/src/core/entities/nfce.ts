@@ -95,6 +95,7 @@ interface NfceProps {
   serie: number
   numero: number
   chave: string | null
+  codigo_numerico: string
   data_emissao: Date
   indicador_presenca: IndicadorPresencaType
   destinatario: DestinatarioType | null
@@ -138,6 +139,10 @@ export class Nfce {
 
   get chave() {
     return this.props.chave
+  }
+
+  get codigo_numerico() {
+    return this.props.codigo_numerico
   }
 
   get data_emissao() {

@@ -20,3 +20,13 @@ export type NFCeAtendimento =
       }
       intermediacao: NFCeIntermediacao
     }
+
+/** Atendimento como é gravado, antes de a classe conferir os dados. */
+export interface NFCeAtendimentoEntrada {
+  indicador_presenca: 1 | 4
+  destinatario?: (NFCeDestinatario & { endereco?: NFCeEndereco }) | null
+  transporte?:
+    | Extract<NFCeAtendimento, { indicador_presenca: 4 }>['transporte']
+    | null
+  intermediacao?: NFCeIntermediacao | null
+}

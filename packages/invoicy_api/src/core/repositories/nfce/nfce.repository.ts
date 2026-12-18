@@ -35,6 +35,7 @@ export interface NfceResponse {
   serie: number
   numero: number
   chave: string | null
+  codigo_numerico: string
   data_emissao: Date
   indicador_presenca: IndicadorPresencaType
   destinatario: DestinatarioType | null
@@ -51,10 +52,12 @@ export interface NfceResponse {
 
 export interface NfceRepository {
   find_by_id(id: string, emitente_id: string): Promise<NfceResponse | null>
-  create(data: NfceRequest): Promise<NfceResponse>
+  create(
+    data: NfceRequest & Pick<NfceResponse, 'codigo_numerico'>
+  ): Promise<NfceResponse>
   update(
     id: string,
     emitente_id: string,
-    data: Omit<NfceRequest, 'emitente_id'>
+    data: Partial<Omit<NfceRequest, 'emitente_id'>>
   ): Promise<NfceResponse>
 }
