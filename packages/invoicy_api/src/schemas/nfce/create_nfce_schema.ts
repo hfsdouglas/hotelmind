@@ -60,38 +60,47 @@ const intermediacao_schema = z.discriminatedUnion('indicador', [
   }),
 ])
 
-const pagamento_schema = z.object({
-  indicador: z.literal([0, 1]).optional(),
-  forma: z.enum([
-    '01',
-    '02',
-    '03',
-    '04',
-    '05',
-    '10',
-    '11',
-    '12',
-    '13',
-    '15',
-    '16',
-    '17',
-    '18',
-    '19',
-    '90',
-    '99',
-  ]),
-  valor: z.number().nonnegative(),
-  cartao: z
-    .object({
-      tipo_integracao: z.literal([1, 2]),
-      cnpj: cnpj_schema.optional(),
-      bandeira: z
-        .enum(['01', '02', '03', '04', '05', '06', '07', '08', '09', '99'])
-        .optional(),
-      autorizacao: z.string().trim().min(1).max(128).optional(),
-    })
-    .optional(),
-})
+const pagamento_schema = z
+  .object({
+    indicador: z.literal([0, 1]).optional(),
+    forma: z.enum([
+      '01',
+      '02',
+      '03',
+      '04',
+      '05',
+      '10',
+      '11',
+      '12',
+      '13',
+      '15',
+      '16',
+      '17',
+      '18',
+      '19',
+      '90',
+      '99',
+    ]),
+    valor: z.number().nonnegative(),
+    cartao: z
+      .object({
+        tipo_integracao: z.literal([1, 2]),
+        cnpj: cnpj_schema.optional(),
+        bandeira: z
+          .enum(['01', '02', '03', '04', '05', '06', '07', '08', '09', '99'])
+          .optional(),
+        autorizacao: z.string().trim().min(1).max(128).optional(),
+      })
+      .optional(),
+  })
+  .refine(
+    pagamento => !['03', '04'].includes(pagamento.forma) || pagamento.cartao,
+    {
+      path: ['cartao'],
+      message:
+        'Informe os dados do cartão para pagamento em crédito ou débito.',
+    }
+  )
 
 const origem_schema = z.literal([0, 1, 2, 3, 4, 5, 6, 7, 8])
 const modalidade_bc_schema = z.literal([0, 1, 2, 3])
@@ -217,6 +226,7 @@ const nfce_schema = z.object({
   transporte: transporte_schema.nullish(),
   intermediacao: intermediacao_schema.nullish(),
   itens: z.array(item_schema).min(1),
+  pagamentos: z.array(pagamento_schema).min(1),
   informacoes_complementares: z.string().trim().max(5000).nullish(),
 })
 
@@ -263,7 +273,6 @@ export const nfce_response_schema = nfce_schema.extend({
     'inutilizada',
   ]),
   data_emissao: z.date(),
-  pagamentos: z.array(pagamento_schema),
   itens: z.array(
     item_schema.extend({
       id: z.string(),
