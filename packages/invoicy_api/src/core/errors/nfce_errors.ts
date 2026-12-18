@@ -11,3 +11,10 @@ export class NfceNotEditableError extends Error {
     this.name = 'NfceNotEditableError'
   }
 }
+
+export class NfceNotAuthorizedError extends Error {
+  constructor(readonly status: string) {
+    super(`NFC-e com status "${status}" não tem DANFE: só nota autorizada.`)
+    this.name = 'NfceNotAuthorizedError'
+  }
+}
