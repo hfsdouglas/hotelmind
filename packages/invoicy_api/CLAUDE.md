@@ -14,6 +14,13 @@ Before any NF-e or NFC-e task (XML layout, validation rules, rejections, taxes,
 events, web services, contingency, DANFE, QR Code), read the index
 `docs/nfe-nfce/indice-nfe-nfce.md` and open only the PDF pages it points to.
 
+## Fiscal documentation (NFS-e)
+
+Before any NFS-e task (DPS/NFS-e layout, national web service, events, XSD,
+IBS/CBS, DANFSe, digital signature), read the index
+`docs/nfse/indice-nfse.md` and open only the pages, sheets or XSDs it points to.
+NFS-e is the national service invoice, not the NFC-e of the section above.
+
 ## Package-specific
 
 - **Port**: `PORT` env var, `3002` in `.env.example` (`web_api` uses `3000`,
