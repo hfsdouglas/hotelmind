@@ -34,9 +34,12 @@ events, web services, contingency, DANFE, QR Code), read the index
 
 The `invoicy_api` consumes its own queues. Each processing has one queue and one
 consumer, which is responsible for the `ack`. A new document gets its own channel
-and consumer. No exchange is needed. Today only `nfce.created`
-exists, and its consumer doesn't emit yet. The other files below are still to be
-written.
+and consumer. No exchange is needed. Today `nfce.created` is consumed here and
+emits the NFC-e. The other files below are still to be written.
+
+The SEFAZ result is stored in `nfce_mensagens` and the note status is updated.
+Then `nfce.returned` receives only `id`, `emitente_id` and `status`
+(`NFCeRetorno`); reason, XML and protocol never go through the queue.
 
 ```text
 nfce.created    → consume_nfce_created    → emits the NFC-e

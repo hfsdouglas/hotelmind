@@ -1,6 +1,9 @@
 import { broker } from '@/broker/broker'
 
-export const nfce_queues = { created: 'nfce.created' } as const
+export const nfce_queues = {
+  created: 'nfce.created',
+  returned: 'nfce.returned',
+} as const
 
 export const nfce_channel = await broker.createConfirmChannel()
 
@@ -13,3 +16,5 @@ await nfce_channel.assertQueue(nfce_queues.created, {
   deadLetterExchange: '',
   deadLetterRoutingKey: `${nfce_queues.created}.dead`,
 })
+
+await nfce_channel.assertQueue(nfce_queues.returned, { durable: true })

@@ -14,6 +14,7 @@ import {
 
 // Broker
 import { nfce_channel, nfce_queues } from '@/broker/channels/nfce/nfce_channel'
+import { publish_nfce_returned } from '@/broker/messages/nfce/nfce_returned'
 
 // Repositories
 import {
@@ -175,6 +176,8 @@ export async function consume_nfce_created() {
         protocolo: retorno.protocolo,
         data_autorizacao: retorno.data_autorizacao,
       })
+
+      await publish_nfce_returned(nfce.id, nfce.emitente_id, retorno.status)
 
       // Sem resultado, a mensagem fica na fila .dead para ser tratada.
       if (retorno.status === 'pendente') {

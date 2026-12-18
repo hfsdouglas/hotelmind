@@ -8,3 +8,10 @@ export interface NFCe {
   serie: number
   numero: number
 }
+
+/** Resultado da emissão, enviado na fila `nfce.returned` (sem motivo nem XML). */
+export interface NFCeRetorno {
+  id: string
+  emitente_id: string
+  status: 'pendente' | 'rejeitada' | 'autorizada' | 'denegada'
+}
