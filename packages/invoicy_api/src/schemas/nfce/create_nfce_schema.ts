@@ -79,6 +79,7 @@ const pagamento_schema = z
       '18',
       '19',
       '90',
+      '91',
       '99',
     ]),
     valor: z.number().nonnegative(),

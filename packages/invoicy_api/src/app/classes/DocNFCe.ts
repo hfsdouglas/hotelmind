@@ -393,6 +393,7 @@ export class DocNFe {
       '18': 'Transferência bancária, Carteira Digital',
       '19': 'Programa de fidelidade, Cashback, Crédito Virtual',
       '90': 'Sem pagamento',
+      '91': 'Pagamento posterior',
       '99': 'Outros',
     }
 
