@@ -1,3 +1,6 @@
+// Broker
+import { publish_nfse_created } from '@/broker/messages/nfse/nfse_created'
+
 // Errors
 import { EmitenteNotFoundError } from '@/core/errors/emitente_errors'
 import { NfseConflictError } from '@/core/errors/nfse_errors'
@@ -56,6 +59,8 @@ export class CreateNfseUseCase {
     }
 
     const nfse = await this.nfse_repository.create(nfse_data)
+
+    await publish_nfse_created(nfse)
 
     return nfse
   }
