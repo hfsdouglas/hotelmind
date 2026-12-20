@@ -48,6 +48,10 @@ interface EmitenteProps {
   cidade: string
   estado: UFType
   telefone: string | null
+  email: string | null
+  inscricao_municipal: string | null
+  reg_ap_trib_sn: 1 | 2 | 3 | null
+  reg_esp_trib: 0 | 1 | 2 | 3 | 4 | 5 | 6
   ambiente: AmbienteType
   certificado: string | null
   certificado_password: string | null
@@ -122,6 +126,22 @@ export class Emitente {
 
   get telefone() {
     return this.props.telefone
+  }
+
+  get email() {
+    return this.props.email
+  }
+
+  get inscricao_municipal() {
+    return this.props.inscricao_municipal
+  }
+
+  get reg_ap_trib_sn() {
+    return this.props.reg_ap_trib_sn
+  }
+
+  get reg_esp_trib() {
+    return this.props.reg_esp_trib
   }
 
   get ambiente() {

@@ -16,6 +16,10 @@ export interface EmitenteRequest {
   cidade: string
   estado: UFType
   telefone?: string | null
+  email?: string | null
+  inscricao_municipal?: string | null
+  reg_ap_trib_sn?: 1 | 2 | 3 | null
+  reg_esp_trib?: 0 | 1 | 2 | 3 | 4 | 5 | 6
   ambiente?: AmbienteType
   certificado?: string | null
   certificado_password?: string | null
@@ -40,6 +44,10 @@ export interface EmitenteResponse {
   cidade: string
   estado: UFType
   telefone: string | null
+  email: string | null
+  inscricao_municipal: string | null
+  reg_ap_trib_sn: 1 | 2 | 3 | null
+  reg_esp_trib: 0 | 1 | 2 | 3 | 4 | 5 | 6
   ambiente: AmbienteType
   csc_id: string | null
   created_at: Date
