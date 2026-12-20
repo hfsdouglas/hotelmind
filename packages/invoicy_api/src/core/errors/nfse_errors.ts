@@ -9,3 +9,31 @@ export class NfseConflictError extends Error {
     this.name = 'NfseConflictError'
   }
 }
+
+export class NfseNotFoundError extends Error {
+  constructor() {
+    super('NFS-e não encontrada.')
+    this.name = 'NfseNotFoundError'
+  }
+}
+
+export class NfseNotEditableError extends Error {
+  constructor(readonly status: string) {
+    super(`NFS-e com status "${status}" não pode ser editada.`)
+    this.name = 'NfseNotEditableError'
+  }
+}
+
+export class NfseNotAuthorizedError extends Error {
+  constructor(readonly status: string) {
+    super(`NFS-e com status "${status}" não tem DANFSe: só nota autorizada.`)
+    this.name = 'NfseNotAuthorizedError'
+  }
+}
+
+export class NfseXmlNotFoundError extends Error {
+  constructor() {
+    super('NFS-e sem XML salvo: não é possível gerar o DANFSe.')
+    this.name = 'NfseXmlNotFoundError'
+  }
+}
