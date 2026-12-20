@@ -5,11 +5,16 @@ import { VERSAO_APLICATIVO } from '@/app/config/aplicativo'
 import { NAMESPACE_NFSE } from '@/app/config/namespaces'
 
 // Erros
-import { NFSeError } from '@/app/errors/NFSeError'
+import {
+  NFSeCampoObrigatorioError,
+  NFSeDescontoError,
+  NFSeRetencaoError,
+} from '@/app/errors/NFSeError'
 
 // Tipos
 import type {
   DocNFSeProps,
+  NFSeEmitente,
   NFSeEndereco,
   NFSeTomador,
   NFSeTotTrib,
@@ -24,13 +29,9 @@ const NAMESPACE_ASSINATURA = 'http://www.w3.org/2000/09/xmldsig#'
 const C14N = 'http://www.w3.org/TR/2001/REC-xml-c14n-20010315'
 
 const VERSAO_LEIAUTE = '1.02'
-// 1 = o prestador emite a DPS.
 const EMITENTE_PRESTADOR = 1
-// 0 = NFS-e regular.
 const FINALIDADE_REGULAR = 0
-// 0 = o tomador é o próprio destinatário do serviço.
 const DESTINATARIO_TOMADOR = 0
-// 2 = CNPJ, no identificador da DPS.
 const INSCRICAO_CNPJ = 2
 
 export class DocNFSe {
@@ -98,22 +99,59 @@ export class DocNFSe {
     return { id, xml }
   }
 
-  /** Sem tributação do ISSQN não há retenção, e os descontos não passam do valor do serviço. */
+  /** Dados obrigatórios informados; depois, as regras entre campos. */
   validar(): void {
     const { nfse } = this.props
+    const { emitente } = nfse
+
+    this.validarEmitente(emitente)
+
+    this.exigir('serie', nfse.serie)
+    this.exigir('n_dps', nfse.n_dps)
+    this.exigir('dh_emi', nfse.dh_emi)
+    this.exigir('d_compet', nfse.d_compet)
+    this.exigir('c_loc_prestacao', nfse.c_loc_prestacao)
+    this.exigir('c_trib_nac', nfse.c_trib_nac)
+    this.exigir('x_desc_serv', nfse.x_desc_serv)
+    this.exigir('v_serv', nfse.v_serv)
+    this.exigir('trib_issqn', nfse.trib_issqn)
+    this.exigir('tp_ret_issqn', nfse.tp_ret_issqn)
+    this.exigir('tot_trib', nfse.tot_trib)
 
     if (nfse.trib_issqn !== 1 && nfse.tp_ret_issqn !== 1) {
-      throw new NFSeError(
-        `DPS ${nfse.n_dps}: ISSQN sem tributação (tribISSQN ${nfse.trib_issqn}) só admite tpRetISSQN 1.`
-      )
+      throw new NFSeRetencaoError(nfse.n_dps, nfse.trib_issqn)
     }
 
     const descontos = (nfse.v_desc_incond ?? 0) + (nfse.v_desc_cond ?? 0)
 
     if (descontos > nfse.v_serv) {
-      throw new NFSeError(
-        `DPS ${nfse.n_dps}: os descontos superam o valor do serviço.`
-      )
+      throw new NFSeDescontoError(nfse.n_dps)
+    }
+  }
+
+  /** Dados obrigatórios do prestador. */
+  private validarEmitente(emitente: NFSeEmitente): void {
+    this.exigir('emitente', emitente)
+    this.exigir('emitente.cnpj', emitente.cnpj)
+    this.exigir('emitente.razao_social', emitente.razao_social)
+    this.exigir('emitente.cep', emitente.cep)
+    this.exigir('emitente.logradouro', emitente.logradouro)
+    this.exigir('emitente.numero', emitente.numero)
+    this.exigir('emitente.bairro', emitente.bairro)
+    this.exigir('emitente.cmun', emitente.cmun)
+    this.exigir('emitente.op_simp_nac', emitente.op_simp_nac)
+    this.exigir('emitente.reg_esp_trib', emitente.reg_esp_trib)
+  }
+
+  /** Lança se o dado não foi informado (zero é um valor válido). */
+  private exigir(campo: string, valor: unknown): void {
+    const vazio =
+      valor === undefined ||
+      valor === null ||
+      (typeof valor === 'string' && !valor.trim())
+
+    if (vazio) {
+      throw new NFSeCampoObrigatorioError(campo)
     }
   }
 
