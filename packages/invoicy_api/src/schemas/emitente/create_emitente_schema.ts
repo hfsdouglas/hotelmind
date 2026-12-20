@@ -21,6 +21,10 @@ export const create_emitente_body_schema = z.object({
     .string()
     .regex(/^\d{6,14}$/, 'Telefone inválido.')
     .nullish(),
+  email: z.email().max(80).nullish(),
+  inscricao_municipal: z.string().trim().min(1).max(15).nullish(),
+  reg_ap_trib_sn: z.literal([1, 2, 3]).nullish(),
+  reg_esp_trib: z.literal([0, 1, 2, 3, 4, 5, 6]).optional(),
   ambiente: z.literal([1, 2]).optional(),
   certificado: z.string().min(1).nullish(),
   certificado_password: z.string().min(1).nullish(),
@@ -41,6 +45,10 @@ export const emitente_response_schema = create_emitente_body_schema
     nome_fantasia: z.string().nullable(),
     complemento: z.string().nullable(),
     telefone: z.string().nullable(),
+    email: z.string().nullable(),
+    inscricao_municipal: z.string().nullable(),
+    reg_ap_trib_sn: z.literal([1, 2, 3]).nullable(),
+    reg_esp_trib: z.literal([0, 1, 2, 3, 4, 5, 6]),
     ambiente: z.literal([1, 2]),
     csc_id: z.string().nullable(),
     created_at: z.date(),

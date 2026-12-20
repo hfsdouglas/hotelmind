@@ -5,6 +5,9 @@ import { health_routes } from '@/routes/health/health_routes'
 import { create_nfce_route } from '@/routes/nfce/create_nfce_route'
 import { generate_nfce_pdf_route } from '@/routes/nfce/generate_nfce_pdf_route'
 import { update_nfce_route } from '@/routes/nfce/update_nfce_route'
+import { create_nfse_route } from '@/routes/nfse/create_nfse_route'
+import { generate_nfse_pdf_route } from '@/routes/nfse/generate_nfse_pdf_route'
+import { update_nfse_route } from '@/routes/nfse/update_nfse_route'
 import type { FastifyTypedInstance } from '@/types/fastify'
 
 export function setRoutes(app: FastifyTypedInstance) {
@@ -17,4 +20,9 @@ export function setRoutes(app: FastifyTypedInstance) {
   app.register(create_nfce_route)
   app.register(update_nfce_route)
   app.register(generate_nfce_pdf_route)
+
+  // NFSe (GET, POST, PUT)
+  app.register(create_nfse_route)
+  app.register(update_nfse_route)
+  app.register(generate_nfse_pdf_route)
 }

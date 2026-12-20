@@ -43,3 +43,31 @@ export async function gerar_pdf_base64(html: string): Promise<string> {
     await browser.close()
   }
 }
+
+/**
+ * Converte um HTML em PDF A4 retrato, em uma única página. O documento define
+ * as próprias margens, como o DANFSe (NT 008, item 2.2).
+ *
+ * @param html - Documento HTML completo.
+ * @returns O PDF codificado em base64.
+ */
+export async function gerar_pdf_a4_base64(html: string): Promise<string> {
+  const browser = await puppeteer.launch()
+
+  try {
+    const page = await browser.newPage()
+
+    await page.setContent(html, { waitUntil: 'load' })
+
+    const pdf = await page.pdf({
+      format: 'A4',
+      margin: { top: 0, right: 0, bottom: 0, left: 0 },
+      printBackground: true,
+      preferCSSPageSize: true,
+    })
+
+    return Buffer.from(pdf).toString('base64')
+  } finally {
+    await browser.close()
+  }
+}

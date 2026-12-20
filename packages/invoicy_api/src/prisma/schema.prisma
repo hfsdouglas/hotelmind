@@ -27,6 +27,10 @@ model Emitente {
   cidade               String   @db.VarChar(60)
   estado               String   @db.VarChar(2)
   telefone             String?  @db.VarChar(14)
+  email                String?  @db.VarChar(80)
+  inscricao_municipal  String?  @db.VarChar(15)
+  reg_ap_trib_sn       Int?     @db.SmallInt
+  reg_esp_trib         Int      @default(0) @db.SmallInt
   ambiente             Int      @default(2) @db.SmallInt
   certificado          String?  @db.Text
   certificado_password String?
@@ -36,6 +40,7 @@ model Emitente {
   updated_at           DateTime @updatedAt
 
   nfces Nfce[]
+  nfses Nfse[]
 
   @@index([cnpj, emitente_id])
   @@map("emitente")
@@ -145,4 +150,95 @@ model NfceMensagem {
 
   @@index([nfce_id, created_at])
   @@map("nfce_mensagens")
+}
+
+enum StatusNfse {
+  salva
+  pendente
+  rejeitada
+  autorizada
+  cancelada
+  substituida
+}
+
+enum TipoMensagemNfse {
+  emissao
+  consulta
+  cancelamento
+}
+
+model Nfse {
+  id          String     @id @default(uuid())
+  emitente_id String
+  status      StatusNfse @default(salva)
+
+  // Identificação da DPS (id = "DPS" + cLocEmi + inscrição + série + número)
+  tp_amb   Int      @db.SmallInt
+  serie    Int      @db.Integer
+  n_dps    Int
+  dh_emi   DateTime
+  d_compet DateTime @db.Date
+
+  // Serviço (serv)
+  c_loc_prestacao String  @db.VarChar(7)
+  c_trib_nac      String  @db.VarChar(6)
+  c_trib_mun      String? @db.VarChar(3)
+  c_nbs           String? @db.VarChar(9)
+  x_desc_serv     String  @db.VarChar(2000)
+  x_inf_comp      String? @db.VarChar(2000)
+
+  // Valores (valores)
+  v_serv        Decimal  @db.Decimal(15, 2)
+  v_desc_incond Decimal? @db.Decimal(15, 2)
+  v_desc_cond   Decimal? @db.Decimal(15, 2)
+
+  // Tributação municipal (trib/tribMun)
+  trib_issqn   Int      @db.SmallInt
+  tp_ret_issqn Int      @db.SmallInt
+  p_aliq       Decimal? @db.Decimal(5, 2)
+
+  // Grupos opcionais da DPS
+  toma     Json?
+  interm   Json?
+  trib_fed Json?
+  tot_trib Json
+  ibscbs   Json?
+
+  // Retorno da Sefin Nacional
+  chave_acesso String?   @unique @db.VarChar(50)
+  n_nfse       String?   @db.VarChar(13)
+  dh_proc      DateTime?
+  v_issqn      Decimal?  @db.Decimal(15, 2)
+  v_liq        Decimal?  @db.Decimal(15, 2)
+  xml          String?   @db.Text
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  emitente  Emitente       @relation(fields: [emitente_id], references: [emitente_id])
+  mensagens NfseMensagem[]
+
+  @@unique([emitente_id, tp_amb, serie, n_dps])
+  @@index([emitente_id, status])
+  @@index([emitente_id, dh_emi])
+  @@map("nfse")
+}
+
+// Cada chamada à Sefin Nacional. Uma rejeição traz uma lista de erros (código + descrição).
+model NfseMensagem {
+  id      String           @id @default(uuid())
+  nfse_id String
+  tipo    TipoMensagemNfse
+
+  codigo    String? @db.VarChar(10)
+  descricao String? @db.VarChar(1000)
+  retorno   String? @db.Text
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  nfse Nfse @relation(fields: [nfse_id], references: [id])
+
+  @@index([nfse_id, created_at])
+  @@map("nfse_mensagens")
 }
