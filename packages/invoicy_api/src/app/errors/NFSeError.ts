@@ -30,3 +30,11 @@ export class NFSeDescontoError extends NFSeError {
     this.name = 'NFSeDescontoError'
   }
 }
+
+/** Total aproximado de tributos incompatível com a situação no Simples Nacional. */
+export class NFSeTotTribError extends NFSeError {
+  constructor(n_dps: number, motivo: string) {
+    super(`DPS ${n_dps}: ${motivo}`)
+    this.name = 'NFSeTotTribError'
+  }
+}

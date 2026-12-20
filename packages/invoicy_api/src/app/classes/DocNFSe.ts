@@ -9,6 +9,7 @@ import {
   NFSeCampoObrigatorioError,
   NFSeDescontoError,
   NFSeRetencaoError,
+  NFSeTotTribError,
 } from '@/app/errors/NFSeError'
 
 // Tipos
@@ -33,6 +34,10 @@ const EMITENTE_PRESTADOR = 1
 const FINALIDADE_REGULAR = 0
 const DESTINATARIO_TOMADOR = 0
 const INSCRICAO_CNPJ = 2
+// Todo XML da NFS-e começa com a declaração de codificação UTF-8.
+const DECLARACAO_XML = '<?xml version="1.0" encoding="UTF-8"?>'
+// 0 = sem regime especial de tributação, quando o emitente não informa.
+const REGIME_ESPECIAL_NENHUM = 0
 
 export class DocNFSe {
   constructor(private readonly props: DocNFSeProps) {}
@@ -90,6 +95,7 @@ export class DocNFSe {
     const inf_dps = `<infDPS Id="${id}">${campos.join('')}</infDPS>`
 
     const xml = [
+      DECLARACAO_XML,
       `<DPS xmlns="${NAMESPACE_NFSE}" versao="${VERSAO_LEIAUTE}">`,
       inf_dps,
       this.assinar(inf_dps, id),
@@ -118,6 +124,8 @@ export class DocNFSe {
     this.exigir('tp_ret_issqn', nfse.tp_ret_issqn)
     this.exigir('tot_trib', nfse.tot_trib)
 
+    this.validarTotalTributos()
+
     if (nfse.trib_issqn !== 1 && nfse.tp_ret_issqn !== 1) {
       throw new NFSeRetencaoError(nfse.n_dps, nfse.trib_issqn)
     }
@@ -129,18 +137,41 @@ export class DocNFSe {
     }
   }
 
+  /**
+   * O total aproximado de tributos depende da situação no Simples Nacional:
+   * a ME/EPP informa só o percentual do Simples (`pTotTribSN`); o MEI não o
+   * informa; o não optante não informa nenhum dos dois.
+   */
+  private validarTotalTributos(): void {
+    const { nfse } = this.props
+    const { op_simp_nac } = nfse.emitente
+    const percentual_sn = 'p_tot_trib_sn' in nfse.tot_trib
+
+    if (op_simp_nac === 3 && !percentual_sn) {
+      throw new NFSeTotTribError(
+        nfse.n_dps,
+        'ME/EPP não admite indTotTrib: informe o percentual do Simples (pTotTribSN).'
+      )
+    }
+
+    if (op_simp_nac === 2 && percentual_sn) {
+      throw new NFSeTotTribError(nfse.n_dps, 'MEI não admite pTotTribSN.')
+    }
+
+    if (op_simp_nac === 1) {
+      throw new NFSeTotTribError(
+        nfse.n_dps,
+        'não optante do Simples não admite indTotTrib nem pTotTribSN: informe os totais de tributos federais, estaduais e municipais.'
+      )
+    }
+  }
+
   /** Dados obrigatórios do prestador. */
   private validarEmitente(emitente: NFSeEmitente): void {
     this.exigir('emitente', emitente)
     this.exigir('emitente.cnpj', emitente.cnpj)
-    this.exigir('emitente.razao_social', emitente.razao_social)
-    this.exigir('emitente.cep', emitente.cep)
-    this.exigir('emitente.logradouro', emitente.logradouro)
-    this.exigir('emitente.numero', emitente.numero)
-    this.exigir('emitente.bairro', emitente.bairro)
     this.exigir('emitente.cmun', emitente.cmun)
     this.exigir('emitente.op_simp_nac', emitente.op_simp_nac)
-    this.exigir('emitente.reg_esp_trib', emitente.reg_esp_trib)
   }
 
   /** Lança se o dado não foi informado (zero é um valor válido). */
@@ -155,34 +186,18 @@ export class DocNFSe {
     }
   }
 
-  /** Grupo `prest`: o emitente. */
+  /**
+   * Grupo `prest`: o emitente. Como o prestador emite a própria DPS, o nome e o
+   * endereço não são informados: a Sefin os busca no cadastro do CNPJ.
+   */
   getPrestador(): string {
     const { emitente } = this.props.nfse
-
-    const endereco = [
-      '<end>',
-      `<endNac><cMun>${emitente.cmun}</cMun><CEP>${emitente.cep}</CEP></endNac>`,
-      `<xLgr>${escape_xml(emitente.logradouro)}</xLgr>`,
-      `<nro>${escape_xml(emitente.numero)}</nro>`,
-    ]
-
-    if (emitente.complemento) {
-      endereco.push(`<xCpl>${escape_xml(emitente.complemento)}</xCpl>`)
-    }
-
-    endereco.push(`<xBairro>${escape_xml(emitente.bairro)}</xBairro>`, '</end>')
 
     const campos = [`<CNPJ>${emitente.cnpj}</CNPJ>`]
 
     if (emitente.inscricao_municipal) {
       campos.push(`<IM>${emitente.inscricao_municipal}</IM>`)
     }
-
-    campos.push(
-      `<xNome>${escape_xml(emitente.razao_social)}</xNome>`,
-      endereco.join('')
-    )
-
     if (emitente.telefone) {
       campos.push(`<fone>${emitente.telefone}</fone>`)
     }
@@ -197,7 +212,9 @@ export class DocNFSe {
       regime.push(`<regApTribSN>${emitente.reg_ap_trib_sn}</regApTribSN>`)
     }
 
-    regime.push(`<regEspTrib>${emitente.reg_esp_trib}</regEspTrib>`)
+    regime.push(
+      `<regEspTrib>${emitente.reg_esp_trib ?? REGIME_ESPECIAL_NENHUM}</regEspTrib>`
+    )
     campos.push(`<regTrib>${regime.join('')}</regTrib>`)
 
     return `<prest>${campos.join('')}</prest>`
