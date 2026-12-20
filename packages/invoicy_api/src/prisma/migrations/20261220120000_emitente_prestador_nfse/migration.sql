@@ -1,5 +1,5 @@
 -- AlterTable
-ALTER TABLE "emitente" ADD COLUMN     "email" VARCHAR(80),
-ADD COLUMN     "inscricao_municipal" VARCHAR(15),
-ADD COLUMN     "reg_ap_trib_sn" SMALLINT,
-ADD COLUMN     "reg_esp_trib" SMALLINT NOT NULL DEFAULT 0;
+ALTER TABLE "emitente" ADD COLUMN IF NOT EXISTS "email" VARCHAR(80),
+ADD COLUMN IF NOT EXISTS "inscricao_municipal" VARCHAR(15),
+ADD COLUMN IF NOT EXISTS "reg_ap_trib_sn" SMALLINT,
+ADD COLUMN IF NOT EXISTS "reg_esp_trib" SMALLINT NOT NULL DEFAULT 0;
