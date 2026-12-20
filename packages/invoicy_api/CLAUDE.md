@@ -30,7 +30,7 @@ NFS-e is the national service invoice, not the NFC-e of the section above.
   Prisma Studio uses port `5557`.
 - **Prisma client**: generated into `node_modules/invoicy-prisma-client` (run
   `pnpm db:generate` after installing). Import `invoicy-prisma-client`, never
-  from `@prisma/client`.
+  from `@prisma/client`, which holds the `web_api` client.
 - **Auth**: JWT is registered for the hotel `token` cookie, but no route is
   protected yet.
 - **Broker**: `server.ts` imports `broker/subscriber.ts`, so the server needs
