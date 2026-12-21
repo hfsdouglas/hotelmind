@@ -19,7 +19,7 @@ import type { QrCodeService } from '@/core/services/qrcode_service'
 // Consulta pública da NFS-e: a chave de acesso vai depois do sinal de igual.
 const URL_CONSULTA = 'https://www.nfse.gov.br/ConsultaPublica/?tpc=1&chave='
 
-export class GenerateNfsePdfUseCase {
+export class DownloadNfsePdfUseCase {
   constructor(
     private readonly nfse_repository: NfseRepository,
     private readonly qrcode_service: QrCodeService

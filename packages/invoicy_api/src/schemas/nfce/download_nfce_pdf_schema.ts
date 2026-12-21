@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const generate_nfce_pdf_params_schema = z.object({ id: z.uuid() })
+export const download_nfce_pdf_params_schema = z.object({ id: z.uuid() })
 
 // A resposta 200 é o binário do PDF (application/pdf).
 export const pdf_response_schema = z.any()

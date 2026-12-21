@@ -5,22 +5,22 @@ import {
 } from '@/core/errors/nfce_errors'
 import { NfceRepository } from '@/core/repositories'
 import { QrCodeService } from '@/core/services/qrcode_service'
-import { GenerateNfcePdfUseCase } from '@/core/usecases/nfce/generate_nfce_pdf.usecase'
+import { DownloadNfcePdfUseCase } from '@/core/usecases/nfce/download_nfce_pdf.usecase'
 import { db } from '@/lib/prisma'
 import {
+  download_nfce_pdf_params_schema,
   error_response_schema,
-  generate_nfce_pdf_params_schema,
   pdf_response_schema,
-} from '@/schemas/nfce/generate_nfce_pdf_schema'
+} from '@/schemas/nfce/download_nfce_pdf_schema'
 import type { FastifyTypedInstance } from '@/types/fastify'
 
-export async function generate_nfce_pdf_route(app: FastifyTypedInstance) {
+export async function download_nfce_pdf_route(app: FastifyTypedInstance) {
   app.get(
     '/nfce/:id/pdf',
     {
       schema: {
         tags: ['NFC-e'],
-        params: generate_nfce_pdf_params_schema,
+        params: download_nfce_pdf_params_schema,
         response: {
           200: pdf_response_schema,
           404: error_response_schema,
@@ -36,13 +36,13 @@ export async function generate_nfce_pdf_route(app: FastifyTypedInstance) {
       const qrcode_service = new QrCodeService()
 
       // Use case
-      const generate_nfce_pdf_use_case = new GenerateNfcePdfUseCase(
+      const download_nfce_pdf_use_case = new DownloadNfcePdfUseCase(
         nfce_repository,
         qrcode_service
       )
 
       try {
-        const pdf = await generate_nfce_pdf_use_case.execute(id)
+        const pdf = await download_nfce_pdf_use_case.execute(id)
 
         return reply
           .status(200)
