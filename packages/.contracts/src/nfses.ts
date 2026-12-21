@@ -13,6 +13,8 @@ export interface NFSe {
 export interface NFSeRetorno {
   id: string
   emitente_id: string
+  /** Mensagem salva com o resultado, para consultar motivo e XML. */
+  mensagem_id: string
   status: 'pendente' | 'rejeitada' | 'autorizada'
 }
 
@@ -20,4 +22,6 @@ export interface NFSeRetorno {
 export interface NFSeAutorizada {
   id: string
   emitente_id: string
+  /** Mensagem salva com o resultado, para consultar motivo e XML. */
+  mensagem_id: string
 }
