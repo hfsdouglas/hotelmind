@@ -73,6 +73,7 @@ export interface NFSeXML {
 export interface DocNFSeProps {
   nfse: NFSeData
   ambiente: Ambiente
-  chave_privada: string
-  certificado: string
+  /** Sem a chave e o certificado, a DPS sai sem assinatura (preview). */
+  chave_privada?: string
+  certificado?: string
 }

@@ -9,7 +9,9 @@ import { download_nfce_xml_preview_route } from '@/routes/nfce/download_nfce_xml
 import { download_nfce_xml_route } from '@/routes/nfce/download_nfce_xml_route'
 import { update_nfce_route } from '@/routes/nfce/update_nfce_route'
 import { create_nfse_route } from '@/routes/nfse/create_nfse_route'
+import { download_nfse_pdf_preview_route } from '@/routes/nfse/download_nfse_pdf_preview_route'
 import { download_nfse_pdf_route } from '@/routes/nfse/download_nfse_pdf_route'
+import { download_nfse_xml_preview_route } from '@/routes/nfse/download_nfse_xml_preview_route'
 import { download_nfse_xml_route } from '@/routes/nfse/download_nfse_xml_route'
 import { update_nfse_route } from '@/routes/nfse/update_nfse_route'
 import type { FastifyTypedInstance } from '@/types/fastify'
@@ -33,4 +35,6 @@ export function setRoutes(app: FastifyTypedInstance) {
   app.register(download_nfse_xml_route)
   app.register(download_nfce_xml_preview_route)
   app.register(download_nfce_pdf_preview_route)
+  app.register(download_nfse_xml_preview_route)
+  app.register(download_nfse_pdf_preview_route)
 }
