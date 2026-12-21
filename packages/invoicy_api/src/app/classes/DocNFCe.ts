@@ -40,8 +40,9 @@ const FORMATO_DANFE = 4
 interface DocNFCeProps {
   nfce: NFCeData
   ambiente: Ambiente
-  chave_privada: string
-  certificado: string
+  /** Sem a chave e o certificado, o XML sai sem assinatura (preview). */
+  chave_privada?: string
+  certificado?: string
 }
 
 export class DocNFe {
@@ -767,6 +768,12 @@ export class DocNFe {
    * é o próprio texto com o namespace declarado na tag assinada.
    */
   assinar(inf_nfe: string, chave: string): string {
+    const { chave_privada, certificado: certificado_pem } = this.props
+
+    if (!chave_privada || !certificado_pem) {
+      return ''
+    }
+
     const inf_nfe_canonico = inf_nfe.replace(
       '<infNFe ',
       `<infNFe xmlns="${NAMESPACE_NFE}" `
@@ -794,11 +801,11 @@ export class DocNFe {
     )
     const assinatura = createSign('RSA-SHA1')
       .update(signed_info_canonico)
-      .sign(this.props.chave_privada, 'base64')
+      .sign(chave_privada, 'base64')
 
-    const certificado = new X509Certificate(
-      this.props.certificado
-    ).raw.toString('base64')
+    const certificado = new X509Certificate(certificado_pem).raw.toString(
+      'base64'
+    )
 
     return [
       `<Signature xmlns="${NAMESPACE_ASSINATURA}">`,

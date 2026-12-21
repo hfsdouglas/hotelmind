@@ -25,3 +25,10 @@ export class NfceXmlNotFoundError extends Error {
     this.name = 'NfceXmlNotFoundError'
   }
 }
+
+export class NfceAlreadyAuthorizedError extends Error {
+  constructor() {
+    super('NFC-e já autorizada: use o download do XML ou do PDF oficial.')
+    this.name = 'NfceAlreadyAuthorizedError'
+  }
+}
