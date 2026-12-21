@@ -14,6 +14,7 @@ import { montar_nfse_data } from '@/app/utils/nfse_data'
 
 // Broker
 import { nfse_channel, nfse_queues } from '@/broker/channels/nfse/nfse_channel'
+import { publish_nfse_authorized } from '@/broker/messages/nfse/nfse_authorized'
 import { publish_nfse_returned } from '@/broker/messages/nfse/nfse_returned'
 
 // Repositories
@@ -262,6 +263,10 @@ export async function consume_nfse_created() {
       })
 
       await publish_nfse_returned(nfse.id, nfse.emitente_id, retorno.status)
+
+      if (retorno.status === 'autorizada') {
+        await publish_nfse_authorized(nfse.id, nfse.emitente_id)
+      }
 
       // Sem resultado, a mensagem fica na fila .dead para ser tratada.
       if (retorno.status === 'pendente') {

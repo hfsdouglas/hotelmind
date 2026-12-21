@@ -15,3 +15,9 @@ export interface NFSeRetorno {
   emitente_id: string
   status: 'pendente' | 'rejeitada' | 'autorizada'
 }
+
+/** NFS-e autorizada pela Sefin Nacional, enviada na fila `nfse.authorized`. */
+export interface NFSeAutorizada {
+  id: string
+  emitente_id: string
+}
