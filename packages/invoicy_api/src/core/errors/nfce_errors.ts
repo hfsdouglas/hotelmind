@@ -32,3 +32,10 @@ export class NfceAlreadyAuthorizedError extends Error {
     this.name = 'NfceAlreadyAuthorizedError'
   }
 }
+
+export class NfceMensagemNotFoundError extends Error {
+  constructor() {
+    super('Mensagem da NFC-e não encontrada.')
+    this.name = 'NfceMensagemNotFoundError'
+  }
+}

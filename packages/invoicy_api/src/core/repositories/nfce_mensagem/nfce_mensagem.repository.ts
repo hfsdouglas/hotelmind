@@ -20,6 +20,7 @@ export interface NfceMensagemResponse {
 }
 
 export interface NfceMensagemRepository {
+  find_by_id(id: string, nfce_id: string): Promise<NfceMensagemResponse | null>
   /** Mensagens da nota, da mais antiga para a mais recente. */
   find_by_nfce_id(
     nfce_id: string,

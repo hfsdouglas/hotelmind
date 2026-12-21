@@ -44,3 +44,10 @@ export class NfseAlreadyAuthorizedError extends Error {
     this.name = 'NfseAlreadyAuthorizedError'
   }
 }
+
+export class NfseMensagemNotFoundError extends Error {
+  constructor() {
+    super('Mensagem da NFS-e não encontrada.')
+    this.name = 'NfseMensagemNotFoundError'
+  }
+}
