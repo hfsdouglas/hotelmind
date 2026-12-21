@@ -15,3 +15,9 @@ export interface NFCeRetorno {
   emitente_id: string
   status: 'pendente' | 'rejeitada' | 'autorizada' | 'denegada'
 }
+
+/** Nota autorizada pela SEFAZ, enviada na fila `nfce.authorized`. */
+export interface NFCeAutorizada {
+  id: string
+  emitente_id: string
+}
