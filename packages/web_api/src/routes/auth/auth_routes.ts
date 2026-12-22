@@ -201,6 +201,7 @@ export async function auth_routes(app: FastifyTypedInstance) {
           200: desconto_authorization_response_schema,
           401: login_error_schema,
           404: login_error_schema,
+          422: login_error_schema,
           429: login_error_schema,
         },
       },
@@ -217,7 +218,8 @@ export async function auth_routes(app: FastifyTypedInstance) {
         return reply.status(200).send(result)
       } catch (error) {
         if (error instanceof InvalidCredentialsError) {
-          return reply.status(401).send({ message: 'Senha inválida.' })
+          // 422: o 401 é reservado para sessão expirada no front-end
+          return reply.status(422).send({ message: 'Senha inválida.' })
         }
         if (error instanceof UsuarioNotFoundError) {
           return reply

@@ -34,7 +34,7 @@ function format_percentual(value: number) {
 // biome-ignore lint/suspicious/noExplicitAny: Axios error handling
 function error_message(err: any) {
   const status = err?.response?.status
-  if (status === 401) return 'Senha inválida.'
+  if (status === 422) return 'Senha inválida.'
   if (status === 404) return 'Usuário master não encontrado.'
   if (status === 429)
     return 'Muitas tentativas. Aguarde alguns minutos e tente novamente.'
