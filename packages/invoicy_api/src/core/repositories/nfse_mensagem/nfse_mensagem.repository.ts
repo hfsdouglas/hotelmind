@@ -20,6 +20,7 @@ export interface NfseMensagemResponse {
 }
 
 export interface NfseMensagemRepository {
+  find_by_id(id: string, nfse_id: string): Promise<NfseMensagemResponse | null>
   find_by_nfse_id(
     nfse_id: string,
     emitente_id: string

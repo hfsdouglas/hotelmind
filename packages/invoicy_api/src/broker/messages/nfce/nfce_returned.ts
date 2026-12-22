@@ -5,10 +5,11 @@ import { nfce_channel, nfce_queues } from '@/broker/channels/nfce/nfce_channel'
 export async function publish_nfce_returned(
   id: string,
   emitente_id: string,
+  mensagem_id: string,
   status: NFCeRetorno['status']
 ) {
   try {
-    const message: NFCeRetorno = { id, emitente_id, status }
+    const message: NFCeRetorno = { id, emitente_id, mensagem_id, status }
     const content = Buffer.from(JSON.stringify(message))
 
     nfce_channel.sendToQueue(nfce_queues.returned, content, {

@@ -1,5 +1,10 @@
 // Criptografia reversível (AES-256-GCM). Não usa o bcrypt, que só gera hash.
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
+import {
+  createCipheriv,
+  createDecipheriv,
+  randomBytes,
+  timingSafeEqual,
+} from 'node:crypto'
 import { ENCRYPTION_KEY } from '@/config/env'
 
 const ALGORITHM = 'aes-256-gcm'
@@ -27,5 +32,20 @@ export function decrypt(value: string): string {
 
   return Buffer.concat([decipher.update(content), decipher.final()]).toString(
     'utf8'
+  )
+}
+
+/** Devolve 64 caracteres hexadecimais aleatórios. */
+export function generate_secret(): string {
+  return randomBytes(32).toString('hex')
+}
+
+/** Compara dois textos em tempo constante. */
+export function safe_equal(a: string, b: string): boolean {
+  const buffer_a = Buffer.from(a)
+  const buffer_b = Buffer.from(b)
+
+  return (
+    buffer_a.length === buffer_b.length && timingSafeEqual(buffer_a, buffer_b)
   )
 }

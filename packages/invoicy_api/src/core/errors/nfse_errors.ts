@@ -37,3 +37,17 @@ export class NfseXmlNotFoundError extends Error {
     this.name = 'NfseXmlNotFoundError'
   }
 }
+
+export class NfseAlreadyAuthorizedError extends Error {
+  constructor() {
+    super('NFS-e já autorizada: use o download do XML ou do PDF oficial.')
+    this.name = 'NfseAlreadyAuthorizedError'
+  }
+}
+
+export class NfseMensagemNotFoundError extends Error {
+  constructor() {
+    super('Mensagem da NFS-e não encontrada.')
+    this.name = 'NfseMensagemNotFoundError'
+  }
+}

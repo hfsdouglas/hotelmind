@@ -3,26 +3,25 @@ import {
   NfceNotFoundError,
   NfceXmlNotFoundError,
 } from '@/core/errors/nfce_errors'
-import { NfceRepository } from '@/core/repositories'
-import { QrCodeService } from '@/core/services/qrcode_service'
-import { GenerateNfcePdfUseCase } from '@/core/usecases/nfce/generate_nfce_pdf.usecase'
+import { NfceMensagemRepository, NfceRepository } from '@/core/repositories'
+import { DownloadNfceXmlUseCase } from '@/core/usecases/nfce/download_nfce_xml.usecase'
 import { db } from '@/lib/prisma'
 import {
+  download_nfce_xml_params_schema,
   error_response_schema,
-  generate_nfce_pdf_params_schema,
-  pdf_response_schema,
-} from '@/schemas/nfce/generate_nfce_pdf_schema'
+  xml_response_schema,
+} from '@/schemas/nfce/download_nfce_xml_schema'
 import type { FastifyTypedInstance } from '@/types/fastify'
 
-export async function generate_nfce_pdf_route(app: FastifyTypedInstance) {
+export async function download_nfce_xml_route(app: FastifyTypedInstance) {
   app.get(
-    '/nfce/:id/pdf',
+    '/nfce/:id/xml',
     {
       schema: {
         tags: ['NFC-e'],
-        params: generate_nfce_pdf_params_schema,
+        params: download_nfce_xml_params_schema,
         response: {
-          200: pdf_response_schema,
+          200: xml_response_schema,
           404: error_response_schema,
           409: error_response_schema,
         },
@@ -33,22 +32,25 @@ export async function generate_nfce_pdf_route(app: FastifyTypedInstance) {
 
       // Dependências
       const nfce_repository = new NfceRepository(db)
-      const qrcode_service = new QrCodeService()
+      const nfce_mensagem_repository = new NfceMensagemRepository(db)
 
       // Use case
-      const generate_nfce_pdf_use_case = new GenerateNfcePdfUseCase(
+      const download_nfce_xml_use_case = new DownloadNfceXmlUseCase(
         nfce_repository,
-        qrcode_service
+        nfce_mensagem_repository
       )
 
       try {
-        const pdf = await generate_nfce_pdf_use_case.execute(id)
+        const xml = await download_nfce_xml_use_case.execute(id)
 
         return reply
           .status(200)
-          .header('Content-Type', 'application/pdf')
-          .header('Content-Disposition', `inline; filename="nfce-${id}.pdf"`)
-          .send(pdf)
+          .header('Content-Type', 'file/xml')
+          .header(
+            'Content-Disposition',
+            `attachment; filename="nfce-${id}.xml"`
+          )
+          .send(xml)
       } catch (error) {
         if (error instanceof NfceNotFoundError)
           return reply.status(404).send({ message: error.message })

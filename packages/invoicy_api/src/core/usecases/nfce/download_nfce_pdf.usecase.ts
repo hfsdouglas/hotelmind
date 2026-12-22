@@ -17,7 +17,7 @@ import type { NfceRepository } from '@/core/repositories/nfce/nfce.repository'
 // Services
 import type { QrCodeService } from '@/core/services/qrcode_service'
 
-export class GenerateNfcePdfUseCase {
+export class DownloadNfcePdfUseCase {
   constructor(
     private readonly nfce_repository: NfceRepository,
     private readonly qrcode_service: QrCodeService

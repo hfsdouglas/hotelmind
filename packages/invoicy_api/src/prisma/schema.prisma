@@ -36,6 +36,8 @@ model Emitente {
   certificado_password String?
   csc_id               String?  @db.VarChar(6)
   csc_token            String?
+  invoicy_key          String   @unique @default(uuid())
+  invoicy_secret       String?
   created_at           DateTime @default(now())
   updated_at           DateTime @updatedAt
 

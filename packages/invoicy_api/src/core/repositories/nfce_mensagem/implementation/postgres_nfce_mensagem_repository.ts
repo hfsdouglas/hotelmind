@@ -8,6 +8,13 @@ import type { DB } from '@/lib/prisma'
 export class PostgresNfceMensagemRepository implements NfceMensagemRepository {
   constructor(private readonly db: DB) {}
 
+  async find_by_id(id: string, nfce_id: string) {
+    const response = await this.db.nfceMensagem.findFirst({
+      where: { id, nfce_id },
+    })
+    return response as NfceMensagemResponse | null
+  }
+
   async find_by_nfce_id(nfce_id: string, emitente_id: string) {
     const response = await this.db.nfceMensagem.findMany({
       where: { nfce_id, nfce: { emitente_id } },

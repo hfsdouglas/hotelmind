@@ -11,7 +11,12 @@ export class PostgresEmitenteRepository implements EmitenteRepository {
   async find_by_emitente_id(emitente_id: string) {
     const response = await this.db.emitente.findUnique({
       where: { emitente_id },
-      omit: { certificado: true, certificado_password: true, csc_token: true },
+      omit: {
+        certificado: true,
+        certificado_password: true,
+        csc_token: true,
+        invoicy_secret: true,
+      },
     })
     return response as EmitenteResponse | null
   }
@@ -27,19 +32,29 @@ export class PostgresEmitenteRepository implements EmitenteRepository {
   async create(data: EmitenteRequest) {
     const response = await this.db.emitente.create({
       data,
-      omit: { certificado: true, certificado_password: true, csc_token: true },
+      omit: {
+        certificado: true,
+        certificado_password: true,
+        csc_token: true,
+        invoicy_secret: true,
+      },
     })
     return response as EmitenteResponse
   }
 
   async update(
     emitente_id: string,
-    data: Omit<EmitenteRequest, 'emitente_id'>
+    data: Partial<Omit<EmitenteRequest, 'emitente_id'>>
   ) {
     const response = await this.db.emitente.update({
       where: { emitente_id },
       data,
-      omit: { certificado: true, certificado_password: true, csc_token: true },
+      omit: {
+        certificado: true,
+        certificado_password: true,
+        csc_token: true,
+        invoicy_secret: true,
+      },
     })
     return response as EmitenteResponse
   }

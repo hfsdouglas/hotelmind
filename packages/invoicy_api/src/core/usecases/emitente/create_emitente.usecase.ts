@@ -4,11 +4,13 @@ import type {
   EmitenteRequest,
 } from '@/core/repositories/emitente/emitente.repository'
 import type { CryptoService } from '@/core/services/crypto_service'
+import type { HashService } from '@/core/services/hash_service'
 
 export class CreateEmitenteUseCase {
   constructor(
     private readonly emitente_repository: EmitenteRepository,
-    private readonly crypto_service: CryptoService
+    private readonly crypto_service: CryptoService,
+    private readonly hash_service: HashService
   ) {}
 
   async execute(body: EmitenteRequest) {
@@ -26,15 +28,20 @@ export class CreateEmitenteUseCase {
     )
     const csc_token = this.crypto_service.encrypt_if_present(body.csc_token)
 
+    // O segredo da API só existe em texto puro nesta resposta; salva-se o hash.
+    const invoicy_secret = this.crypto_service.generate_secret()
+    const invoicy_secret_hash = await this.hash_service.hash(invoicy_secret)
+
     const emitente_data: EmitenteRequest = {
       ...body,
       certificado,
       certificado_password,
       csc_token,
+      invoicy_secret: invoicy_secret_hash,
     }
 
     const emitente = await this.emitente_repository.create(emitente_data)
 
-    return emitente
+    return { ...emitente, invoicy_secret }
   }
 }

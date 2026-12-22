@@ -7,5 +7,4 @@ build
 !example.env
 # Claude Code local overrides
 .claude/settings.local.json
-graphify-out/
 storybook-static

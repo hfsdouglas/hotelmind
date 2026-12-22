@@ -14,6 +14,7 @@ import {
 
 // Broker
 import { nfce_channel, nfce_queues } from '@/broker/channels/nfce/nfce_channel'
+import { publish_nfce_authorized } from '@/broker/messages/nfce/nfce_authorized'
 import { publish_nfce_returned } from '@/broker/messages/nfce/nfce_returned'
 
 // Repositories
@@ -143,7 +144,7 @@ export async function consume_nfce_created() {
         }
       }
 
-      await nfce_mensagem_repository.create({
+      const mensagem = await nfce_mensagem_repository.create({
         nfce_id: nfce.id,
         tipo: 'autorizacao',
         codigo_status: retorno.codigo_status,
@@ -163,7 +164,16 @@ export async function consume_nfce_created() {
         data_autorizacao: retorno.data_autorizacao,
       })
 
-      await publish_nfce_returned(nfce.id, nfce.emitente_id, retorno.status)
+      await publish_nfce_returned(
+        nfce.id,
+        nfce.emitente_id,
+        mensagem.id,
+        retorno.status
+      )
+
+      if (retorno.status === 'autorizada') {
+        await publish_nfce_authorized(nfce.id, nfce.emitente_id, mensagem.id)
+      }
 
       // Sem resultado, a mensagem fica na fila .dead para ser tratada.
       if (retorno.status === 'pendente') {

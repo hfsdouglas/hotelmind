@@ -14,3 +14,10 @@ export type FastifyTypedInstance = FastifyInstance<
   FastifyBaseLogger,
   ZodTypeProvider
 >
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    /** Emitente dono das chaves informadas; preenchido por `setInvoicyAuth`. */
+    emitente_id: string
+  }
+}

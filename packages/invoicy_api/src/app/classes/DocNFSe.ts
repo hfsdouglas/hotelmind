@@ -358,6 +358,12 @@ export class DocNFSe {
    * declarado na tag assinada.
    */
   assinar(inf_dps: string, id: string): string {
+    const { chave_privada, certificado: certificado_pem } = this.props
+
+    if (!chave_privada || !certificado_pem) {
+      return ''
+    }
+
     const inf_dps_canonico = inf_dps.replace(
       '<infDPS ',
       `<infDPS xmlns="${NAMESPACE_NFSE}" `
@@ -385,11 +391,11 @@ export class DocNFSe {
     )
     const assinatura = createSign('RSA-SHA1')
       .update(signed_info_canonico)
-      .sign(this.props.chave_privada, 'base64')
+      .sign(chave_privada, 'base64')
 
-    const certificado = new X509Certificate(
-      this.props.certificado
-    ).raw.toString('base64')
+    const certificado = new X509Certificate(certificado_pem).raw.toString(
+      'base64'
+    )
 
     return [
       `<Signature xmlns="${NAMESPACE_ASSINATURA}">`,

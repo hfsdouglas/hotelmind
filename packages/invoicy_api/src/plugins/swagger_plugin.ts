@@ -12,6 +12,16 @@ export function setSwagger(app: FastifyTypedInstance) {
         description: 'API de faturamento da plataforma SuiteSync.',
         version: '1.0.0',
       },
+      components: {
+        securitySchemes: {
+          invoicy_key: { type: 'apiKey', in: 'header', name: 'x-invoicy-key' },
+          invoicy_secret: {
+            type: 'apiKey',
+            in: 'header',
+            name: 'x-invoicy-secret',
+          },
+        },
+      },
     },
     transform: jsonSchemaTransform,
   })

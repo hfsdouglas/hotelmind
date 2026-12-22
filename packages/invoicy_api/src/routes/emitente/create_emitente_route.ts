@@ -1,11 +1,12 @@
 import { EmitenteConflictError } from '@/core/errors/emitente_errors'
 import { EmitenteRepository } from '@/core/repositories'
 import { CryptoService } from '@/core/services/crypto_service'
+import { HashService } from '@/core/services/hash_service'
 import { CreateEmitenteUseCase } from '@/core/usecases/emitente/create_emitente.usecase'
 import { db } from '@/lib/prisma'
 import {
   create_emitente_body_schema,
-  emitente_response_schema,
+  create_emitente_response_schema,
   error_response_schema,
 } from '@/schemas/emitente/create_emitente_schema'
 import type { FastifyTypedInstance } from '@/types/fastify'
@@ -18,7 +19,7 @@ export async function create_emitente_route(app: FastifyTypedInstance) {
         tags: ['Emitente'],
         body: create_emitente_body_schema,
         response: {
-          201: emitente_response_schema,
+          201: create_emitente_response_schema,
           409: error_response_schema,
         },
       },
@@ -54,11 +55,13 @@ export async function create_emitente_route(app: FastifyTypedInstance) {
       // Dependências
       const emitente_repository = new EmitenteRepository(db)
       const crypto_service = new CryptoService()
+      const hash_service = new HashService()
 
       // Use case
       const create_emitente_use_case = new CreateEmitenteUseCase(
         emitente_repository,
-        crypto_service
+        crypto_service,
+        hash_service
       )
 
       try {

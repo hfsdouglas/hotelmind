@@ -246,10 +246,12 @@ function celula_html(
  *
  * @param dados - XML da NFS-e já lido.
  * @param qrcode_imagem - QR Code da consulta pública, como data URL.
+ * @param preview - Marca o documento como pré-visualização, sem valor fiscal.
  */
 export function montar_html_danfse(
   dados: DanfseDados,
-  qrcode_imagem: string
+  qrcode_imagem: string,
+  preview = false
 ): string {
   const { inf, chave } = dados
   const ler = (caminho: string) => ler_caminho(inf, caminho)
@@ -361,9 +363,11 @@ export function montar_html_danfse(
     `<div class="cabecalho" style="left:${MARGEM}cm;top:${MARGEM}cm;width:${LARGURA}cm;height:1.16cm">
       <div class="logo"><div class="corte"><img src="${LOGO_NFSE}" alt="NFS-e" /></div></div>
       <div class="titulo-documento"><b>DANFSe v2.0</b><b>Documento Auxiliar da NFS-e</b>${
-        homologacao
-          ? '<b class="sem-validade">NFS-e SEM VALIDADE JURÍDICA</b>'
-          : ''
+        preview
+          ? '<b class="sem-validade">PRÉ-VISUALIZAÇÃO – SEM VALOR FISCAL</b>'
+          : homologacao
+            ? '<b class="sem-validade">NFS-e SEM VALIDADE JURÍDICA</b>'
+            : ''
       }</div>
       <div class="ident-municipio">
         <div class="municipio">Município: ${escape_xml(municipio_emitente ?? SEM_DADO)}</div>
@@ -1081,6 +1085,7 @@ export function montar_html_danfse(
   .logo img { height: 1.0cm; width: auto; max-width: none; mix-blend-mode: multiply; }
   .titulo-documento { width: 10.19cm; text-align: center; font-family: Arial, sans-serif; font-size: 9pt; display: flex; flex-direction: column; }
   .sem-validade { color: #f00; }
+  .marca { position: absolute; top: 12cm; left: 0; width: 21cm; text-align: center; font-family: Arial, sans-serif; font-size: 60pt; font-weight: bold; color: rgba(255, 0, 0, 0.15); transform: rotate(-35deg); z-index: 5; pointer-events: none; }
   .ident-municipio { width: 5.09cm; padding-right: 0.15cm; font-size: 6pt; line-height: 1.3; }
   .ident-municipio .municipio { font-size: 8pt; }
   .qr { border: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 0.12cm; }
@@ -1092,6 +1097,7 @@ export function montar_html_danfse(
 <div class="pagina">
 <div class="borda"></div>
 ${linhas_html.join('\n')}
+${preview ? '<div class="marca">SEM VALOR FISCAL</div>' : ''}
 </div>
 </body>
 </html>`

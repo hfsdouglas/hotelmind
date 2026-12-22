@@ -40,11 +40,12 @@ function formatar_data_hora(data_hora: string): string {
  *
  * @param dados - Dados lidos do XML da nota.
  * @param protocolo - Número do protocolo e data de autorização, já formatada.
+ *   Nulo no preview, que sai marcado como sem valor fiscal.
  * @param qrcode_imagem - Imagem do QR Code, como data URL.
  */
 export function montar_html_danfce(
   dados: DanfceDados,
-  protocolo: { numero: string; data_autorizacao: string },
+  protocolo: { numero: string; data_autorizacao: string } | null,
   qrcode_imagem: string
 ): string {
   const { emitente, totais, consumidor } = dados
@@ -124,6 +125,12 @@ export function montar_html_danfce(
   }
 
   let aviso_homologacao = ''
+  let aviso_preview = ''
+
+  if (!protocolo) {
+    aviso_preview =
+      '<p class="centro titulo" style="color:#f00">PRÉ-VISUALIZAÇÃO – SEM VALOR FISCAL</p>'
+  }
 
   if (dados.ambiente === 2) {
     aviso_homologacao =
@@ -141,6 +148,7 @@ export function montar_html_danfce(
     // Ajusta o texto e a tabela de itens à largura da bobina.
     '<style>body{margin:0;font:10px sans-serif;text-align:left}p{margin:2px 0}table{width:100%;border-collapse:collapse}th,td{padding:1px 2px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{white-space:nowrap}td:nth-child(n+3){white-space:nowrap;overflow-wrap:normal}.sep{margin:10px 0;border-top:1px dashed #000}.centro{text-align:center}.titulo{font-size:13px;font-weight:bold;margin:2px 0 4px}</style>',
     '</head><body>',
+    aviso_preview,
     // Cabeçalho: razão social, CNPJ e endereço
     `<header><p><strong>${escape_xml(emitente.razao_social)}</strong></p><p>CNPJ: ${cnpj}</p><p>${escape_xml(emitente.endereco)}</p></header>`,
     separador,
@@ -167,7 +175,9 @@ export function montar_html_danfce(
     separador,
     // Identificação da nota e protocolo
     `<p>Nº: ${escape_xml(dados.numero)}</p><p>Série: ${escape_xml(dados.serie)}</p><p>Emissão: ${emissao}</p><p>Via consumidor</p>`,
-    `<p>Protocolo de autorização: ${escape_xml(protocolo.numero)}</p><p>Data de autorização: ${protocolo.data_autorizacao}</p>`,
+    protocolo
+      ? `<p>Protocolo de autorização: ${escape_xml(protocolo.numero)}</p><p>Data de autorização: ${protocolo.data_autorizacao}</p>`
+      : '',
     separador,
     // Tributos totais incidentes
     `<p>Tributos totais incidentes (Lei Federal 12.741/2012): R$ ${moeda(totais.tributos)}</p>`,
