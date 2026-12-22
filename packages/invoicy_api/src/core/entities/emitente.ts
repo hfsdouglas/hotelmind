@@ -57,6 +57,8 @@ interface EmitenteProps {
   certificado_password: string | null
   csc_id: string | null
   csc_token: string | null
+  invoicy_key: string
+  invoicy_secret: string | null // segredo: sem getter
   created_at: Date
   updated_at: Date
 }
@@ -150,6 +152,10 @@ export class Emitente {
 
   get csc_id() {
     return this.props.csc_id
+  }
+
+  get invoicy_key() {
+    return this.props.invoicy_key
   }
 
   get created_at() {

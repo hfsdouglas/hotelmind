@@ -25,6 +25,7 @@ export interface EmitenteRequest {
   certificado_password?: string | null
   csc_id?: string | null
   csc_token?: string | null
+  invoicy_secret?: string | null // hash bcrypt
 }
 
 export interface EmitenteResponse {
@@ -50,6 +51,7 @@ export interface EmitenteResponse {
   reg_esp_trib: 0 | 1 | 2 | 3 | 4 | 5 | 6
   ambiente: AmbienteType
   csc_id: string | null
+  invoicy_key: string
   created_at: Date
   updated_at: Date
 }
@@ -66,7 +68,7 @@ export interface EmitenteRepository {
   create(data: EmitenteRequest): Promise<EmitenteResponse>
   update(
     emitente_id: string,
-    data: Omit<EmitenteRequest, 'emitente_id'>
+    data: Partial<Omit<EmitenteRequest, 'emitente_id'>>
   ): Promise<EmitenteResponse>
   delete(emitente_id: string): Promise<void>
 }

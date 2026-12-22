@@ -51,9 +51,15 @@ export const emitente_response_schema = create_emitente_body_schema
     reg_esp_trib: z.literal([0, 1, 2, 3, 4, 5, 6]),
     ambiente: z.literal([1, 2]),
     csc_id: z.string().nullable(),
+    invoicy_key: z.string(),
     created_at: z.date(),
     updated_at: z.date(),
   })
+
+// O segredo só aparece aqui, uma vez: o banco guarda apenas o hash.
+export const create_emitente_response_schema = emitente_response_schema.extend({
+  invoicy_secret: z.string(),
+})
 
 export const error_response_schema = z.object({ message: z.string() })
 

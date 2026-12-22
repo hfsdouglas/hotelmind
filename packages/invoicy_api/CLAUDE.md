@@ -31,8 +31,14 @@ NFS-e is the national service invoice, not the NFC-e of the section above.
 - **Prisma client**: generated into `node_modules/invoicy-prisma-client` (run
   `pnpm db:generate` after installing). Import `invoicy-prisma-client`, never
   from `@prisma/client`, which holds the `web_api` client.
-- **Auth**: JWT is registered for the hotel `token` cookie, but no route is
-  protected yet.
+- **Auth**: every route except `GET /health`, `POST /emitente` and
+  `POST /emitente/chaves` requires the headers `x-invoicy-key` and
+  `x-invoicy-secret` (`plugins/invoicy_auth_plugin.ts`, applied to the group
+  in `plugins/fastify_routes.ts`). The secret is stored as a bcrypt hash and
+  shown in plain text only on creation; `POST /emitente/chaves` (certificate
+  password instead of the headers) issues a new one. The authenticated emitente is
+  `request.emitente_id`. JWT is still registered for the `token` cookie but
+  unused.
 - **Broker**: `server.ts` imports `broker/subscriber.ts`, so the server needs
   RabbitMQ running to start.
 - **Shared code** is duplicated from the other APIs on purpose.
