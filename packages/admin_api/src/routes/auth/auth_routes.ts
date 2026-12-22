@@ -15,6 +15,9 @@ import {
 } from '@/schemas/auth/auth_schema'
 import type { FastifyTypedInstance } from '@/types/fastify'
 
+/** A sessão expira 1 hora após o login, mesmo em uso. */
+const SESSAO_DURACAO_SEGUNDOS = 60 * 60
+
 export async function admin_auth_routes(app: FastifyTypedInstance) {
   const user_repository = new UserRepository(db)
   const login_use_case = new AdminLoginUseCase(
@@ -46,7 +49,7 @@ export async function admin_auth_routes(app: FastifyTypedInstance) {
             role: 'admin',
             admin: { nomecompleto: admin.nome_completo, email: admin.email },
           },
-          { expiresIn: '7d' }
+          { expiresIn: SESSAO_DURACAO_SEGUNDOS }
         )
 
         reply.setCookie('admin_token', token, {
@@ -54,7 +57,7 @@ export async function admin_auth_routes(app: FastifyTypedInstance) {
           secure: process.env.NODE_ENV === 'production',
           sameSite: 'lax',
           path: '/',
-          maxAge: 60 * 60 * 24 * 7,
+          maxAge: SESSAO_DURACAO_SEGUNDOS,
         })
 
         return reply.status(200).send({

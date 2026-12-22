@@ -31,6 +31,9 @@ import {
 import { logout_response_schema } from '@/schemas/auth/logout_schema'
 import type { FastifyTypedInstance } from '@/types/fastify'
 
+/** A sessão expira 1 hora após o login, mesmo em uso. */
+const SESSAO_DURACAO_SEGUNDOS = 60 * 60
+
 export async function auth_routes(app: FastifyTypedInstance) {
   const userRepo = new UserRepository(db)
   const hotelRepo = new HotelRepository(db)
@@ -140,7 +143,7 @@ export async function auth_routes(app: FastifyTypedInstance) {
               email: user.email,
             },
           },
-          { expiresIn: '7d' }
+          { expiresIn: SESSAO_DURACAO_SEGUNDOS }
         )
 
         reply.setCookie('token', token, {
@@ -148,7 +151,7 @@ export async function auth_routes(app: FastifyTypedInstance) {
           secure: process.env.NODE_ENV === 'production',
           sameSite: 'lax',
           path: '/',
-          maxAge: 60 * 60 * 24 * 7,
+          maxAge: SESSAO_DURACAO_SEGUNDOS,
         })
 
         return reply.status(200).send({

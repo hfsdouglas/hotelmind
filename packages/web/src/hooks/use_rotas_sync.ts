@@ -11,6 +11,9 @@ export function useRotasSync() {
     queryFn: authService.me,
     enabled: !!session,
     staleTime: 5 * 60 * 1000,
+    // Detecta a expiração da sessão mesmo com a tela parada
+    refetchInterval: 60 * 1000,
+    refetchOnWindowFocus: 'always',
     retry: false,
   })
 

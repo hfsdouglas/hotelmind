@@ -3,10 +3,13 @@ import { Navigate, Outlet } from 'react-router-dom'
 import { Sidebar } from '@/components/layout/sidebar'
 import { TopNavbar } from '@/components/layout/top_navbar'
 import { useAuth } from '@/hooks/use_auth'
+import { useSessionCheck } from '@/hooks/use_session_check'
 
 export function AppLayout() {
   const { isAuthenticated } = useAuth()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+
+  useSessionCheck(isAuthenticated)
 
   if (!isAuthenticated) return <Navigate to="/login" replace />
 
