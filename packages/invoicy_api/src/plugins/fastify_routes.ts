@@ -1,6 +1,7 @@
 import { setInvoicyAuth } from '@/plugins/invoicy_auth_plugin'
 import { create_emitente_route } from '@/routes/emitente/create_emitente_route'
 import { get_emitente_keys_route } from '@/routes/emitente/get_emitente_keys_route'
+import { update_emitente_cert_route } from '@/routes/emitente/update_emitente_cert_route'
 // Routes Imports
 import { health_routes } from '@/routes/health/health_routes'
 import { create_nfce_route } from '@/routes/nfce/create_nfce_route'
@@ -28,6 +29,9 @@ export function setRoutes(app: FastifyTypedInstance) {
   // Rotas protegidas: exigem x-invoicy-key e x-invoicy-secret
   app.register(async protected_app => {
     setInvoicyAuth(protected_app)
+
+    // Emitente
+    protected_app.register(update_emitente_cert_route)
 
     // NFCe (GET, POST, PUT)
     protected_app.register(create_nfce_route)
