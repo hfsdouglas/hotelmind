@@ -18,6 +18,12 @@ export interface DatePickerProps {
   placeholder?: string
   disabled?: boolean
   minDate?: Date
+  maxDate?: Date
+  /** Primeiro mês listado no calendário. */
+  startMonth?: Date
+  /** Último mês listado no calendário. */
+  endMonth?: Date
+  'aria-invalid'?: boolean
   className?: string
   id?: string
 }
@@ -43,6 +49,10 @@ export function DatePicker({
   placeholder = 'dd/mm/aaaa',
   disabled = false,
   minDate,
+  maxDate,
+  startMonth,
+  endMonth,
+  'aria-invalid': ariaInvalid,
   className,
   id,
 }: DatePickerProps) {
@@ -75,6 +85,7 @@ export function DatePicker({
     <div className={cn('relative w-full', className)}>
       <Input
         id={id}
+        aria-invalid={ariaInvalid}
         type="text"
         inputMode="numeric"
         disabled={disabled}
@@ -107,8 +118,9 @@ export function DatePicker({
               mode="single"
               locale={ptBR}
               captionLayout="dropdown"
-              startMonth={new Date(currentYear - 2, 0)}
-              endMonth={new Date(currentYear + 10, 11)}
+              startMonth={startMonth ?? new Date(currentYear - 2, 0)}
+              endMonth={endMonth ?? new Date(currentYear + 10, 11)}
+              defaultMonth={selectedDate}
               selected={selectedDate}
               onSelect={d => {
                 if (d) {
@@ -118,7 +130,9 @@ export function DatePicker({
                   setOpen(false)
                 }
               }}
-              disabled={minDate ? d => d < minDate : undefined}
+              disabled={d =>
+                Boolean((minDate && d < minDate) || (maxDate && d > maxDate))
+              }
               autoFocus
             />
           </PopoverContent>

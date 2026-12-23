@@ -6,6 +6,7 @@ import type {
 } from '@hotelmind/contracts'
 import {
   Button,
+  DatePicker,
   Input,
   Label,
   Select,
@@ -34,6 +35,7 @@ const LIST_PATH = '/recepcao/hospedes'
 
 type HospedeTextField = Exclude<keyof HospedeFormData, 'estrangeiro' | 'cmun'>
 const NONE = 'none'
+const PRIMEIRO_MES_NASCIMENTO = new Date(1900, 0)
 
 export interface HospedeFormProps {
   title: string
@@ -186,7 +188,22 @@ export function HospedeForm({
             label="Data de nascimento"
             error={errors.data_nascimento}
           >
-            {text_input('data_nascimento', { type: 'date' })}
+            <Controller
+              name="data_nascimento"
+              control={control}
+              render={({ field }) => (
+                <DatePicker
+                  id="data_nascimento"
+                  aria-invalid={Boolean(errors.data_nascimento)}
+                  value={field.value}
+                  onChange={field.onChange}
+                  disabled={isPending}
+                  startMonth={PRIMEIRO_MES_NASCIMENTO}
+                  endMonth={new Date()}
+                  maxDate={new Date()}
+                />
+              )}
+            />
           </Field>
 
           <Field id="sexo" label="Sexo" error={errors.sexo}>
