@@ -48,7 +48,7 @@ export function ModalHospedesQuarto({
                 'flex flex-col gap-2 rounded-md border p-3.5',
                 item.titular
                   ? 'border-primary/40 bg-table-row-selected/50'
-                  : 'border-border bg-background'
+                  : 'border-border bg-surface-tile'
               )}
             >
               <div className="flex items-center justify-between gap-2">

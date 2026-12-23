@@ -58,7 +58,7 @@ export function TarifarioCalendarDay({
           !primary_occupied &&
           (holidayName
             ? 'border-rose-500/50 bg-rose-500/10 hover:bg-rose-500/15'
-            : 'border-border bg-background hover:bg-accent/50'),
+            : 'border-border bg-surface-tile hover:bg-accent/50'),
         primary_occupied &&
           !isSelected &&
           (primary_occupied.ativo
@@ -91,7 +91,7 @@ export function TarifarioCalendarDay({
                   'border-primary bg-primary text-primary-foreground',
                 isConflicting &&
                   'border-destructive bg-destructive text-destructive-foreground',
-                !isSelected && 'border-muted-foreground/50 bg-background'
+                !isSelected && 'border-muted-foreground/50 bg-surface-tile'
               )}
               aria-hidden="true"
             >

@@ -59,7 +59,7 @@ export function DataTable<T extends { id?: string }>({
   return (
     <div
       className={cn(
-        'flex flex-1 min-h-0 flex-col rounded-md border bg-card overflow-hidden',
+        'flex flex-1 min-h-0 flex-col rounded-md border bg-card shadow-card dark:shadow-none overflow-hidden',
         className
       )}
     >

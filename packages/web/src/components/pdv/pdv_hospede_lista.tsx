@@ -69,7 +69,7 @@ export function PdvHospedeLista({
                 'flex min-h-14 w-full items-center justify-between gap-4 rounded-lg px-3 py-2 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 selecionado
                   ? 'border-2 border-primary bg-table-row-selected'
-                  : 'border border-border bg-background hover:bg-table-row-hover'
+                  : 'border border-border bg-surface-tile hover:bg-table-row-hover'
               )}
             >
               <span className="flex min-w-0 flex-col gap-1">

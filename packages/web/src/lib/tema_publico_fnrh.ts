@@ -9,16 +9,16 @@ export const TEMA_PADRAO_SISTEMA: Record<string, string> = {
   '--primary': '#00468c',
   '--ring': '#00468c',
   '--primary-text': '#00468c',
-  '--secondary': '#f0f0f0',
-  '--background': '#fafafa',
+  '--secondary': '#ebebeb',
+  '--background': '#f2f2f2',
   '--card': '#ffffff',
   '--popover': '#ffffff',
-  '--muted': '#f3f3f3',
+  '--muted': '#ececec',
   '--foreground': '#171717',
   '--card-foreground': '#171717',
   '--popover-foreground': '#171717',
   '--muted-foreground': '#595959',
-  '--accent': '#ececec',
+  '--accent': '#e6e6e6',
 }
 
 const HEX_REGEX = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/

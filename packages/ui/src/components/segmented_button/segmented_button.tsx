@@ -31,7 +31,7 @@ const selectedClasses = {
 } as const
 
 const indicatorClasses = {
-  default: 'bg-background shadow-sm',
+  default: 'bg-surface-tile shadow-sm',
   primary: 'bg-primary shadow-sm',
 } as const
 

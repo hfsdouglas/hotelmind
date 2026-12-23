@@ -14,7 +14,9 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      'flex h-9 w-full items-center justify-between whitespace-nowrap rounded-md border-0 bg-input-background text-foreground transition-colors placeholder:text-muted-foreground hover:bg-accent focus-visible:bg-input-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-50 px-3 py-2 text-sm data-[state=open]:bg-input-background data-[state=open]:ring-2 data-[state=open]:ring-primary [&>span]:line-clamp-1',
+      'flex h-9 w-full items-center justify-between whitespace-nowrap rounded-md border-0 bg-input-background text-foreground transition-colors placeholder:text-muted-foreground hover:bg-input-background-hover focus-visible:bg-input-background focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-50 px-3 py-2 text-sm data-[state=open]:bg-input-background [&>span]:line-clamp-1',
+      // Anel de foco desativado por ora; para reativar, descomente.
+      // 'focus-visible:ring-2 focus-visible:ring-primary data-[state=open]:ring-2 data-[state=open]:ring-primary',
       className
     )}
     {...props}

@@ -83,7 +83,7 @@ export function ModalItemAdicionais({
                 <Label
                   key={adicional.id}
                   htmlFor={`adicional-${adicional.id}`}
-                  className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-border bg-background px-3.5 py-2.5 font-normal hover:bg-table-row-hover"
+                  className="flex cursor-pointer items-center justify-between gap-3 rounded-md border border-border bg-surface-tile px-3.5 py-2.5 font-normal hover:bg-table-row-hover"
                 >
                   <span className="flex items-center gap-3">
                     <Checkbox

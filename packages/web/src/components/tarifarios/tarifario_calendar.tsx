@@ -468,7 +468,7 @@ export function TarifarioCalendar({
               data-testid={`calendar-month-block-${month_key}`}
               className={cn(
                 'flex flex-col gap-2',
-                months_count > 1 && 'rounded-md border bg-background p-3'
+                months_count > 1 && 'rounded-md border bg-surface-tile p-3'
               )}
             >
               {months_count > 1 && (
@@ -523,7 +523,7 @@ export function TarifarioCalendar({
 
       <div className="flex flex-wrap items-center gap-4 border-t pt-3 text-xs text-muted-foreground">
         <div className="flex items-center gap-1.5">
-          <span className="inline-block h-3 w-3 rounded border border-border bg-background" />
+          <span className="inline-block h-3 w-3 rounded border border-border bg-surface-tile" />
           <span>Disponível</span>
         </div>
         <div className="flex items-center gap-1.5">
