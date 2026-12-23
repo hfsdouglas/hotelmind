@@ -7,7 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from '@hotelmind/ui'
-import { Trash2 } from 'lucide-react'
+import { Pencil, Trash2 } from 'lucide-react'
 import { formatar_brl } from '@/lib/reserva_format'
 import type { PdvComandaItem } from '@/types/pdv'
 
@@ -81,18 +81,7 @@ export function PdvComandaItens({
                   className="border-b border-border/50 hover:bg-table-row-hover"
                 >
                   <TableCell className="px-3 py-2">
-                    {somente_leitura ? (
-                      <p className="text-label-lg">{item.nome}</p>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => onEditar(item)}
-                        title="Adicionais e observações do item"
-                        className="text-left text-label-lg hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        {item.nome}
-                      </button>
-                    )}
+                    <p className="text-label-lg">{item.nome}</p>
                     <p className="text-body-sm text-muted-foreground">
                       {detalhe(item)}
                     </p>
@@ -119,14 +108,25 @@ export function PdvComandaItens({
                   </TableCell>
                   <TableCell className="px-2 py-2 text-right">
                     {!somente_leitura && (
-                      <button
-                        type="button"
-                        aria-label="Remover item"
-                        onClick={() => onRemover(item)}
-                        className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <Trash2 className="size-3.5" aria-hidden="true" />
-                      </button>
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          aria-label={`Personalizar ${item.nome}`}
+                          title="Adicionais e observações do item"
+                          onClick={() => onEditar(item)}
+                          className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <Pencil className="size-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Remover item"
+                          onClick={() => onRemover(item)}
+                          className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <Trash2 className="size-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
                     )}
                   </TableCell>
                 </TableRow>

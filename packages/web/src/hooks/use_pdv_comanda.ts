@@ -18,10 +18,7 @@ import {
 } from '@/mocks/pdv/http-finalize-comanda'
 import { getComanda } from '@/mocks/pdv/http-get-comanda'
 import { listOperadores } from '@/mocks/pdv/http-list-operadores'
-import {
-  type PrintComandaInput,
-  printComanda,
-} from '@/mocks/pdv/http-print-comanda'
+import { printComanda } from '@/mocks/pdv/http-print-comanda'
 import { resendNfce } from '@/mocks/pdv/http-resend-nfce'
 import {
   type UpdateComandaInput,
@@ -31,7 +28,7 @@ import {
   type UpdateComandaItemInput,
   updateComandaItem,
 } from '@/mocks/pdv/http-update-comanda-item'
-import type { PdvComanda } from '@/types/pdv'
+import type { PdvComanda, PdvTipoImpressao } from '@/types/pdv'
 import { PDV_QUERY_KEY } from './use_pdv_estacoes'
 
 /** Message of a failed request (API error body, or the mock `Error`). */
@@ -71,6 +68,10 @@ function useAplicarComanda() {
   return (comanda: PdvComanda) => {
     queryClient.setQueryData(comanda_key(comanda.id), comanda)
     queryClient.invalidateQueries({ queryKey: [PDV_QUERY_KEY, 'estacao'] })
+    queryClient.invalidateQueries({ queryKey: [PDV_QUERY_KEY, 'comandas'] })
+    queryClient.invalidateQueries({
+      queryKey: [PDV_QUERY_KEY, 'impressao', comanda.id],
+    })
   }
 }
 
@@ -138,8 +139,10 @@ export function useCancelarNfce() {
   })
 }
 
-export function useImprimirComanda() {
-  return useMutation({
-    mutationFn: (input: PrintComandaInput) => printComanda(input),
+export function usePdvImpressao(comanda_id: string, tipo: PdvTipoImpressao) {
+  return useQuery({
+    queryKey: [PDV_QUERY_KEY, 'impressao', comanda_id, tipo],
+    queryFn: () => printComanda({ comanda_id, tipo }),
+    retry: false,
   })
 }

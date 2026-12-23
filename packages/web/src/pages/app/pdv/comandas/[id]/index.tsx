@@ -24,7 +24,6 @@ import {
   useAtualizarItemComanda,
   useCancelarNfce,
   useFinalizarComanda,
-  useImprimirComanda,
   usePdvComanda,
   useReenviarNfce,
   useRemoverItemComanda,
@@ -45,12 +44,6 @@ type Dialogo =
   | { tipo: 'item'; item: PdvComandaItem }
   | { tipo: 'remover'; item: PdvComandaItem }
 
-const MENSAGEM_IMPRESSAO: Record<PdvTipoImpressao, string> = {
-  extrato: 'Extrato enviado para impressão.',
-  cozinha: 'Via da cozinha enviada para impressão.',
-  nfce: 'NFC-e enviada para impressão.',
-}
-
 export function PdvComandaPage() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -58,6 +51,10 @@ export function PdvComandaPage() {
   usePageTitle(comanda ? `Comanda ${comanda.numero}` : 'Comanda')
   const [painel, set_painel] = useState<Painel>('conta')
   const [dialogo, set_dialogo] = useState<Dialogo | null>(null)
+  // null: segue o padrão da comanda (aberta mostra o cardápio, fechada não)
+  const [cardapio_escolhido, set_cardapio_escolhido] = useState<boolean | null>(
+    null
+  )
 
   const adicionar = useAdicionarItemComanda()
   const atualizar_item = useAtualizarItemComanda()
@@ -66,11 +63,10 @@ export function PdvComandaPage() {
   const finalizar = useFinalizarComanda()
   const reenviar = useReenviarNfce()
   const cancelar_nfce = useCancelarNfce()
-  const imprimir = useImprimirComanda()
 
   if (isPending)
     return (
-      <div className="-m-6 flex min-h-0 flex-1 bg-secondary dark:bg-background p-4">
+      <div className="-m-6 flex min-h-0 flex-1 bg-background p-4">
         <PdvComandaSkeleton />
       </div>
     )
@@ -97,6 +93,7 @@ export function PdvComandaPage() {
   const falha = (fallback: string) => (e: unknown) =>
     toast.error(pdv_error_message(e, fallback))
   const fechar = () => set_dialogo(null)
+  const cardapio_aberto = cardapio_escolhido ?? aberta
 
   function adicionar_item(item: PdvItemCardapio) {
     adicionar.mutate(
@@ -182,6 +179,7 @@ export function PdvComandaPage() {
       {
         onSuccess: atualizada => {
           fechar()
+          set_cardapio_escolhido(null)
           if (!emitir_nfce) {
             toast.success('Comanda finalizada.')
           } else if (atualizada.nfce.status === 'autorizada') {
@@ -213,21 +211,13 @@ export function PdvComandaPage() {
     })
   }
 
-  function imprimir_painel(tipo: PdvTipoImpressao) {
-    imprimir.mutate(
-      { comanda_id, tipo },
-      {
-        onSuccess: () => toast.success(MENSAGEM_IMPRESSAO[tipo]),
-        onError: falha('Erro ao imprimir.'),
-      }
-    )
-  }
-
   return (
-    <div className="-m-6 flex min-h-0 flex-1 flex-col bg-secondary dark:bg-background">
+    <div className="-m-6 flex min-h-0 flex-1 flex-col bg-background">
       <div className="flex min-h-0 flex-1 gap-4 p-4">
         <PdvCardapioPainel
           estacao_id={comanda.estacao_id}
+          aberto={cardapio_aberto}
+          onAlternar={() => set_cardapio_escolhido(!cardapio_aberto)}
           desabilitado={!aberta || adicionar.isPending}
           onAdd={adicionar_item}
         />
@@ -263,10 +253,8 @@ export function PdvComandaPage() {
             <PdvContaResumo comanda={comanda} />
           ) : (
             <PdvExtratoPainel
-              comanda={comanda}
+              comanda_id={comanda_id}
               tipo={painel}
-              imprimindo={imprimir.isPending}
-              onImprimir={() => imprimir_painel(painel)}
               onFechar={() => set_painel('conta')}
             />
           )}

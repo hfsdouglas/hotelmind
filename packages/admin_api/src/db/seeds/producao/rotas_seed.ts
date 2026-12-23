@@ -30,6 +30,14 @@ export const BASE_ROUTES: RouteSeedItem[] = [
     ordem: 5,
   },
   {
+    modulo: 'PDV',
+    recurso: 'Comandas',
+    id: '2c215e25-9c54-4868-a1f5-c9027ec605aa',
+    rota: '/pdv/comandas',
+    icone: 'ReceiptText',
+    ordem: 6,
+  },
+  {
     modulo: 'Reservas',
     recurso: 'Calendário',
     id: 'a08e5d8a-9997-43c2-ba51-0b9b80a1d18a',

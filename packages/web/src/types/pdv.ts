@@ -5,9 +5,18 @@ import type { DiningTable } from '@hotelmind/contracts'
 
 export type PdvMesaStatus = 'livre' | 'ocupada'
 
+/** Dados da comanda aberta, exibidos no card da mesa ocupada. */
+export interface PdvMesaAtendimento {
+  hospede_nome: string | null
+  quarto: string | null
+  aberta_em: string
+  usuario_nome: string
+}
+
 export interface PdvMesa extends DiningTable {
   status: PdvMesaStatus
   comanda_id: string | null
+  atendimento: PdvMesaAtendimento | null
 }
 
 export interface PdvEstacaoResumo {
@@ -156,6 +165,9 @@ export interface PdvComanda {
   nfce: PdvNfce
 }
 
-export type PdvModoLancamento = 'mesa' | 'quarto'
-
 export type PdvTipoImpressao = 'extrato' | 'cozinha' | 'nfce'
+
+/** Arquivo PDF pronto para exibir e imprimir. */
+export interface PdvImpressao {
+  arquivo_base64: string
+}

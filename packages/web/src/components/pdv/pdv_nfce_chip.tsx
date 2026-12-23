@@ -27,13 +27,13 @@ export function PdvNfceChip({ status, onClick }: PdvNfceChipProps) {
       onClick={onClick}
       title={NFCE_STATUS_LABEL[status]}
       aria-label={`${NFCE_STATUS_LABEL[status]}. Abrir histórico da NFC-e`}
-      className="inline-flex items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground"
+      className="inline-flex items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <Badge
         variant="outline"
         className={cn(
           PDV_PILL,
-          'gap-1.5 border-primary-foreground/30 bg-primary-foreground/15 text-primary-foreground hover:bg-primary-foreground/25'
+          'gap-1.5 border-input bg-card text-foreground hover:bg-accent'
         )}
       >
         <StatusDot tone={NFCE_STATUS_TOM[status]} />

@@ -6,7 +6,7 @@ interface PdvMapaLegendaProps {
 
 export function PdvMapaLegenda({ legenda, grande }: PdvMapaLegendaProps) {
   return (
-    <div className="flex w-full flex-wrap items-center justify-between gap-4 pt-1">
+    <div className="flex w-full flex-wrap items-center justify-between gap-4">
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex items-center gap-2">
           <span
@@ -16,7 +16,10 @@ export function PdvMapaLegenda({ legenda, grande }: PdvMapaLegendaProps) {
           <span className="text-body-sm text-muted-foreground">Livre</span>
         </div>
         <div className="flex items-center gap-2">
-          <span aria-hidden="true" className="size-3 rounded-sm bg-primary" />
+          <span
+            aria-hidden="true"
+            className="size-3 rounded-sm border border-status-occupied-border bg-status-occupied/10"
+          />
           <span className="text-body-sm text-muted-foreground">Ocupada</span>
         </div>
       </div>

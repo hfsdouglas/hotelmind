@@ -6,10 +6,9 @@ import { MESA_STATUS_LABEL } from '@/util/pdv_labels'
 interface PdvMapa3dProps {
   mesas: PdvMesa[]
   onSelect: (mesa: PdvMesa) => void
-  destacadas?: Set<string> | null
 }
 
-const COLUNAS = 4
+const COLUNAS = 6
 /** Isometric step (half diagonal of one grid cell). */
 const PASSO_X = 66
 const PASSO_Y = 36
@@ -28,7 +27,7 @@ function losango(cx: number, cy: number, rx: number, ry: number) {
 }
 
 /** Isometric 3D selection map: flat diamond plane with 1x1 tables on legs. */
-export function PdvMapa3d({ mesas, onSelect, destacadas }: PdvMapa3dProps) {
+export function PdvMapa3d({ mesas, onSelect }: PdvMapa3dProps) {
   const linhas = Math.max(2, Math.ceil(mesas.length / COLUNAS))
 
   const cantos = [
@@ -74,9 +73,6 @@ export function PdvMapa3d({ mesas, onSelect, destacadas }: PdvMapa3dProps) {
         />
         {mesas.map((mesa, i) => {
           const ocupada = mesa.status === 'ocupada'
-          const apagada = destacadas
-            ? !destacadas.has(mesa.identificacao)
-            : false
           const { x, y } = projetar(i % COLUNAS, Math.floor(i / COLUNAS))
           const topoY = y - ALTURA_MESA
           const pernas = [-TAMPO_X + 6, 0, TAMPO_X - 6].map(dx => ({
@@ -92,35 +88,44 @@ export function PdvMapa3d({ mesas, onSelect, destacadas }: PdvMapa3dProps) {
               aria-label={`Mesa ${mesa.identificacao}, ${MESA_STATUS_LABEL[mesa.status]}`}
               onClick={() => onSelect(mesa)}
               onKeyDown={e => teclar(e, mesa)}
-              className={cn(
-                'group cursor-pointer outline-none transition-opacity',
-                apagada && 'opacity-30'
-              )}
+              className={cn('group cursor-pointer outline-none')}
             >
               <polygon
                 points={losango(x + 6, y + TAMPO_Y - 2, TAMPO_X, TAMPO_Y)}
                 className="fill-black/20"
                 filter="url(#mesa-sombra)"
               />
-              {pernas.map(({ lx, ly }) => (
-                <rect
-                  key={`${lx}-${ly}`}
-                  x={lx - 1.5}
-                  y={ly}
-                  width={3}
-                  height={ALTURA_MESA - 2}
-                  rx={1}
-                  className={ocupada ? 'fill-primary-deep' : 'fill-border'}
-                />
-              ))}
               <g className="transition-transform duration-150 group-hover:-translate-y-0.5 group-focus-visible:-translate-y-0.5">
+                {pernas.map(({ lx, ly }) => (
+                  <rect
+                    key={`${lx}-${ly}`}
+                    x={lx - 1.5}
+                    y={ly}
+                    width={3}
+                    height={ALTURA_MESA - 2}
+                    rx={1}
+                    className={
+                      ocupada
+                        ? 'fill-[color-mix(in_srgb,var(--status-occupied)_55%,var(--card))]'
+                        : 'fill-border'
+                    }
+                  />
+                ))}
                 <polygon
                   points={`${x - TAMPO_X},${topoY} ${x},${topoY + TAMPO_Y} ${x},${topoY + TAMPO_Y + 4} ${x - TAMPO_X},${topoY + 4}`}
-                  className={ocupada ? 'fill-primary-deep' : 'fill-muted'}
+                  className={
+                    ocupada
+                      ? 'fill-[color-mix(in_srgb,var(--status-occupied)_55%,var(--card))]'
+                      : 'fill-muted'
+                  }
                 />
                 <polygon
                   points={`${x + TAMPO_X},${topoY} ${x},${topoY + TAMPO_Y} ${x},${topoY + TAMPO_Y + 4} ${x + TAMPO_X},${topoY + 4}`}
-                  className={ocupada ? 'fill-primary-deeper' : 'fill-border'}
+                  className={
+                    ocupada
+                      ? 'fill-[color-mix(in_srgb,var(--status-occupied)_55%,var(--card))]'
+                      : 'fill-border'
+                  }
                 />
                 <polygon
                   points={losango(x, topoY, TAMPO_X, TAMPO_Y)}
@@ -129,7 +134,7 @@ export function PdvMapa3d({ mesas, onSelect, destacadas }: PdvMapa3dProps) {
                   className={cn(
                     'group-focus-visible:stroke-ring',
                     ocupada
-                      ? 'fill-primary stroke-primary-deep'
+                      ? 'fill-[color-mix(in_srgb,var(--status-occupied)_30%,var(--card))] stroke-status-occupied-border'
                       : 'fill-card stroke-border'
                   )}
                 />
@@ -140,9 +145,7 @@ export function PdvMapa3d({ mesas, onSelect, destacadas }: PdvMapa3dProps) {
                   dominantBaseline="central"
                   fontSize={11}
                   fontWeight={600}
-                  className={
-                    ocupada ? 'fill-primary-foreground' : 'fill-foreground'
-                  }
+                  className="fill-foreground"
                 >
                   {mesa.identificacao}
                 </text>

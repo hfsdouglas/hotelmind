@@ -26,6 +26,7 @@ export default {
           maintenance: withOpacity('--status-maintenance'),
           cleaning: withOpacity('--status-cleaning'),
           occupied: withOpacity('--status-occupied'),
+          'occupied-border': withOpacity('--status-occupied-border'),
           checkin: withOpacity('--status-checkin'),
           'checkin-foreground': withOpacity('--status-checkin-foreground'),
         },

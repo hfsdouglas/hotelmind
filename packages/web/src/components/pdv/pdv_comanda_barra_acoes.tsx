@@ -45,29 +45,25 @@ export function PdvComandaBarraAcoes({
   const nfce_disponivel = comanda.nfce.status === 'autorizada'
 
   return (
-    <footer className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-4 border-t border-primary-deeper bg-primary px-4 text-primary-foreground dark:bg-primary-deep py-2 xl:px-6">
+    <footer className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-4 border-t border-border bg-card px-4 py-2 text-card-foreground xl:px-6">
       <div className="flex items-center gap-3">
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           aria-label="Voltar para seleção"
           size="sm"
-          className="gap-2 border-transparent bg-transparent text-primary-foreground shadow-none hover:bg-primary-foreground/10 hover:text-primary-foreground focus-visible:ring-primary-foreground"
+          className="gap-2"
           onClick={onVoltar}
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
           Voltar
         </Button>
-        <div aria-hidden="true" className="h-5 w-px bg-primary-foreground/30" />
+        <div aria-hidden="true" className="h-5 w-px bg-border" />
         <div className="flex items-center gap-2.5">
-          <span className="text-title-sm">Comanda {comanda.numero}</span>
-          <Badge
-            variant="outline"
-            className={cn(
-              PDV_PILL,
-              'border-primary-foreground/30 bg-primary-foreground/15 text-primary-foreground'
-            )}
-          >
+          <span className="text-title-sm tabular-nums">
+            Comanda {comanda.numero}
+          </span>
+          <Badge variant="secondary" className={PDV_PILL}>
             {COMANDA_STATUS_LABEL[comanda.status]}
           </Badge>
           <PdvNfceChip status={comanda.nfce.status} onClick={onHistoricoNfce} />
@@ -77,9 +73,9 @@ export function PdvComandaBarraAcoes({
       <div className="flex items-center gap-3">
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           size="sm"
-          className="gap-2 border-primary-foreground/20 bg-primary-foreground/10 text-primary-foreground shadow-none hover:bg-primary-foreground/20 hover:text-primary-foreground focus-visible:ring-primary-foreground"
+          className="gap-2 shadow-none"
           onClick={onObservacoes}
         >
           <MessageSquareText className="size-3.5" aria-hidden="true" />
@@ -89,9 +85,9 @@ export function PdvComandaBarraAcoes({
           <DropdownMenuTrigger asChild>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
-              className="gap-2 border-primary-foreground/20 bg-primary-foreground/10 text-primary-foreground shadow-none hover:bg-primary-foreground/20 hover:text-primary-foreground focus-visible:ring-primary-foreground"
+              className="gap-2 shadow-none"
             >
               Impressão
               <ChevronUp className="size-3.5 opacity-70" aria-hidden="true" />
@@ -138,7 +134,7 @@ export function PdvComandaBarraAcoes({
           <Button
             type="button"
             size="sm"
-            className="gap-2 bg-card font-semibold text-primary-text shadow-md hover:bg-card/90 focus-visible:ring-2 focus-visible:ring-primary-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-primary disabled:bg-primary-foreground/20 disabled:text-primary-foreground/60 dark:bg-brand-accent-on-primary dark:text-primary-deeper dark:hover:bg-brand-accent-on-primary/90 dark:focus-visible:ring-offset-primary-deep"
+            className="gap-2 px-4 font-semibold"
             onClick={onFinalizar}
           >
             <Check className="size-3.5" aria-hidden="true" />

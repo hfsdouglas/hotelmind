@@ -18,7 +18,8 @@
     --status-blocked: #d40924;
     --status-maintenance: #69737d;
     --status-cleaning: #008cb9;
-    --status-occupied: #8451c9;
+    --status-occupied: #4a86c0;
+    --status-occupied-border: #2c5c8f;
 
     /* Calendar Range Selection Tokens */
     --range-selection: #e5e5e5;
@@ -53,7 +54,8 @@
     --status-blocked: #de3b3d;
     --status-maintenance: #95a0ab;
     --status-cleaning: #009cce;
-    --status-occupied: #a170eb;
+    --status-occupied: #7fb2dd;
+    --status-occupied-border: #5a8fc0;
 
     --range-selection: #2e2e2e;
     --range-selection-border: #a3a3a3;

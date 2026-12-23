@@ -1,14 +1,14 @@
 import {
-  SegmentedButton,
+  Button,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from '@hotelmind/ui'
-import { BedDouble, Box, LayoutGrid, Store, Utensils } from 'lucide-react'
+import { ArrowLeft, ReceiptText, Store } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { ModalAbrirComandaHospede } from '@/components/pdv/modal_abrir_comanda_hospede'
 import { ModalAbrirComandaMesa } from '@/components/pdv/modal_abrir_comanda_mesa'
@@ -19,15 +19,16 @@ import { usePageTitle } from '@/hooks/use_document_title'
 import { pdv_error_message, useAbrirComanda } from '@/hooks/use_pdv_comanda'
 import { usePdvEstacao, usePdvEstacoes } from '@/hooks/use_pdv_estacoes'
 import { usePdvHospedes } from '@/hooks/use_pdv_hospedes'
-import { type PdvVisaoMapa, usePdvSelecao } from '@/hooks/use_pdv_selecao'
-import type { PdvHospede, PdvMesa, PdvModoLancamento } from '@/types/pdv'
+import { usePdvSelecao } from '@/hooks/use_pdv_selecao'
+import type { PdvHospede, PdvMesa } from '@/types/pdv'
 
 export function PdvSelecaoPage() {
   usePageTitle('PDV')
   const navigate = useNavigate()
-  const { estacao: estacao_param, modo, visao, setParam } = usePdvSelecao()
-  const [busca, set_busca] = useState('')
-  const busca_debounced = useDebouncedValue(busca, 250)
+  const { estacao: estacao_param, visao, setParam } = usePdvSelecao()
+  const [busca_mesa, set_busca_mesa] = useState('')
+  const [busca_hospede, set_busca_hospede] = useState('')
+  const busca_hospede_debounced = useDebouncedValue(busca_hospede, 250)
   const [mesa, set_mesa] = useState<PdvMesa | null>(null)
   const [hospede, set_hospede] = useState<PdvHospede | null>(null)
   const abrir = useAbrirComanda()
@@ -35,12 +36,7 @@ export function PdvSelecaoPage() {
   const estacoes = usePdvEstacoes()
   const estacao_id = estacao_param || estacoes.data?.[0]?.id
   const estacao = usePdvEstacao(estacao_id)
-  const hospedes = usePdvHospedes(modo === 'quarto' ? busca_debounced : '')
-
-  function trocar_modo(novo: PdvModoLancamento) {
-    set_busca('')
-    setParam({ modo: novo })
-  }
+  const hospedes = usePdvHospedes(busca_hospede_debounced)
 
   function selecionar_mesa(selecionada: PdvMesa) {
     if (selecionada.status === 'ocupada' && selecionada.comanda_id) {
@@ -69,9 +65,23 @@ export function PdvSelecaoPage() {
   }
 
   return (
-    <div className="-m-6 flex min-h-0 flex-1 flex-col bg-secondary dark:bg-background">
-      <div className="flex min-h-12 flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-2 xl:px-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" asChild>
+            <Link to="/" aria-label="Voltar">
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
+          </Button>
+          <h1 className="text-2xl font-bold tracking-tight">PDV</h1>
+        </div>
         <div className="flex flex-wrap items-center gap-3">
+          <Button variant="secondary" size="sm" className="h-9 gap-2" asChild>
+            <Link to="/pdv/comandas">
+              <ReceiptText className="size-4" aria-hidden="true" />
+              Comandas
+            </Link>
+          </Button>
           <div className="relative w-[240px]">
             <Store
               className="pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground"
@@ -96,66 +106,28 @@ export function PdvSelecaoPage() {
               </SelectContent>
             </Select>
           </div>
-          <SegmentedButton<PdvModoLancamento>
-            aria-label="Modo de lançamento"
-            size="sm"
-            variant="primary"
-            className="w-auto border border-border"
-            value={modo}
-            onValueChange={trocar_modo}
-            options={[
-              {
-                value: 'mesa',
-                label: 'Mesa',
-                icon: <Utensils className="size-4" />,
-              },
-              {
-                value: 'quarto',
-                label: 'Quarto / Hóspede',
-                icon: <BedDouble className="size-4" />,
-              },
-            ]}
-          />
         </div>
-        {modo === 'mesa' && (
-          <SegmentedButton<PdvVisaoMapa>
-            aria-label="Visualização do mapa"
-            size="sm"
-            variant="primary"
-            className="w-auto border border-border"
-            value={visao}
-            onValueChange={value => setParam({ visao: value })}
-            options={[
-              {
-                value: '2d',
-                label: '2D',
-                icon: <LayoutGrid className="size-4" />,
-              },
-              { value: '3d', label: '3D', icon: <Box className="size-4" /> },
-            ]}
-          />
-        )}
       </div>
 
-      {modo === 'mesa' ? (
+      <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:content-stretch lg:overflow-hidden">
         <PdvSelecaoMesas
           estacao={estacao.data}
           carregando={estacoes.isPending || estacao.isPending}
           visao={visao}
-          busca={busca}
-          onBuscaChange={set_busca}
+          busca={busca_mesa}
+          onVisaoChange={value => setParam({ visao: value })}
+          onBuscaChange={set_busca_mesa}
           onSelectMesa={selecionar_mesa}
         />
-      ) : (
         <PdvSelecaoHospedes
           hospedes={hospedes.data ?? []}
           carregando={hospedes.isFetching}
-          busca={busca}
+          busca={busca_hospede}
           selecionadoId={hospede?.id ?? null}
-          onBuscaChange={set_busca}
+          onBuscaChange={set_busca_hospede}
           onSelect={set_hospede}
         />
-      )}
+      </div>
 
       {mesa && estacao.data && (
         <ModalAbrirComandaMesa

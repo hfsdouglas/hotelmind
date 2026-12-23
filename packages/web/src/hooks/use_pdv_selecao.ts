@@ -1,17 +1,14 @@
 import { useCallback, useTransition } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import type { PdvModoLancamento } from '@/types/pdv'
 
 export type PdvVisaoMapa = '2d' | '3d'
 
-/** URL state of the POS selection screen (station, mode, map view). */
+/** URL state of the POS selection screen (station, map view). */
 export function usePdvSelecao() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [isPending, startTransition] = useTransition()
 
   const estacao = searchParams.get('estacao') ?? ''
-  const modo: PdvModoLancamento =
-    searchParams.get('modo') === 'quarto' ? 'quarto' : 'mesa'
   const visao: PdvVisaoMapa = searchParams.get('visao') === '3d' ? '3d' : '2d'
 
   const setParam = useCallback(
@@ -33,5 +30,5 @@ export function usePdvSelecao() {
     [setSearchParams]
   )
 
-  return { estacao, modo, visao, setParam, isPending }
+  return { estacao, visao, setParam, isPending }
 }

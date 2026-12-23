@@ -232,6 +232,7 @@ function gerar_mesas(
       ...mesa,
       status: comanda_id ? 'ocupada' : 'livre',
       comanda_id,
+      atendimento: null,
     }
   })
 }
@@ -455,6 +456,14 @@ export function sincronizar_mesas(): void {
       )
       mesa.status = comanda ? 'ocupada' : 'livre'
       mesa.comanda_id = comanda?.id ?? null
+      mesa.atendimento = comanda
+        ? {
+            hospede_nome: comanda.hospede?.nome ?? null,
+            quarto: comanda.hospede?.quarto ?? null,
+            aberta_em: comanda.aberta_em,
+            usuario_nome: comanda.operador.nome,
+          }
+        : null
     }
   }
 }

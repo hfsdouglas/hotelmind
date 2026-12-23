@@ -7,6 +7,8 @@ export const DEV_HOTEL_ID = '2934dc36-d32c-458c-95c7-83de17b982cf'
 /** Route ids of the admin_api catalog, granted to the "Administrador" group. */
 const DEV_ROUTE_IDS = [
   '929f27cd-b2db-4e69-b3fa-3e0deecc44d6', // /
+  '3c3b8c33-8f73-4a6d-ab6e-3e55482bb4e4', // /pdv
+  '2c215e25-9c54-4868-a1f5-c9027ec605aa', // /pdv/comandas
   'a08e5d8a-9997-43c2-ba51-0b9b80a1d18a', // /reservas/calendario
   '9cfd4619-4970-4e90-8617-6427f210cc12', // /reservas
   '5bce669c-dbc6-4335-b14a-8e4be31c4969', // /recepcao/hospedes
