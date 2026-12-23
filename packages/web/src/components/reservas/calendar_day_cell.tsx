@@ -9,16 +9,28 @@ const PRIMARY_MOUSE_BUTTON = 0
 
 // Selection overlays share the geometry of the reservation bars (start = right
 // third like a check-in day, end = left third like a check-out day, middle =
-// full width) and the light primary tint of a reservation.
+// full width). O preenchimento claro com contorno primário evita confundir o
+// período em seleção com uma reserva confirmada (primária sólida).
 const OVERLAY_CLASSES: Record<Exclude<CellSelectionState, 'none'>, string> = {
-  middle: 'h-8 w-full left-0 bg-primary/50',
-  start: 'h-8 w-1/3 right-0 rounded-l bg-primary/50',
-  end: 'h-8 w-1/3 left-0 rounded-r bg-primary/50',
+  middle: 'h-8 w-full left-0 border-y border-primary bg-primary/20',
+  start:
+    'h-8 w-1/3 right-0 rounded-l border-y border-l border-primary bg-primary/20',
+  end: 'h-8 w-1/3 left-0 rounded-r border-y border-r border-primary bg-primary/20',
+}
+
+export type CalendarDayTone = 'padrao' | 'fim_de_semana' | 'feriado' | 'hoje'
+
+const TONE_CLASSES: Record<CalendarDayTone, string> = {
+  padrao: '',
+  fim_de_semana: 'bg-[var(--calendar-weekend)]',
+  feriado: 'bg-[var(--calendar-holiday)]',
+  hoje: 'bg-[var(--calendar-today)]',
 }
 
 interface CalendarDayCellProps {
   quarto: { id: string; numero: string }
   day: Date
+  tone: CalendarDayTone
   reservationsIntermediate: Reservation[]
   reservationsForCheckOut: Reservation[]
   reservationsForCheckIn: Reservation[]
@@ -36,6 +48,7 @@ interface CalendarDayCellProps {
 export function CalendarDayCell({
   quarto,
   day,
+  tone,
   reservationsIntermediate,
   reservationsForCheckOut,
   reservationsForCheckIn,
@@ -58,7 +71,10 @@ export function CalendarDayCell({
     <td
       data-testid={`calendar-day-cell-${quarto.id}-${iso_day}`}
       data-selection={selectionState !== 'none' ? selectionState : undefined}
-      className="p-0 text-center relative calendar-grid-cell overflow-visible"
+      className={cn(
+        'p-0 text-center relative calendar-grid-cell overflow-visible',
+        TONE_CLASSES[tone]
+      )}
       onMouseDown={handleMouseDown}
       onMouseEnter={() => onRangeExtend(iso_day)}
     >

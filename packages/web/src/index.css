@@ -14,7 +14,7 @@
     --chart-5: #3f704b;
 
     /* Room Status Tokens (Calendar & Indicators) */
-    --status-available: #31aa40;
+    --status-available: #268f35; /* 4.15:1 no card */
     --status-blocked: #d40924;
     --status-maintenance: #69737d;
     --status-cleaning: #008cb9;
@@ -27,9 +27,17 @@
     --selection-ring: #1a83db; /* 3.95:1 on white */
     --selection-glow: #1a83db59;
     --selection-highlight: #ffffff4c;
-    --reservation-checkin: #31aa40;
+    --reservation-checkin: #268f35; /* 4.15:1 no card */
     --status-checkin: #c85d00;
     --status-checkin-foreground: #7b3702; /* 7.7:1 on badge bg */
+
+    /* Calendário de reservas: tons opacos, pois cabeçalho e coluna são fixos */
+    --calendar-weekend: #edf1f7;
+    --calendar-weekend-header: #c6d9f2;
+    --calendar-today: #e6effa;
+    --calendar-holiday: #fdf8eb;
+    --calendar-holiday-header: #f7e8c6;
+    --calendar-holiday-foreground: #6b4a0a; /* 6.6:1 no cabeçalho */
   }
 
   .dark {
@@ -56,6 +64,14 @@
     --reservation-checkin: #45ba50;
     --status-checkin: #f08e54;
     --status-checkin-foreground: #ffb989; /* 10:1 on badge bg */
+
+    /* Calendário de reservas: tons opacos, pois cabeçalho e coluna são fixos */
+    --calendar-weekend: #22252a;
+    --calendar-weekend-header: #263b54;
+    --calendar-today: #1b2b40;
+    --calendar-holiday: #28241a;
+    --calendar-holiday-header: #3d3115;
+    --calendar-holiday-foreground: #f0d08a; /* 8.6:1 no cabeçalho */
   }
 }
 
@@ -78,16 +94,22 @@
     display: none;
   }
 
+  /* Linhas da grade em sombra interna: bordas colapsadas não acompanham
+     células fixas (sticky) e deixam o conteúdo vazar no scroll. */
   .calendar-grid-cell {
-    box-shadow: inset -1px 0 0 var(--border);
+    box-shadow:
+      inset -1px 0 0 var(--border),
+      inset 0 -1px 0 var(--border);
   }
   .calendar-grid-cell:last-child {
-    box-shadow: none;
+    box-shadow: inset 0 -1px 0 var(--border);
   }
 
   .shadow-selection {
+    /* Inclui o anel sólido: esta regra sobrescreve o box-shadow do ring-*. */
     box-shadow:
-      0 0 0 4px var(--selection-glow),
+      0 0 0 2px var(--selection-ring),
+      0 0 0 5px var(--selection-glow),
       inset 0 1px 0 var(--selection-highlight);
   }
 

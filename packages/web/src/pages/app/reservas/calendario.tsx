@@ -15,7 +15,7 @@ import {
   TooltipTrigger,
 } from '@hotelmind/ui'
 import { useQuery } from '@tanstack/react-query'
-import { format, isSameDay } from 'date-fns'
+import { format, isSameDay, isWeekend } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import {
   Calendar as CalendarIcon,
@@ -27,7 +27,10 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { quartosService } from '@/api/quartos.service'
 import { reservasService } from '@/api/reservas.service'
-import { CalendarDayCell } from '@/components/reservas/calendar_day_cell'
+import {
+  CalendarDayCell,
+  type CalendarDayTone,
+} from '@/components/reservas/calendar_day_cell'
 import { CalendarioBarraAcoes } from '@/components/reservas/calendario_barra_acoes'
 import { ModalCheckInReserva } from '@/components/reservas/modal_check_in_reserva'
 import { ModalDetalhesReserva } from '@/components/reservas/modal_detalhes_reserva'
@@ -85,6 +88,15 @@ const monthShortNames = [
   'Nov',
   'Dez',
 ]
+
+const HEADER_TONE_CLASSES: Record<CalendarDayTone, string> = {
+  padrao: 'bg-table-header text-table-header-foreground',
+  fim_de_semana:
+    'bg-[var(--calendar-weekend-header)] text-table-header-foreground',
+  feriado:
+    'bg-[var(--calendar-holiday-header)] text-[color:var(--calendar-holiday-foreground)]',
+  hoje: 'bg-primary text-primary-foreground',
+}
 
 interface CalendarioContentProps {
   rooms: Room[]
@@ -224,6 +236,14 @@ function CalendarioContent({ rooms }: CalendarioContentProps) {
     days.length > 0 ? years_in_range(days[0], days[days.length - 1]) : []
   )
 
+  // Prioridade do destaque: hoje, feriado, fim de semana
+  function get_day_tone(day: Date): CalendarDayTone {
+    if (isSameDay(day, today)) return 'hoje'
+    if (holidays_by_date.has(to_iso_date(day))) return 'feriado'
+    if (isWeekend(day)) return 'fim_de_semana'
+    return 'padrao'
+  }
+
   // Sincroniza mês e ano quando startDate muda
   useEffect(() => {
     setSelectedMonth(startDate.getMonth())
@@ -291,16 +311,13 @@ function CalendarioContent({ rooms }: CalendarioContentProps) {
             <PopoverTrigger asChild>
               <Button
                 type="button"
-                variant="outline"
+                variant="default"
                 size="sm"
                 data-testid="calendar-datepicker-trigger"
                 aria-label="Selecionar mês e ano"
                 className="h-8 justify-start gap-2 px-3 text-xs font-medium"
               >
-                <CalendarIcon
-                  className="h-3.5 w-3.5 text-muted-foreground"
-                  aria-hidden="true"
-                />
+                <CalendarIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
                   {months[selectedMonth]} de {selectedYear}
                 </span>
@@ -403,7 +420,7 @@ function CalendarioContent({ rooms }: CalendarioContentProps) {
 
         <div className="flex gap-1 items-center justify-self-end">
           <Button
-            variant="outline"
+            variant="default"
             size="sm"
             onClick={handlePreviousWeek}
             title="Voltar 15 dias"
@@ -412,7 +429,7 @@ function CalendarioContent({ rooms }: CalendarioContentProps) {
             <ChevronsLeft className="h-4 w-4" />
           </Button>
           <Button
-            variant="outline"
+            variant="default"
             size="sm"
             onClick={handlePreviousDay}
             title="Dia anterior"
@@ -421,7 +438,7 @@ function CalendarioContent({ rooms }: CalendarioContentProps) {
             <ChevronLeft className="h-4 w-4" />
           </Button>
           <Button
-            variant="outline"
+            variant="default"
             size="sm"
             onClick={handleNextDay}
             title="Próximo dia"
@@ -430,7 +447,7 @@ function CalendarioContent({ rooms }: CalendarioContentProps) {
             <ChevronRight className="h-4 w-4" />
           </Button>
           <Button
-            variant="outline"
+            variant="default"
             size="sm"
             onClick={handleNextWeek}
             title="Avançar 15 dias"
@@ -450,32 +467,27 @@ function CalendarioContent({ rooms }: CalendarioContentProps) {
         )}
       >
         <table
-          className="w-full border-collapse table-fixed"
+          className="w-full border-separate border-spacing-0 table-fixed bg-card"
           style={{ overflow: 'visible' }}
         >
           <thead className="sticky top-0 z-20">
-            <tr className="bg-muted">
-              <th className="p-2 text-left font-semibold sticky left-0 bg-muted z-30 w-[120px] border-r border-border"></th>
+            <tr>
+              <th className="p-2 text-left font-semibold sticky left-0 bg-table-header z-30 w-[120px] calendar-grid-cell"></th>
               {days.map((day, index) => {
                 const holiday = holidays_by_date.get(to_iso_date(day))
                 const is_today = isSameDay(day, today)
                 return (
                   <th
                     key={index}
+                    aria-current={is_today ? 'date' : undefined}
                     data-holiday={holiday ? 'true' : undefined}
                     className={cn(
-                      'p-2 text-center font-semibold border-r border-border last:border-r-0 bg-muted',
-                      holiday && !is_today && 'bg-sky-500/10',
-                      is_today && 'bg-primary/10'
+                      'p-2 text-center font-semibold calendar-grid-cell',
+                      HEADER_TONE_CLASSES[get_day_tone(day)]
                     )}
                   >
                     <div className="flex min-w-0 flex-col items-center">
-                      <span
-                        className={cn(
-                          'text-xs text-muted-foreground',
-                          holiday && 'text-sky-600 dark:text-sky-400'
-                        )}
-                      >
+                      <span className="text-xs">
                         {format(day, 'EEE', { locale: ptBR })}
                       </span>
                       {holiday ? (
@@ -487,7 +499,7 @@ function CalendarioContent({ rooms }: CalendarioContentProps) {
                                 <span
                                   // biome-ignore lint/a11y/noNoninteractiveTabindex: focusable so keyboard users can open the holiday tooltip
                                   tabIndex={0}
-                                  className="cursor-default rounded-sm text-sm text-sky-600 underline decoration-dotted underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-sky-400"
+                                  className="cursor-default rounded-sm text-sm underline decoration-dotted underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
                                 >
                                   {format(day, 'dd/MM')}
                                 </span>
@@ -510,20 +522,9 @@ function CalendarioContent({ rooms }: CalendarioContentProps) {
           </thead>
           <tbody>
             {rooms.map(room => {
-              // Verifica se a linha contém o dia atual
-              const hasTodayInRow = days.some(day => isSameDay(day, today))
-
               return (
-                <tr
-                  key={room.id}
-                  className={cn(
-                    'hover:bg-muted/50 border-b border-border',
-                    hasTodayInRow
-                      ? 'bg-muted/30'
-                      : 'bg-muted/20 even:bg-muted/10'
-                  )}
-                >
-                  <td className="p-2 sticky left-0 bg-background z-10 w-[120px] border-r border-border">
+                <tr key={room.id} className="group hover:bg-table-row-hover">
+                  <td className="p-2 sticky left-0 bg-card group-hover:bg-table-row-hover z-10 w-[120px] calendar-grid-cell">
                     <SuiteStatusIndicator room={room} />
                   </td>
                   {days.map((day, dayIndex) => {
@@ -565,6 +566,7 @@ function CalendarioContent({ rooms }: CalendarioContentProps) {
                         key={dayIndex}
                         quarto={room}
                         day={day}
+                        tone={get_day_tone(day)}
                         reservationsIntermediate={reservationsIntermediate}
                         reservationsForCheckOut={reservationsForCheckOut}
                         reservationsForCheckIn={reservationsForCheckIn}
