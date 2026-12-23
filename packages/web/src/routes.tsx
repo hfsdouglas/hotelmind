@@ -2,6 +2,18 @@ import { createBrowserRouter } from 'react-router-dom'
 import { AppLayout } from '@/pages/_layouts/app'
 import { ImpressaoLayout } from '@/pages/_layouts/impressao'
 import { LoginLayout } from '@/pages/_layouts/login'
+import { CategoriasProdutosPage } from '@/pages/app/aeb/categorias'
+import { EditarCategoriaProdutoPage } from '@/pages/app/aeb/categorias/[id]/editar'
+import { NovaCategoriaProdutoPage } from '@/pages/app/aeb/categorias/novo'
+import { FornecedoresPage } from '@/pages/app/aeb/fornecedores'
+import { EditarFornecedorPage } from '@/pages/app/aeb/fornecedores/[id]/editar'
+import { NovoFornecedorPage } from '@/pages/app/aeb/fornecedores/novo'
+import { ProdutosPage } from '@/pages/app/aeb/produtos'
+import { EditarProdutoPage } from '@/pages/app/aeb/produtos/[id]/editar'
+import { NovoProdutoPage } from '@/pages/app/aeb/produtos/novo'
+import { UnidadesPage } from '@/pages/app/aeb/unidades'
+import { EditarUnidadePage } from '@/pages/app/aeb/unidades/[id]/editar'
+import { NovaUnidadePage } from '@/pages/app/aeb/unidades/novo'
 import { CategoriasQuartosPage } from '@/pages/app/categorias_quartos'
 import { EditarCategoriaQuartoPage } from '@/pages/app/categorias_quartos/[id]/editar'
 import { NovaCategoriaQuartoPage } from '@/pages/app/categorias_quartos/novo'
@@ -80,6 +92,24 @@ export const router = createBrowserRouter([
       { path: '/pdv', element: <PdvSelecaoPage /> },
       { path: '/pdv/comandas', element: <PdvComandasPage /> },
       { path: '/pdv/comandas/:id', element: <PdvComandaPage /> },
+      { path: '/aeb/produtos', element: <ProdutosPage /> },
+      { path: '/aeb/produtos/novo', element: <NovoProdutoPage /> },
+      { path: '/aeb/produtos/:id/editar', element: <EditarProdutoPage /> },
+      { path: '/aeb/fornecedores', element: <FornecedoresPage /> },
+      { path: '/aeb/fornecedores/novo', element: <NovoFornecedorPage /> },
+      {
+        path: '/aeb/fornecedores/:id/editar',
+        element: <EditarFornecedorPage />,
+      },
+      { path: '/aeb/unidades', element: <UnidadesPage /> },
+      { path: '/aeb/unidades/novo', element: <NovaUnidadePage /> },
+      { path: '/aeb/unidades/:id/editar', element: <EditarUnidadePage /> },
+      { path: '/aeb/categorias', element: <CategoriasProdutosPage /> },
+      { path: '/aeb/categorias/novo', element: <NovaCategoriaProdutoPage /> },
+      {
+        path: '/aeb/categorias/:id/editar',
+        element: <EditarCategoriaProdutoPage />,
+      },
       { path: '/grupos', element: <GruposPage /> },
       { path: '/grupos/novo', element: <NovoGrupoPage /> },
       { path: '/grupos/:id/editar', element: <EditarGrupoPage /> },

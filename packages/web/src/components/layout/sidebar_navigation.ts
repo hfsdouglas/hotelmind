@@ -7,6 +7,7 @@ import {
   Contact,
   Handshake,
   LayoutDashboard,
+  Package,
   ReceiptText,
   Settings,
   Shield,
@@ -38,6 +39,7 @@ export const ICON_MAP: Record<string, ElementType> = {
   Contact,
   Settings,
   Store,
+  Package,
   ReceiptText,
   ShoppingCart,
 }

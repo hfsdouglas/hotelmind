@@ -9,6 +9,10 @@ const DEV_ROUTE_IDS = [
   '929f27cd-b2db-4e69-b3fa-3e0deecc44d6', // /
   '3c3b8c33-8f73-4a6d-ab6e-3e55482bb4e4', // /pdv
   '2c215e25-9c54-4868-a1f5-c9027ec605aa', // /pdv/comandas
+  '5f705454-9f29-410d-be9f-7cf7b7fb7b9c', // /aeb/produtos
+  '9eaad653-d64f-48fd-8e16-a7bf9b8f1896', // /aeb/fornecedores
+  '780db17b-15fe-4ad3-b101-38644ec79cbc', // /aeb/unidades
+  '1dc87611-e222-43d5-be99-880be26cf42c', // /aeb/categorias
   'a08e5d8a-9997-43c2-ba51-0b9b80a1d18a', // /reservas/calendario
   '9cfd4619-4970-4e90-8617-6427f210cc12', // /reservas
   '5bce669c-dbc6-4335-b14a-8e4be31c4969', // /recepcao/hospedes
